@@ -1,45 +1,67 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { I18nT, useI18n } from "vue-i18n";
 import AppIcon from "../AppIcon.vue";
+import SettingsSection from "./SettingsSection.vue";
 import { TOKEN_URL } from "../../lib/options-view.js";
 
+defineProps<{
+  checking: boolean;
+  /** The lines of the last «Check access». */
+  results: { ok: boolean; text: string }[];
+  /** What «Check access» is doing or found. */
+  note: { text: string; kind: string };
+}>();
 const token = defineModel<string>({ required: true });
-const emit = defineEmits<{ commit: [] }>();
+const emit = defineEmits<{ commit: []; check: [] }>();
 const shown = ref(false);
+const { t } = useI18n();
 </script>
 
 <template>
-  <section class="card">
-    <h2><label for="token">Токен GitHub</label></h2>
+  <SettingsSection :title="t('tokenCard.title')" for="token">
+    <template #hint>
+      <I18nT keypath="tokenCard.storage" tag="span">
+        <template #storage><code>chrome.storage.local</code></template>
+        <template #host><code>api.github.com</code></template>
+      </I18nT>
+    </template>
     <div class="token">
-      <input
-        id="token"
-        v-model="token"
-        :type="shown ? 'text' : 'password'"
-        autocomplete="off"
-        spellcheck="false"
-        placeholder="github_pat_…"
-        @change="emit('commit')"
-      />
-      <button
-        type="button"
-        class="icon-button"
-        id="toggle-token"
-        :title="shown ? 'Скрыть токен' : 'Показать токен'"
-        @click="shown = !shown"
-      >
-        <AppIcon name="eye" />
-      </button>
+      <div class="token__field">
+        <input
+          id="token"
+          v-model="token"
+          :type="shown ? 'text' : 'password'"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="github_pat_…"
+          @change="emit('commit')"
+        />
+        <button
+          type="button"
+          class="icon-button"
+          id="toggle-token"
+          :title="t(shown ? 'tokenCard.hide' : 'tokenCard.show')"
+          @click="shown = !shown"
+        >
+          <AppIcon name="eye" />
+        </button>
+      </div>
+      <button type="button" class="button" id="check" :disabled="checking" @click="emit('check')">{{ t("optionsPage.check") }}</button>
     </div>
-    <p class="hint">
-      Нужен токен только на чтение.
-      <a id="create-token" :href="TOKEN_URL" target="_blank" rel="noopener">Создать fine-grained токен</a>.
-      Для публичных репозиториев в «Repository access» выберите <strong>Public repositories</strong>:
-      права выбирать не нужно, такой токен и так читает все публичные репозитории.
-      Для приватных выберите «Only select repositories» и дайте <code>Pull requests</code> и
-      <code>Commit statuses</code> на Read-only; организация должна разрешать fine-grained токены.
-      Подойдёт и classic-токен: без scope для публичных репозиториев, <code>repo</code> для приватных.
-    </p>
-    <p class="hint">Токен хранится только в этом профиле Chrome (<code>chrome.storage.local</code>) и уходит только на <code>api.github.com</code>.</p>
-  </section>
+    <p class="hint" :class="note.kind && `msg--${note.kind}`" id="check-msg" role="status" :hidden="!note.text">{{ note.text }}</p>
+    <ul class="results" id="results" :hidden="!results.length">
+      <li v-for="(row, i) in results" :key="i" :class="row.ok ? 'ok' : 'bad'"><AppIcon :name="row.ok ? 'check' : 'x'" />{{ row.text }}</li>
+    </ul>
+    <details class="howto" id="token-howto">
+      <summary>{{ t("tokenCard.howTo") }}</summary>
+      <I18nT keypath="tokenCard.hint" tag="p" class="hint">
+        <template #link><a id="create-token" :href="TOKEN_URL" target="_blank" rel="noopener">{{ t("tokenCard.create") }}</a></template>
+        <template #public><strong>Public repositories</strong></template>
+        <template #pullRequests><code>Pull requests</code></template>
+        <template #commitStatuses><code>Commit statuses</code></template>
+        <template #repo><code>repo</code></template>
+      </I18nT>
+    </details>
+  </SettingsSection>
 </template>

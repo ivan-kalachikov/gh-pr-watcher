@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { COLOR_ALERT, COLOR_INFO, badgeFor } from "../lib/badge.js";
-import { EMPTY_STATE, SETUP_MINE } from "../lib/state.js";
+import { EMPTY_STATE, setupError } from "../lib/state.js";
 
 const unread = (over = {}) => ({ comments: 0, approvals: 0, changes: 0, ci: null, ...over });
 const settings = (reviewRepos = []) => ({ review: { repos: reviewRepos } });
@@ -31,12 +31,12 @@ test("unread events are counted, capped at 99+, red on a change request or faile
 test("auth and setup errors show a red «!» with the message in the title", () => {
   const auth = badgeFor(state({ lastError: { kind: "auth", message: "Bad credentials" } }), settings());
   assert.deepEqual(auth, { text: "!", color: COLOR_ALERT, title: "GitHub PR Watcher — Bad credentials" });
-  const setup = badgeFor(state({ lastError: { kind: "setup", message: SETUP_MINE } }), settings());
+  const setup = badgeFor(state({ lastError: setupError("mine") }), settings());
   assert.equal(setup.text, "!");
 });
 
 test("an empty «Мои PR» repo list is not flagged while review repos are set", () => {
-  const badge = badgeFor(state({ lastError: { kind: "setup", message: SETUP_MINE } }), settings(["o/r"]));
+  const badge = badgeFor(state({ lastError: setupError("mine") }), settings(["o/r"]));
   assert.deepEqual(badge, { text: "", color: COLOR_INFO, title: "GitHub PR Watcher" });
 });
 

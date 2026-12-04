@@ -1,0 +1,126 @@
+{
+  "time": {
+    "never": "nie",
+    "justNow": "gerade eben",
+    "minutesAgo": "vor {n} Min.",
+    "hoursAgo": "vor {n} Std.",
+    "daysAgo": "vor {n} Tag | vor {n} Tagen",
+    "monthsAgo": "vor {n}+ Monat | vor {n}+ Monaten",
+    "yearsAgo": "vor {n}+ Jahr | vor {n}+ Jahren"
+  },
+  "wait": {
+    "hours": "{n} Std.",
+    "days": "{n} Tg.",
+    "months": "{n}+ Mon.",
+    "years": "{n}+ J."
+  },
+  "prStatus": {
+    "approvedBy": "Approval: {authors}",
+    "changesRequestedBy": "Änderungen angefragt: {authors}",
+    "awaitingReview": "Wartet auf Review",
+    "awaitingReviewApprovedBy": "Wartet auf Review (Approval: {authors})"
+  },
+  "ci": {
+    "success": "CI bestanden",
+    "failure": "CI fehlgeschlagen",
+    "error": "CI-Fehler",
+    "pending": "CI läuft",
+    "expected": "CI wartet auf Start"
+  },
+  "notification": {
+    "newComments": "{n} neuer Kommentar: {authors} | {n} neue Kommentare: {authors}",
+    "reviewRequested": "Ihr Review ist angefragt",
+    "reviewRerequested": "Review erneut angefragt"
+  },
+  "badge": {
+    "error": "Fehler: {message}",
+    "unread": "{n} neu"
+  },
+  "setup": {
+    "token": "Token in den Einstellungen eintragen",
+    "mine": "Repositorys in den Einstellungen hinzufügen",
+    "review": "Repositorys für Reviews in den Einstellungen wählen"
+  },
+  "githubError": {
+    "network": "Netzwerk nicht erreichbar: {error}",
+    "auth": "GitHub hat den Token abgelehnt (401)",
+    "rateLimit": "GitHub-Ratenlimit erreicht",
+    "rateLimitReset": "GitHub-Ratenlimit erreicht, zurückgesetzt um {time}",
+    "status": "GitHub antwortete mit {status}"
+  },
+  "backupError": {
+    "notJson": "Keine Einstellungsdatei: JSON nicht lesbar",
+    "notBackup": "Keine Einstellungsdatei von GitHub PR Watcher",
+    "unknownVersion": "Unbekannte Version der Einstellungsdatei: {version}"
+  },
+  "mineSort": {
+    "need": "Dringendste zuerst",
+    "updated": "Zuletzt aktualisiert",
+    "newest": "Neueste",
+    "oldest": "Älteste"
+  },
+  "reviewSort": {
+    "need": "Dringendste zuerst",
+    "oldest": "Am längsten wartend",
+    "newest": "Neueste",
+    "unreviewed": "Noch ohne Review",
+    "smallest": "Kleinste zuerst"
+  },
+  "minePr": {
+    "newComments": "Neue Kommentare",
+    "newApprovals": "Neue Approvals",
+    "newChanges": "Neue Änderungswünsche",
+    "draft": "Entwurf",
+    "updated": "aktualisiert {time}"
+  },
+  "reviewPr": {
+    "threads": "Threads: {resolved} von {total} gelöst, {unanswered} ohne Antwort des Autors",
+    "files": "{n} Datei | {n} Dateien",
+    "rerequested": "Erneut angefragt {time}",
+    "pushedAfterReview": "Neue Commits nach Ihrem Review: {time}",
+    "lastReview": "Ihr letztes Review {time}",
+    "rerequest": "Re-Review",
+    "waiting": "wartet seit {time}",
+    "waitingForYou": "Wartet auf Ihr Review",
+    "youRequestedChanges": "Ihre Änderungswünsche {time}",
+    "youCommented": "Ihr Kommentar {time}",
+    "yourReview": "Ihr Review {time}",
+    "newCommits": "neue Commits",
+    "enoughApprovals": "Genug Approvals",
+    "changesRequested": "Änderungen angefragt",
+    "changesRequestedHint": "Jemand hat Änderungen angefragt, der Autor hat noch nicht geantwortet",
+    "hiddenPrsHint": "PRs kommen von selbst zurück, wenn erneut ein Review angefragt wird.",
+    "hiddenAuthorsHint": "Autoren bleiben ausgeblendet, bis Sie sie wieder einblenden.",
+    "authorPrs": "{n} PR | {n} PRs",
+    "authorNoPrs": "keine offenen PRs"
+  },
+  "statusLine": {
+    "checked": "Geprüft: {time}",
+    "neverChecked": "Noch nie geprüft",
+    "every": "alle {n} Min.",
+    "apiLeft": "Verbleibende API-Anfragen: {n}"
+  },
+  "repoTag": {
+    "allRepos": "alle Repositorys",
+    "manual": "manuell hinzufügen",
+    "archived": "archiviert",
+    "private": "Privat",
+    "openPrs": "{n} offener PR | {n} offene PRs",
+    "mineOfTotal": "eigene: {n} von {total}",
+    "mine": "eigene: {n}",
+    "reviewOfTotal": "zum Review: {n} von {total}",
+    "review": "zum Review: {n}"
+  },
+  "repoRow": {
+    "exactNeeded": "Genauen Repository-Namen eingeben: owner/name"
+  },
+  "accessCheck": {
+    "tokenAccepted": "Token akzeptiert, Benutzer {login}",
+    "repoUnavailable": "{repo} — nicht gefunden oder kein Zugriff",
+    "unavailable": "Nicht erreichbare Repositorys: {n}",
+    "allAvailable": "Alles erreichbar"
+  },
+  "errors": {
+    "invalidLink": "Ungültiger Link"
+  }
+}

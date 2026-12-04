@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { buildSuggestions, buildRepoSearch, pickerItems, toggleRepo, coveringWildcard, prCountTag, pickerTags } from "../lib/repos.js";
+import { alreadySelected, buildSuggestions, buildRepoSearch, pickerItems, toggleRepo, coveringWildcard, prCountTag, pickerTags } from "../lib/repos.js";
 import { searchRepositories } from "../lib/github.js";
 
 const r = (nameWithOwner, extra = {}) => ({ nameWithOwner, isArchived: false, isPrivate: false, description: null, ...extra });
@@ -33,11 +33,9 @@ test("search strings scope to your owners and to an owner prefix", () => {
 
 const ids = (rows) => rows.map((x) => x.id);
 
-test("empty query lists selections first, then suggestions", () => {
+test("empty query lists the suggestions not selected yet", () => {
   const rows = pickerItems({ query: "", suggestions, remote: [], selected: ["Elsewhere/thing", "VC/cms"] });
-  assert.deepEqual(ids(rows).slice(0, 3), ["Elsewhere/thing", "VC/cms", "VC/*"]);
-  assert.equal(rows.find((x) => x.id === "VC/cms").checked, true);
-  assert.equal(rows.length, suggestions.length + 1);
+  assert.deepEqual(ids(rows), ["VC/*", "ivan/*", "Other/*", "VC/front", "ivan/pet", "VC/deploy", "Other/lib"]);
 });
 
 test("query filters locally and appends GitHub results without duplicates", () => {
@@ -68,13 +66,29 @@ test("a typed owner/name or URL can be added even when unknown", () => {
   assert.equal(wildcard[0].manual, undefined, "known wildcard is not marked manual");
 });
 
-test("repos covered by a selected wildcard are shown checked and locked", () => {
-  const rows = pickerItems({ query: "", suggestions, remote: [], selected: ["vc/*"] });
-  const front = rows.find((x) => x.id === "VC/front");
-  assert.equal(front.checked, true);
-  assert.equal(front.coveredBy, "vc/*");
-  assert.equal(rows.find((x) => x.id === "VC/*").checked, true);
+test("selected repos and those a selected owner/* covers are left out, whatever the case", () => {
+  const rows = pickerItems({ query: "", suggestions, remote: [], selected: ["vc/*", "IVAN/PET"] });
+  assert.deepEqual(ids(rows), ["ivan/*", "Other/*", "Other/lib"]);
   assert.equal(coveringWildcard("ivan/pet", ["vc/*"]), null);
+  assert.equal(coveringWildcard("VC/front", ["vc/*"]), "vc/*");
+
+  const remote = [
+    { id: "VC/far", owner: "VC", name: "far", wildcard: false, openPrs: 0 },
+    { id: "X/front", owner: "X", name: "front", wildcard: false, openPrs: 0 },
+  ];
+  assert.deepEqual(ids(pickerItems({ query: "f", suggestions, remote, selected: ["VC/*"] })), ["X/front"]);
+  assert.deepEqual(ids(pickerItems({ query: "VC/front", suggestions, remote: [], selected: ["VC/*"] })), []);
+  assert.deepEqual(ids(pickerItems({ query: "new/repo", suggestions, remote: [], selected: ["New/Repo"] })), []);
+  assert.deepEqual(ids(pickerItems({ query: "VC/*", suggestions, remote: [], selected: ["VC/*"] })), []);
+});
+
+test("a typed name already in the selection says what it is part of", () => {
+  assert.deepEqual(alreadySelected("vc/FRONT", ["VC/front"]), { repo: "VC/front", by: null });
+  assert.deepEqual(alreadySelected("https://github.com/VC/cms", ["vc/*"]), { repo: "VC/cms", by: "vc/*" });
+  assert.deepEqual(alreadySelected("VC/*", ["vc/*"]), { repo: "vc/*", by: null });
+  assert.equal(alreadySelected("VC/cms", ["VC/front"]), null);
+  assert.equal(alreadySelected("front", ["VC/front"]), null);
+  assert.equal(alreadySelected("  ", ["VC/front"]), null);
 });
 
 test("toggle adds and removes case-insensitively", () => {
@@ -106,7 +120,7 @@ test("suggestions carry the repo's total of open PRs; wildcards have none", () =
 });
 
 test("PR-count tag shows yours out of all, or all open when none is yours", () => {
-  const mine = ["мой", "моих", "моих"];
+  const mine = "mine";
   assert.deepEqual(prCountTag({ openPrs: 1, totalPrs: 9 }, mine), { accent: true, text: "1 мой из 9 PR" });
   assert.deepEqual(prCountTag({ openPrs: 3, totalPrs: 44 }, mine), { accent: true, text: "3 моих из 44 PR" });
   assert.deepEqual(prCountTag({ openPrs: 2, totalPrs: null }, mine), { accent: true, text: "2 моих PR" });
@@ -114,13 +128,12 @@ test("PR-count tag shows yours out of all, or all open when none is yours", () =
   assert.deepEqual(prCountTag({ openPrs: 0, totalPrs: 1 }, mine), { accent: false, text: "1 открытый PR" });
   assert.equal(prCountTag({ openPrs: 0, totalPrs: 0 }, mine), null);
   assert.equal(prCountTag({ id: "VC/*", wildcard: true, openPrs: 0 }, mine), null);
-  const review = ["на ревью", "на ревью", "на ревью"];
+  const review = "review";
   assert.equal(prCountTag({ openPrs: 2, totalPrs: 7 }, review).text, "2 на ревью из 7 PR");
 });
 
-test("picker tags: what covers the row, or its kind, count, origin, archive and privacy", () => {
-  const forms = ["мой", "моих", "моих"];
-  assert.deepEqual(pickerTags({ id: "VC/front", coveredBy: "VC/*", openPrs: 2, isPrivate: true }, forms), [{ text: "входит в VC/*" }]);
+test("picker tags: the row's kind, count, origin, archive and privacy", () => {
+  const forms = "mine";
   assert.deepEqual(pickerTags({ id: "VC/*", wildcard: true, openPrs: 0 }, forms), [{ text: "все репозитории" }]);
   assert.deepEqual(pickerTags({ id: "a/b", openPrs: 2, totalPrs: 9, archived: true, isPrivate: true }, forms), [
     { accent: true, text: "2 моих из 9 PR" },

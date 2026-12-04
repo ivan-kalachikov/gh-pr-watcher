@@ -1,0 +1,126 @@
+{
+  "time": {
+    "never": "никогда",
+    "justNow": "только что",
+    "minutesAgo": "{n} мин назад",
+    "hoursAgo": "{n} ч назад",
+    "daysAgo": "{n} день назад | {n} дня назад | {n} дней назад",
+    "monthsAgo": "{n}+ месяц назад | {n}+ месяца назад | {n}+ месяцев назад",
+    "yearsAgo": "{n}+ год назад | {n}+ года назад | {n}+ лет назад"
+  },
+  "wait": {
+    "hours": "{n} ч",
+    "days": "{n} д",
+    "months": "{n}+ мес",
+    "years": "{n}+ г"
+  },
+  "prStatus": {
+    "approvedBy": "Апрув: {authors}",
+    "changesRequestedBy": "Просят изменения: {authors}",
+    "awaitingReview": "Ждёт ревью",
+    "awaitingReviewApprovedBy": "Ждёт ревью (апрув: {authors})"
+  },
+  "ci": {
+    "success": "CI прошёл",
+    "failure": "CI упал",
+    "error": "CI: ошибка",
+    "pending": "CI выполняется",
+    "expected": "CI ожидает запуска"
+  },
+  "notification": {
+    "newComments": "{n} новый комментарий: {authors} | {n} новых комментария: {authors} | {n} новых комментариев: {authors}",
+    "reviewRequested": "Ваше ревью запрошено",
+    "reviewRerequested": "Запрошено повторное ревью"
+  },
+  "badge": {
+    "error": "ошибка: {message}",
+    "unread": "новых: {n}"
+  },
+  "setup": {
+    "token": "Укажите токен в настройках",
+    "mine": "Добавьте репозитории в настройках",
+    "review": "Выберите репозитории для ревью в настройках"
+  },
+  "githubError": {
+    "network": "Сеть недоступна: {error}",
+    "auth": "Токен не принят GitHub (401)",
+    "rateLimit": "Лимит запросов GitHub исчерпан",
+    "rateLimitReset": "Лимит запросов GitHub исчерпан, сброс в {time}",
+    "status": "GitHub ответил {status}"
+  },
+  "backupError": {
+    "notJson": "Это не файл настроек: не удалось прочитать JSON",
+    "notBackup": "Это не файл настроек GitHub PR Watcher",
+    "unknownVersion": "Неизвестная версия файла настроек: {version}"
+  },
+  "mineSort": {
+    "need": "Нужнее всего",
+    "updated": "Недавно обновлённые",
+    "newest": "Новые",
+    "oldest": "Старые"
+  },
+  "reviewSort": {
+    "need": "Нужнее всего",
+    "oldest": "Дольше всех ждут",
+    "newest": "Новые",
+    "unreviewed": "Никто не ревьюил",
+    "smallest": "Маленькие сначала"
+  },
+  "minePr": {
+    "newComments": "Новые комментарии",
+    "newApprovals": "Новые апрувы",
+    "newChanges": "Новые запросы изменений",
+    "draft": "черновик",
+    "updated": "обновлён {time}"
+  },
+  "reviewPr": {
+    "threads": "Треды: решено {resolved} из {total}, без ответа автора {unanswered}",
+    "files": "{n} файл | {n} файла | {n} файлов",
+    "rerequested": "Перезапросили {time}",
+    "pushedAfterReview": "Новые коммиты после вашего ревью: {time}",
+    "lastReview": "ваше прошлое ревью {time}",
+    "rerequest": "ре-ревью",
+    "waiting": "ждёт {time}",
+    "waitingForYou": "Ждёт вашего ревью",
+    "youRequestedChanges": "вы просили изменения {time}",
+    "youCommented": "вы комментировали {time}",
+    "yourReview": "ваше ревью {time}",
+    "newCommits": "новые коммиты",
+    "enoughApprovals": "Хватает апрувов",
+    "changesRequested": "Запрошены изменения",
+    "changesRequestedHint": "Кто-то попросил изменения, автор ещё не ответил",
+    "hiddenPrsHint": "PR вернутся сами, если ревью запросят снова.",
+    "hiddenAuthorsHint": "Авторы скрыты, пока вы их не вернёте.",
+    "authorPrs": "{n} PR",
+    "authorNoPrs": "нет открытых PR"
+  },
+  "statusLine": {
+    "checked": "Проверено {time}",
+    "neverChecked": "Проверено никогда",
+    "every": "каждые {n} мин",
+    "apiLeft": "Осталось запросов к API: {n}"
+  },
+  "repoTag": {
+    "allRepos": "все репозитории",
+    "manual": "добавить вручную",
+    "archived": "архив",
+    "private": "Приватный",
+    "openPrs": "{n} открытый PR | {n} открытых PR | {n} открытых PR",
+    "mineOfTotal": "{n} мой из {total} PR | {n} моих из {total} PR | {n} моих из {total} PR",
+    "mine": "{n} мой PR | {n} моих PR | {n} моих PR",
+    "reviewOfTotal": "{n} на ревью из {total} PR",
+    "review": "{n} на ревью PR"
+  },
+  "repoRow": {
+    "exactNeeded": "Нужно точное имя репозитория: owner/name"
+  },
+  "accessCheck": {
+    "tokenAccepted": "токен принят, пользователь {login}",
+    "repoUnavailable": "{repo} — не найден или нет доступа",
+    "unavailable": "Недоступно репозиториев: {n}",
+    "allAvailable": "Всё доступно"
+  },
+  "errors": {
+    "invalidLink": "Недопустимая ссылка"
+  }
+}

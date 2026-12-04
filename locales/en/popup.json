@@ -1,0 +1,58 @@
+{
+  "toolbar": {
+    "markAllRead": "Mark all as read",
+    "refresh": "Check now",
+    "settings": "Settings"
+  },
+  "tabs": {
+    "label": "Sections",
+    "mine": "My PRs",
+    "review": "To review",
+    "unread": "Unread",
+    "queued": "Waiting for your review"
+  },
+  "search": {
+    "label": "Search PRs",
+    "placeholder": "Search by number, title, repository or author",
+    "clear": "Clear",
+    "nothingFound": "Nothing found",
+    "matches": "Found"
+  },
+  "links": {
+    "openSettings": "Open settings",
+    "openOnGithub": "Open on GitHub",
+    "openInClaude": "Open in Claude",
+    "openNumberInClaude": "Open #{number} in Claude"
+  },
+  "emptyState": {
+    "loading": "Loading…",
+    "mineSetup": "Add a GitHub token and the repositories to watch.",
+    "mineNone": "You have no open PRs in the watched repositories.",
+    "reviewNoToken": "Add a GitHub token in the settings.",
+    "reviewDone": "No PRs are waiting for your review"
+  },
+  "mineTab": {
+    "quiet": "No open PRs:",
+    "ciFailed": "CI failed in {n} PR | CI failed in {n} PRs",
+    "openPrs": "Open PRs"
+  },
+  "reviewTab": {
+    "hide": "Hide",
+    "hideNumber": "Hide #{number}",
+    "hideAuthor": "Hide all PRs by {author}",
+    "hidden": "Hidden",
+    "authorHidden": "PRs by {login} hidden",
+    "waiting": "Waiting for author",
+    "waitingHint": "You have reviewed these, now it's the author's turn.",
+    "hiddenSection": "Hidden",
+    "unhideAll": "Unhide all",
+    "unhide": "Unhide",
+    "allPrsBy": "all PRs by"
+  },
+  "sortPicker": {
+    "label": "Sort"
+  },
+  "undoToast": {
+    "undo": "Undo"
+  }
+}

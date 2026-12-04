@@ -1,0 +1,58 @@
+{
+  "toolbar": {
+    "markAllRead": "Alle als gelesen markieren",
+    "refresh": "Jetzt prüfen",
+    "settings": "Einstellungen"
+  },
+  "tabs": {
+    "label": "Bereiche",
+    "mine": "Meine PRs",
+    "review": "Zum Review",
+    "unread": "Ungelesen",
+    "queued": "Wartet auf Ihr Review"
+  },
+  "search": {
+    "label": "PRs suchen",
+    "placeholder": "Nach Nummer, Titel, Repository oder Autor suchen",
+    "clear": "Leeren",
+    "nothingFound": "Nichts gefunden",
+    "matches": "Gefunden"
+  },
+  "links": {
+    "openSettings": "Einstellungen öffnen",
+    "openOnGithub": "Auf GitHub öffnen",
+    "openInClaude": "In Claude öffnen",
+    "openNumberInClaude": "#{number} in Claude öffnen"
+  },
+  "emptyState": {
+    "loading": "Wird geladen…",
+    "mineSetup": "Fügen Sie einen GitHub-Token und die zu beobachtenden Repositorys hinzu.",
+    "mineNone": "Sie haben keine offenen PRs in den beobachteten Repositorys.",
+    "reviewNoToken": "Tragen Sie einen GitHub-Token in den Einstellungen ein.",
+    "reviewDone": "Keine PRs warten auf Ihr Review"
+  },
+  "mineTab": {
+    "quiet": "Keine offenen PRs:",
+    "ciFailed": "CI fehlgeschlagen in {n} PR | CI fehlgeschlagen in {n} PRs",
+    "openPrs": "Offene PRs"
+  },
+  "reviewTab": {
+    "hide": "Ausblenden",
+    "hideNumber": "#{number} ausblenden",
+    "hideAuthor": "Alle PRs von {author} ausblenden",
+    "hidden": "Ausgeblendet",
+    "authorHidden": "PRs von {login} ausgeblendet",
+    "waiting": "Wartet auf Autor",
+    "waitingHint": "Ihr Review ist erledigt, jetzt ist der Autor dran.",
+    "hiddenSection": "Ausgeblendet",
+    "unhideAll": "Alle einblenden",
+    "unhide": "Einblenden",
+    "allPrsBy": "alle PRs von"
+  },
+  "sortPicker": {
+    "label": "Sortierung"
+  },
+  "undoToast": {
+    "undo": "Rückgängig"
+  }
+}

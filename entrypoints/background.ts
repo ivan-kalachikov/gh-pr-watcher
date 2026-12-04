@@ -1,6 +1,7 @@
 import { defineBackground } from "wxt/utils/define-background";
 import { platform } from "../platform";
 import { withDefaults } from "../lib/settings.js";
+import { resolveLanguage, setLanguage, t } from "../lib/i18n.js";
 import { tokenChangeResets } from "../lib/backup.js";
 import { fetchViewer, fetchPullRequests, fetchReviewList, fetchReviewDetails } from "../lib/github.js";
 import { diffPullRequests, markRead, markAllRead } from "../lib/diff.js";
@@ -20,8 +21,9 @@ import {
   addHiddenAuthor,
   removeHiddenAuthor,
 } from "../lib/review-state.js";
-import { EMPTY_STATE, SETUP_TOKEN, SETUP_MINE, SETUP_REVIEW, pollError, viewerErrors } from "../lib/state.js";
+import { EMPTY_STATE, pollError, setupError, viewerErrors } from "../lib/state.js";
 import { badgeFor } from "../lib/badge.js";
+import { tabFromHash } from "../lib/options-view.js";
 import { createSerial } from "../lib/serial.js";
 
 type Settings = ReturnType<typeof withDefaults>;
@@ -29,6 +31,7 @@ type Entries = Record<string, any>;
 
 interface PollError {
   kind: string;
+  step?: string;
   message: string;
 }
 
@@ -68,14 +71,19 @@ interface Message {
   key?: string;
   active?: boolean;
   author?: unknown;
+  section?: unknown;
 }
 
 const ALARM = "poll";
 const { local, session } = platform.storage;
 
+// Notifications, the badge title and errors are built after reading the settings, so reading them
+// also switches to the language they choose.
 async function getSettings(): Promise<Settings> {
   const { settings } = await local.get("settings");
-  return withDefaults(settings);
+  const s = withDefaults(settings);
+  setLanguage(resolveLanguage(s.language, navigator.language));
+  return s;
 }
 
 async function getState(): Promise<State> {
@@ -199,7 +207,7 @@ function poll() {
     const review = await getReviewState();
 
     if (!settings.token) {
-      const lastError = { kind: "setup", message: SETUP_TOKEN };
+      const lastError = setupError("token");
       await setState({ ...state, lastError });
       await local.set({ reviewState: { ...review, lastError } });
       return;
@@ -219,7 +227,7 @@ function poll() {
     if (settings.repos.length) {
       await pollMine(settings, viewer, state);
     } else {
-      await setState({ ...state, viewer, lastError: { kind: "setup", message: SETUP_MINE } });
+      await setState({ ...state, viewer, lastError: setupError("mine") });
     }
 
     if (settings.review.repos.length) {
@@ -227,7 +235,7 @@ function poll() {
     } else {
       // Start over: re-adding the same repos later must baseline silently, not report every request since.
       await local.set({
-        reviewState: { ...EMPTY_REVIEW_STATE, lastError: { kind: "setup", message: SETUP_REVIEW } },
+        reviewState: { ...EMPTY_REVIEW_STATE, lastError: setupError("review") },
       });
     }
   });
@@ -277,13 +285,18 @@ function unhideAuthor(login: unknown) {
   return setHiddenAuthors((hidden) => removeHiddenAuthor(hidden, login));
 }
 
+async function invalidLink(): Promise<never> {
+  await getSettings();
+  throw new Error(t("errors.invalidLink"));
+}
+
 async function openReview(url: unknown, active = true) {
-  if (typeof url !== "string" || !url.startsWith("https://github.com/")) throw new Error("Недопустимая ссылка");
+  if (typeof url !== "string" || !url.startsWith("https://github.com/")) return invalidLink();
   await platform.open.url(url, { active });
 }
 
 async function openClaude(url: unknown) {
-  if (typeof url !== "string" || !url.startsWith("claude://")) throw new Error("Недопустимая ссылка");
+  if (typeof url !== "string" || !url.startsWith("claude://")) return invalidLink();
   await platform.open.appLink(url);
 }
 
@@ -350,6 +363,7 @@ export default defineBackground({
         unhideAuthor: () => unhideAuthor(msg.author),
         openReview: () => openReview(msg.url, msg.active !== false),
         openClaude: () => openClaude(msg.url),
+        openSettings: () => platform.open.settings(tabFromHash(typeof msg.section === "string" ? msg.section : null) ?? undefined),
       };
       const handler = handlers[msg?.type as keyof typeof handlers];
       if (!handler) return undefined;

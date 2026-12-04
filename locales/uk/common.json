@@ -1,0 +1,126 @@
+{
+  "time": {
+    "never": "ніколи",
+    "justNow": "щойно",
+    "minutesAgo": "{n} хв тому",
+    "hoursAgo": "{n} год тому",
+    "daysAgo": "{n} день тому | {n} дні тому | {n} днів тому",
+    "monthsAgo": "{n}+ місяць тому | {n}+ місяці тому | {n}+ місяців тому",
+    "yearsAgo": "{n}+ рік тому | {n}+ роки тому | {n}+ років тому"
+  },
+  "wait": {
+    "hours": "{n} год",
+    "days": "{n} д",
+    "months": "{n}+ міс",
+    "years": "{n}+ р"
+  },
+  "prStatus": {
+    "approvedBy": "Апрув: {authors}",
+    "changesRequestedBy": "Просять зміни: {authors}",
+    "awaitingReview": "Чекає на рев’ю",
+    "awaitingReviewApprovedBy": "Чекає на рев’ю (апрув: {authors})"
+  },
+  "ci": {
+    "success": "CI пройшов",
+    "failure": "CI впав",
+    "error": "CI: помилка",
+    "pending": "CI виконується",
+    "expected": "CI чекає на запуск"
+  },
+  "notification": {
+    "newComments": "{n} новий коментар: {authors} | {n} нові коментарі: {authors} | {n} нових коментарів: {authors}",
+    "reviewRequested": "Запитано ваше рев’ю",
+    "reviewRerequested": "Запитано повторне рев’ю"
+  },
+  "badge": {
+    "error": "помилка: {message}",
+    "unread": "нових: {n}"
+  },
+  "setup": {
+    "token": "Вкажіть токен у налаштуваннях",
+    "mine": "Додайте репозиторії в налаштуваннях",
+    "review": "Виберіть репозиторії для рев’ю в налаштуваннях"
+  },
+  "githubError": {
+    "network": "Мережа недоступна: {error}",
+    "auth": "GitHub не прийняв токен (401)",
+    "rateLimit": "Ліміт запитів GitHub вичерпано",
+    "rateLimitReset": "Ліміт запитів GitHub вичерпано, скидання о {time}",
+    "status": "GitHub відповів {status}"
+  },
+  "backupError": {
+    "notJson": "Це не файл налаштувань: не вдалося прочитати JSON",
+    "notBackup": "Це не файл налаштувань GitHub PR Watcher",
+    "unknownVersion": "Невідома версія файлу налаштувань: {version}"
+  },
+  "mineSort": {
+    "need": "Найпотрібніші",
+    "updated": "Нещодавно оновлені",
+    "newest": "Нові",
+    "oldest": "Старі"
+  },
+  "reviewSort": {
+    "need": "Найпотрібніші",
+    "oldest": "Найдовше чекають",
+    "newest": "Нові",
+    "unreviewed": "Ще без рев’ю",
+    "smallest": "Спершу маленькі"
+  },
+  "minePr": {
+    "newComments": "Нові коментарі",
+    "newApprovals": "Нові апруви",
+    "newChanges": "Нові запити змін",
+    "draft": "чернетка",
+    "updated": "оновлено {time}"
+  },
+  "reviewPr": {
+    "threads": "Треди: розв’язано {resolved} з {total}, без відповіді автора {unanswered}",
+    "files": "{n} файл | {n} файли | {n} файлів",
+    "rerequested": "Перезапитали {time}",
+    "pushedAfterReview": "Нові коміти після вашого рев’ю: {time}",
+    "lastReview": "ваше минуле рев’ю {time}",
+    "rerequest": "ре-рев’ю",
+    "waiting": "чекає {time}",
+    "waitingForYou": "Чекає на ваше рев’ю",
+    "youRequestedChanges": "ви просили зміни {time}",
+    "youCommented": "ви коментували {time}",
+    "yourReview": "ваше рев’ю {time}",
+    "newCommits": "нові коміти",
+    "enoughApprovals": "Досить апрувів",
+    "changesRequested": "Запитано зміни",
+    "changesRequestedHint": "Хтось попросив зміни, автор ще не відповів",
+    "hiddenPrsHint": "PR повернуться самі, якщо рев’ю запитають знову.",
+    "hiddenAuthorsHint": "Автори приховані, доки ви їх не повернете.",
+    "authorPrs": "{n} PR",
+    "authorNoPrs": "немає відкритих PR"
+  },
+  "statusLine": {
+    "checked": "Перевірено {time}",
+    "neverChecked": "Ще не перевірено",
+    "every": "кожні {n} хв",
+    "apiLeft": "Залишилося запитів до API: {n}"
+  },
+  "repoTag": {
+    "allRepos": "усі репозиторії",
+    "manual": "додати вручну",
+    "archived": "архів",
+    "private": "Приватний",
+    "openPrs": "{n} відкритий PR | {n} відкриті PR | {n} відкритих PR",
+    "mineOfTotal": "{n} мій з {total} PR | {n} мої з {total} PR | {n} моїх з {total} PR",
+    "mine": "{n} мій PR | {n} мої PR | {n} моїх PR",
+    "reviewOfTotal": "{n} з {total} PR на рев’ю",
+    "review": "{n} PR на рев’ю"
+  },
+  "repoRow": {
+    "exactNeeded": "Потрібна точна назва репозиторію: owner/name"
+  },
+  "accessCheck": {
+    "tokenAccepted": "токен прийнято, користувач {login}",
+    "repoUnavailable": "{repo} — не знайдено або немає доступу",
+    "unavailable": "Недоступних репозиторіїв: {n}",
+    "allAvailable": "Усе доступно"
+  },
+  "errors": {
+    "invalidLink": "Неприпустиме посилання"
+  }
+}

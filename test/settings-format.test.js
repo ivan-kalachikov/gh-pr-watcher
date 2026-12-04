@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { normalizeRepo, prMatchesRepo, withDefaults } from "../lib/settings.js";
-import { describeChange, describeReviewRequest, plural, timeAgo } from "../lib/format.js";
+import { describeChange, describeReviewRequest, timeAgo } from "../lib/format.js";
 
 test("repos normalize from names, URLs and wildcards", () => {
   assert.equal(normalizeRepo(" VirtoCommerce/vc-frontend "), "VirtoCommerce/vc-frontend");
@@ -23,14 +23,6 @@ test("defaults merge nested notify flags", () => {
   assert.equal(s.notify.ciSuccess, true);
   assert.equal(s.notify.comments, true);
   assert.equal(s.intervalMin, 2);
-});
-
-test("russian plural forms", () => {
-  const forms = ["комментарий", "комментария", "комментариев"];
-  assert.equal(plural(1, forms), "комментарий");
-  assert.equal(plural(3, forms), "комментария");
-  assert.equal(plural(11, forms), "комментариев");
-  assert.equal(plural(21, forms), "комментарий");
 });
 
 test("notification groups a PR's events and links the single comment", () => {

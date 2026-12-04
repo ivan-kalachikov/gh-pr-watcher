@@ -5,6 +5,7 @@ import MineTab from "../../components/popup/MineTab.vue";
 import { withDefaults } from "../../lib/settings.js";
 import { mineView } from "../../lib/mine-view.js";
 import { platformStub } from "./platform-stub";
+import { setLanguage } from "../../lib/i18n.js";
 
 const NOW = Date.parse("2026-12-04T12:00:00Z");
 const hoursAgo = (h: number) => new Date(NOW - h * 3600 * 1000).toISOString();
@@ -137,4 +138,15 @@ test("a group collapsed before stays collapsed", () => {
     w.findAll("details.repo").map((d) => (d.element as HTMLDetailsElement).open),
     [false, true],
   );
+});
+
+test("in English, empty states and the quiet line read in English", () => {
+  setLanguage("en");
+  const setup = mountTab({ token: "" });
+  assert.equal(setup.find(".empty p").text(), "Add a GitHub token and the repositories to watch.");
+  assert.equal(setup.find(".empty button").text(), "Open settings");
+  const none = mountTab({ repos: ["acme/old"] });
+  assert.equal(none.find(".empty p").text(), "You have no open PRs in the watched repositories.");
+  assert.equal(none.find(".quiet").text(), "No open PRs: acme/old");
+  assert.equal(mountTab({ lastCheck: null as unknown as string }).find(".empty").text(), "Loading…");
 });

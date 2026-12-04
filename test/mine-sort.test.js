@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { MINE_SORTS, isMineSort, sortMine } from "../lib/mine-sort.js";
+import { isMineSort, mineSorts, sortMine } from "../lib/mine-sort.js";
 
 const pr = (number, extra = {}) => ({
   key: `o/r#${number}`,
@@ -59,8 +59,8 @@ test("missing ci, equal times and an unknown sort fall back safely", () => {
 });
 
 test("isMineSort knows exactly the picker's ids", () => {
-  assert.deepEqual(MINE_SORTS.map(([id]) => id), ["need", "updated", "newest", "oldest"]);
-  assert.equal(MINE_SORTS[0][1], "Нужнее всего");
+  assert.deepEqual(mineSorts().map(([id]) => id), ["need", "updated", "newest", "oldest"]);
+  assert.equal(mineSorts()[0][1], "Нужнее всего");
   assert.ok(isMineSort("oldest"));
   assert.ok(!isMineSort("smallest"));
   assert.ok(!isMineSort(null));

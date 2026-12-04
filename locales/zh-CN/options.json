@@ -1,0 +1,128 @@
+{
+  "optionsPage": {
+    "title": "设置 · GitHub PR Watcher",
+    "lead": "关注你打开的 Pull Request，有新评论、批准或 CI 状态变化时通知你。",
+    "unsaved": "有未保存的更改",
+    "saved": "已保存。首次检查会记录当前状态，之后的变化才会通知你。",
+    "save": "保存",
+    "check": "检查访问权限",
+    "checking": "正在检查…",
+    "tokenFirst": "请先粘贴令牌"
+  },
+  "optionsTabs": {
+    "label": "设置分区",
+    "general": "常规",
+    "mine": "我的 PR",
+    "review": "审查",
+    "claude": "Claude",
+    "needsSetup": "需要设置"
+  },
+  "languageSetting": {
+    "label": "语言 / Language",
+    "auto": "跟随浏览器 / Browser default",
+    "hint": "弹出窗口、通知和本页面使用的语言。"
+  },
+  "intervalSetting": {
+    "title": "检查 GitHub",
+    "hint": "扩展向 GitHub 查询更新的频率。"
+  },
+  "tokenCard": {
+    "title": "GitHub 令牌",
+    "show": "显示令牌",
+    "hide": "隐藏令牌",
+    "create": "创建 fine-grained 令牌",
+    "hint": "令牌只需要读取权限。{link}。对于公开仓库，在“Repository access”下选择 {public}：无需选择权限，这种令牌本来就能读取所有公开仓库。对于私有仓库，选择“Only select repositories”，并为 {pullRequests} 和 {commitStatuses} 授予 Read-only 权限；组织必须允许 fine-grained 令牌。classic 令牌也可以：公开仓库无需 scope，私有仓库需要 {repo}。",
+    "storage": "令牌只保存在此 Chrome 个人资料中（{storage}），且只发送到 {host}。",
+    "howTo": "如何创建令牌"
+  },
+  "repos": {
+    "title": "仓库",
+    "reviewTitle": "要审查的仓库",
+    "reviewHint": "在哪些仓库中查找等待你审查的 Pull Request，用于“待审查”标签页。",
+    "includeTeams": "包括发给我所在团队的请求",
+    "showApproved": "显示已有足够批准的 PR",
+    "hint": "在哪些仓库中关注你的 Pull Request。owner/* 表示该所有者的所有仓库。"
+  },
+  "reviewList": {
+    "title": "列表中",
+    "hint": "“待审查”标签页显示哪些 Pull Request。"
+  },
+  "notifySettings": {
+    "title": "通知",
+    "comments": "新评论",
+    "approvals": "批准",
+    "changesRequested": "修改请求",
+    "ciFailure": "CI 失败",
+    "ciSuccess": "CI 通过",
+    "ignoreBots": "忽略机器人的评论（SonarCloud、Dependabot…）",
+    "interval": "检查间隔",
+    "minutes": "{n} 分钟",
+    "hint": "你的 Pull Request 有哪些变化时通知你。"
+  },
+  "approvalsSetting": {
+    "title": "所需批准数",
+    "hint": "留空：按 GitHub 上该仓库的规则；没有规则时需要一个批准。",
+    "inputLabel": "所需批准数：",
+    "placeholder": "同 GitHub"
+  },
+  "reviewNotify": {
+    "title": "通知",
+    "requested": "新的审查请求",
+    "rerequested": "重新审查请求",
+    "hint": "哪些审查请求需要通知你。"
+  },
+  "claudeSettings": {
+    "reviewPrompt": "审查他人 PR 的提示词",
+    "rereviewPrompt": "重新审查的提示词",
+    "rereviewHint": "用于你已审查过的 PR：重新审查和“等待作者”。",
+    "ownPrompt": "你自己 PR 的提示词",
+    "placeholders": "占位符：{url}、{title}、{repo}、{number}、{author}。",
+    "foldersTitle": "仓库文件夹",
+    "foldersHint": "可选。设置路径后，Claude Desktop 会在该文件夹中打开会话（会先请你确认）。请使用绝对路径，例如 {example}。",
+    "folderLabel": "文件夹：",
+    "folderPlaceholder": "无文件夹",
+    "foldersEmpty": "请在“我的 PR”或“审查”标签页中选择仓库，或手动添加仓库。",
+    "noFolder": "没有文件夹时，Claude Code 会在默认文件夹中打开会话；PR 链接在提示词中，所以仍可通过 gh 完成审查。",
+    "chromeAsks": "首次打开时，Chrome 会询问“要打开 Claude 吗？”：请勾选“始终允许”。",
+    "promptsTitle": "提示词",
+    "promptsHint": "“在 Claude 中打开”会把提示词粘贴到 Claude 的输入框中，但不会发送。"
+  },
+  "hiddenPrs": {
+    "title": "已隐藏的 PR",
+    "unhideAll": "全部恢复",
+    "unhide": "恢复",
+    "hint": "你在“待审查”标签页中隐藏的 Pull Request。"
+  },
+  "backup": {
+    "title": "迁移设置",
+    "hint": "一个包含所有设置、已隐藏 PR 和弹出窗口状态的文件，用于迁移到此扩展的其他安装中。",
+    "withToken": "包含令牌",
+    "tokenHint": "请像保管密码一样保管含令牌的文件，导入后将其删除。不含令牌时，导入会保留已输入的令牌。",
+    "export": "导出…",
+    "import": "导入…",
+    "savedWithToken": "文件已保存，包含令牌。",
+    "savedWithoutToken": "文件已保存，不含令牌。",
+    "confirmImport": "导入会替换当前所有设置、已隐藏的 PR 和弹出窗口状态。是否继续？"
+  },
+  "picker": {
+    "noToken": "粘贴令牌即可查看你有 PR 的仓库。没有令牌也可以输入准确的 owner/name。",
+    "loading": "正在加载你有 PR 的仓库…",
+    "reviewNoToken": "粘贴令牌即可查看请你审查过的仓库。没有令牌也可以输入准确的 owner/name。",
+    "reviewLoading": "正在加载请你审查过或你审查过的仓库…",
+    "nothingSelected": "未选择任何仓库：请从下方列表中选择",
+    "searchPlaceholder": "查找仓库：vc-frontend、VirtoCommerce/…",
+    "githubResults": "GitHub 搜索",
+    "searching": "正在搜索 GitHub…",
+    "notFound": "未找到结果",
+    "loadFailed": "无法加载列表：{error}",
+    "searchFailed": "搜索失败：{error}",
+    "allRepos": "全部",
+    "alreadySelected": "{repo} 已选择",
+    "alreadyCovered": "{repo} 已包含在 {by} 中"
+  },
+  "repoEdit": {
+    "remove": "移除 {repo}",
+    "addLabel": "手动添加仓库",
+    "add": "添加"
+  }
+}

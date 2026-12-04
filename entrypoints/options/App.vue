@@ -1,6 +1,10 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from "vue";
+import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
+import { I18nT, useI18n } from "vue-i18n";
 import AppIcon from "../../components/AppIcon.vue";
+import OptionsTabs from "../../components/options/OptionsTabs.vue";
+import SettingsSection from "../../components/options/SettingsSection.vue";
+import SaveBar from "../../components/options/SaveBar.vue";
 import TokenCard from "../../components/options/TokenCard.vue";
 import RepoPicker, { type PickerTexts } from "../../components/options/RepoPicker.vue";
 import RepoRows from "../../components/options/RepoRows.vue";
@@ -9,45 +13,90 @@ import BackupCard from "../../components/options/BackupCard.vue";
 import { usePlatform } from "../../composables/usePlatform";
 import { useSettingsForm } from "../../composables/useSettingsForm";
 import { checkRepos, fetchRepoSuggestions, fetchReviewRepoSuggestions, fetchViewer } from "../../lib/github.js";
-import { INTERVALS, accessCheckRepos, accessResults, accessSummary, exactRepos } from "../../lib/options-view.js";
+import {
+  INTERVALS,
+  OPTIONS_TABS,
+  accessCheckRepos,
+  accessResults,
+  accessSummary,
+  exactRepos,
+  openingTab,
+  readOptionsTab,
+  saveOptionsTab,
+  tabFromHash,
+  tabsToSetUp,
+} from "../../lib/options-view.js";
+import { LANGUAGE_NAMES } from "../../locales/index.js";
 
-const UNSAVED = "Есть несохранённые изменения";
-const SAVED = "Сохранено. Первая проверка запомнит текущее состояние, уведомления придут о том, что появится после.";
+type Tab = (typeof OPTIONS_TABS)[number];
 
-const REVIEW_TEXTS: PickerTexts = {
-  noToken: "Вставьте токен, чтобы увидеть репозитории, где у вас просили ревью. Точное имя owner/name можно ввести и без него.",
-  loading: "Загружаю репозитории, где у вас просили или делали ревью…",
-  mine: ["на ревью", "на ревью", "на ревью"],
-};
+const PROMPT_PLACEHOLDERS = ["url", "title", "repo", "number", "author"];
 
-const FOLDER_INPUT = { type: "text", autocomplete: "off", spellcheck: "false", placeholder: "Без папки" };
-const APPROVALS_INPUT = { type: "number", min: "1", max: "10", step: "1", placeholder: "как в GitHub" };
+const { t } = useI18n();
+
+const UNSAVED = () => t("optionsPage.unsaved");
+const SAVED = () => t("optionsPage.saved");
+
+const reviewTexts = computed<PickerTexts>(() => ({ noToken: t("picker.reviewNoToken"), loading: t("picker.reviewLoading") }));
+const folderInput = computed(() => ({
+  type: "text",
+  autocomplete: "off",
+  spellcheck: "false",
+  placeholder: t("claudeSettings.folderPlaceholder"),
+}));
+const approvalsInput = computed(() => ({
+  type: "number",
+  min: "1",
+  max: "10",
+  step: "1",
+  placeholder: t("approvalsSetting.placeholder"),
+}));
 
 const platform = usePlatform();
-const { form, queueRepos, appliedToken, loaded, dirty, save, settings, applyToken } = useSettingsForm(platform.storage.local);
+const { form, queueRepos, appliedToken, loaded, ready, dirty, save, settings, applyToken } = useSettingsForm(platform.storage.local);
 
 const folderSources = computed(() => [...exactRepos(form.review.repos), ...exactRepos(form.repos)]);
 const approvalSources = computed(() => [...exactRepos(form.review.repos), ...queueRepos.value]);
+const toSetUp = computed(() => tabsToSetUp(form));
 
-const msg = reactive({ text: "", kind: "" });
+const tab = ref<Tab>("general");
 
-function message(text: string, kind = "") {
-  msg.text = text;
-  msg.kind = kind;
+/** Shows a tab, remembers it for the next visit and puts it in the URL. */
+function select(next: Tab) {
+  tab.value = next;
+  saveOptionsTab(next);
+  if (window.location.hash !== `#${next}`) window.history.replaceState(null, "", `#${next}`);
 }
+
+void ready.then(() => select(openingTab({ hash: window.location.hash, stored: readOptionsTab(), token: form.token.trim() })));
+
+const onHashChange = () => {
+  const named = tabFromHash(window.location.hash);
+  if (named) select(named);
+};
+window.addEventListener("hashchange", onHashChange);
+onScopeDispose(() => window.removeEventListener("hashchange", onHashChange));
+
+/** A note on the page; a dictionary one follows a change of language. */
+type Note = { text: () => string; kind: string };
+const NO_NOTE: Note = { text: () => "", kind: "" };
+const note = (text: string | (() => string), kind = ""): Note => ({ text: typeof text === "string" ? () => text : text, kind });
+
+const saveNote = shallowRef<Note>(NO_NOTE);
+const checkNote = shallowRef<Note>(NO_NOTE);
 
 watch(
   form,
   () => {
-    if (dirty.value) message(UNSAVED);
-    else if (msg.text === UNSAVED) message("");
+    if (dirty.value) saveNote.value = note(UNSAVED);
+    else if (saveNote.value.text === UNSAVED) saveNote.value = NO_NOTE;
   },
   { deep: true },
 );
 
 async function submit() {
   await save();
-  message(SAVED, "ok");
+  saveNote.value = note(SAVED, "ok");
 }
 
 const checking = ref(false);
@@ -56,17 +105,20 @@ const results = ref<{ ok: boolean; text: string }[]>([]);
 async function check() {
   const current = settings();
   results.value = [];
-  if (!current.token) return message("Сначала вставьте токен", "error");
+  if (!current.token) {
+    checkNote.value = note(() => t("optionsPage.tokenFirst"), "error");
+    return;
+  }
   checking.value = true;
-  message("Проверяю…");
+  checkNote.value = note(() => t("optionsPage.checking"));
   try {
     const login = await fetchViewer(current.token);
     const repos = await checkRepos(current.token, accessCheckRepos(current));
     results.value = accessResults(login, repos);
     const summary = accessSummary(repos);
-    message(summary.text, summary.kind);
+    checkNote.value = note(summary.text, summary.kind);
   } catch (e) {
-    message((e as Error).message, "error");
+    checkNote.value = note((e as Error).message, "error");
   } finally {
     checking.value = false;
   }
@@ -78,128 +130,147 @@ const reloadPage = () => window.location.reload();
 <template>
   <main class="page">
     <h1><span class="logo"><AppIcon name="pr" /></span>GitHub PR Watcher</h1>
-    <p class="lead">Следит за вашими открытыми pull request'ами и сообщает о новых комментариях, апрувах и статусе CI.</p>
+    <p class="lead">{{ t("optionsPage.lead") }}</p>
 
     <form v-if="loaded" id="form" novalidate @submit.prevent="submit">
-      <TokenCard v-model="form.token" @commit="applyToken" />
+      <OptionsTabs :tab="tab" :to-set-up="toSetUp" @select="select" />
 
-      <section class="card">
-        <h2><label for="repo-search">Репозитории</label></h2>
-        <RepoPicker
-          v-model="form.repos"
-          :token="appliedToken"
-          :search-token="form.token.trim()"
-          :load-suggestions="fetchRepoSuggestions"
-          :ids="{ chips: 'chips', search: 'repo-search', list: 'repo-list', status: 'picker-status' }"
-          list-label="Репозитории"
+      <div class="panel" role="tabpanel" id="panel-general" aria-labelledby="tab-general" :hidden="tab !== 'general'">
+        <TokenCard
+          v-model="form.token"
+          :checking="checking"
+          :results="results"
+          :note="{ text: checkNote.text(), kind: checkNote.kind }"
+          @commit="applyToken"
+          @check="check"
         />
-      </section>
 
-      <section class="card">
-        <h2>Уведомлять о</h2>
-        <div class="checks">
-          <label><input type="checkbox" name="comments" v-model="form.notify.comments" /> новых комментариях</label>
-          <label><input type="checkbox" name="approvals" v-model="form.notify.approvals" /> апрувах</label>
-          <label><input type="checkbox" name="changesRequested" v-model="form.notify.changesRequested" /> запросах изменений</label>
-          <label><input type="checkbox" name="ciFailure" v-model="form.notify.ciFailure" /> падении CI</label>
-          <label><input type="checkbox" name="ciSuccess" v-model="form.notify.ciSuccess" /> успешном CI</label>
-        </div>
-        <label class="single"><input type="checkbox" id="ignore-bots" v-model="form.ignoreBots" /> Не учитывать комментарии ботов (SonarCloud, Dependabot…)</label>
-        <div class="row">
-          <label for="interval">Проверять каждые</label>
-          <select id="interval" v-model="form.intervalMin">
-            <option v-for="n in INTERVALS" :key="n" :value="String(n)">{{ n }} мин</option>
+        <SettingsSection :title="t('languageSetting.label')" :hint="t('languageSetting.hint')" for="language">
+          <select id="language" v-model="form.language">
+            <option value="auto">{{ t("languageSetting.auto") }}</option>
+            <option v-for="(name, code) in LANGUAGE_NAMES" :key="code" :value="code">{{ name }}</option>
           </select>
-        </div>
-      </section>
+        </SettingsSection>
 
-      <section class="card">
-        <h2><label for="review-search">Репозитории для ревью</label></h2>
-        <p class="hint hint--top">Где искать pull request'ы, ожидающие вашего ревью, для вкладки «На ревью».</p>
-        <RepoPicker
-          v-model="form.review.repos"
-          :token="appliedToken"
-          :search-token="form.token.trim()"
-          :load-suggestions="fetchReviewRepoSuggestions"
-          :texts="REVIEW_TEXTS"
-          :ids="{ chips: 'review-chips', search: 'review-search', list: 'review-list', status: 'review-status' }"
-          list-label="Репозитории для ревью"
-        />
-        <label class="single single--spaced"><input type="checkbox" id="review-teams" v-model="form.review.includeTeams" /> Учитывать запросы на мои команды</label>
-        <label class="single"><input type="checkbox" id="review-approved" v-model="form.review.showApproved" /> Показывать PR, где уже хватает апрувов</label>
+        <SettingsSection :title="t('intervalSetting.title')" :hint="t('intervalSetting.hint')">
+          <div class="row">
+            <label for="interval">{{ t("notifySettings.interval") }}</label>
+            <select id="interval" v-model="form.intervalMin">
+              <option v-for="n in INTERVALS" :key="n" :value="String(n)">{{ t("notifySettings.minutes", { n }) }}</option>
+            </select>
+          </div>
+        </SettingsSection>
 
-        <h3 class="subhead">Сколько апрувов нужно</h3>
-        <p class="hint hint--top">Пусто — по правилам репозитория на GitHub, а если их нет — один апрув.</p>
-        <RepoRows
-          v-model="form.review.approvals"
-          :sources="approvalSources"
-          :ids="{ list: 'approvals', repo: 'approvals-repo', add: 'approvals-add', error: 'approvals-error' }"
-          list-class="folders folders--approvals"
-          :input-attrs="APPROVALS_INPUT"
-          input-label="Сколько апрувов нужно для"
-        />
-      </section>
-
-      <section class="card">
-        <h2>Уведомлять о ревью</h2>
-        <div class="checks checks--flush">
-          <label><input type="checkbox" id="review-notify-requested" v-model="form.review.notify.requested" /> новом запросе ревью</label>
-          <label><input type="checkbox" id="review-notify-rerequested" v-model="form.review.notify.rerequested" /> запросе ре-ревью</label>
-        </div>
-      </section>
-
-      <HiddenPrsCard />
-
-      <section class="card">
-        <h2>Открыть в Claude</h2>
-        <label class="field">
-          <span class="field__label">Промпт для ревью чужого PR</span>
-          <textarea id="prompt-review" v-model="form.claude.reviewPrompt" rows="3" spellcheck="false"></textarea>
-        </label>
-        <label class="field">
-          <span class="field__label">Промпт для ре-ревью</span>
-          <textarea id="prompt-rereview" v-model="form.claude.rereviewPrompt" rows="3" spellcheck="false"></textarea>
-          <span class="hint">Для PR, которые вы уже ревьюили: ре-ревью и «Ждут автора».</span>
-        </label>
-        <label class="field">
-          <span class="field__label">Промпт для своего PR</span>
-          <textarea id="prompt-own" v-model="form.claude.ownPrompt" rows="3" spellcheck="false"></textarea>
-        </label>
-        <p class="hint">
-          Подстановки: <code>{url}</code>, <code>{title}</code>, <code>{repo}</code>, <code>{number}</code>, <code>{author}</code>.
-          Промпт только вставляется в поле ввода Claude, сам не отправляется.
-        </p>
-
-        <h3 class="subhead">Папки репозиториев</h3>
-        <p class="hint hint--top">
-          Необязательно. Если путь задан, Claude Desktop откроет сессию в этой папке (перед этим попросит подтвердить её).
-          Нужен абсолютный путь, например <code>/home/me/src/vc-frontend</code>.
-        </p>
-        <RepoRows
-          v-model="form.claude.folders"
-          :sources="folderSources"
-          :ids="{ list: 'folders', repo: 'folder-repo', add: 'folder-add', error: 'folder-error', empty: 'folders-empty' }"
-          list-class="folders"
-          :input-attrs="FOLDER_INPUT"
-          input-label="Папка для"
-          empty-text="Выберите репозитории для ревью или своих PR выше, либо добавьте репозиторий вручную."
-        />
-        <p class="hint">
-          Без папки Claude Code откроет сессию в папке по умолчанию; ссылка на PR будет в промпте, так что ревью всё равно возможно через gh.
-        </p>
-        <p class="hint">При первом открытии Chrome спросит «Открыть Claude?» — отметьте «Всегда разрешать».</p>
-      </section>
-
-      <BackupCard @imported="reloadPage" />
-
-      <div class="actions">
-        <button type="submit" class="button button--primary" id="save">Сохранить</button>
-        <button type="button" class="button" id="check" :disabled="checking" @click="check">Проверить доступ</button>
-        <span class="msg" :class="msg.kind && `msg--${msg.kind}`" id="msg" role="status">{{ msg.text }}</span>
+        <BackupCard @imported="reloadPage" />
       </div>
-      <ul class="results" id="results" :hidden="!results.length">
-        <li v-for="(row, i) in results" :key="i" :class="row.ok ? 'ok' : 'bad'"><AppIcon :name="row.ok ? 'check' : 'x'" />{{ row.text }}</li>
-      </ul>
+
+      <div class="panel" role="tabpanel" id="panel-mine" aria-labelledby="tab-mine" :hidden="tab !== 'mine'">
+        <SettingsSection :title="t('repos.title')" :hint="t('repos.hint')" for="repo-search">
+          <RepoPicker
+            v-model="form.repos"
+            :token="appliedToken"
+            :search-token="form.token.trim()"
+            :load-suggestions="fetchRepoSuggestions"
+            :ids="{ chips: 'chips', search: 'repo-search', list: 'repo-list', status: 'picker-status' }"
+            :list-label="t('repos.title')"
+          />
+        </SettingsSection>
+
+        <SettingsSection :title="t('notifySettings.title')" :hint="t('notifySettings.hint')">
+          <div class="checks">
+            <label><input type="checkbox" name="comments" v-model="form.notify.comments" /> {{ t("notifySettings.comments") }}</label>
+            <label><input type="checkbox" name="approvals" v-model="form.notify.approvals" /> {{ t("notifySettings.approvals") }}</label>
+            <label><input type="checkbox" name="changesRequested" v-model="form.notify.changesRequested" /> {{ t("notifySettings.changesRequested") }}</label>
+            <label><input type="checkbox" name="ciFailure" v-model="form.notify.ciFailure" /> {{ t("notifySettings.ciFailure") }}</label>
+            <label><input type="checkbox" name="ciSuccess" v-model="form.notify.ciSuccess" /> {{ t("notifySettings.ciSuccess") }}</label>
+          </div>
+          <label class="single"><input type="checkbox" id="ignore-bots" v-model="form.ignoreBots" /> {{ t("notifySettings.ignoreBots") }}</label>
+        </SettingsSection>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-review" aria-labelledby="tab-review" :hidden="tab !== 'review'">
+        <SettingsSection :title="t('repos.reviewTitle')" :hint="t('repos.reviewHint')" for="review-search">
+          <RepoPicker
+            v-model="form.review.repos"
+            :token="appliedToken"
+            :search-token="form.token.trim()"
+            :load-suggestions="fetchReviewRepoSuggestions"
+            :texts="reviewTexts"
+            counts="review"
+            :ids="{ chips: 'review-chips', search: 'review-search', list: 'review-list', status: 'review-status' }"
+            :list-label="t('repos.reviewTitle')"
+          />
+        </SettingsSection>
+
+        <SettingsSection :title="t('reviewList.title')" :hint="t('reviewList.hint')">
+          <div class="stack">
+            <label><input type="checkbox" id="review-teams" v-model="form.review.includeTeams" /> {{ t("repos.includeTeams") }}</label>
+            <label><input type="checkbox" id="review-approved" v-model="form.review.showApproved" /> {{ t("repos.showApproved") }}</label>
+          </div>
+        </SettingsSection>
+
+        <SettingsSection :title="t('approvalsSetting.title')" :hint="t('approvalsSetting.hint')">
+          <RepoRows
+            v-model="form.review.approvals"
+            :sources="approvalSources"
+            :ids="{ list: 'approvals', repo: 'approvals-repo', add: 'approvals-add', error: 'approvals-error' }"
+            list-class="folders"
+            :input-attrs="approvalsInput"
+            :input-label="t('approvalsSetting.inputLabel')"
+          />
+        </SettingsSection>
+
+        <SettingsSection :title="t('reviewNotify.title')" :hint="t('reviewNotify.hint')">
+          <div class="checks">
+            <label><input type="checkbox" id="review-notify-requested" v-model="form.review.notify.requested" /> {{ t("reviewNotify.requested") }}</label>
+            <label><input type="checkbox" id="review-notify-rerequested" v-model="form.review.notify.rerequested" /> {{ t("reviewNotify.rerequested") }}</label>
+          </div>
+        </SettingsSection>
+
+        <HiddenPrsCard />
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-claude" aria-labelledby="tab-claude" :hidden="tab !== 'claude'">
+        <SettingsSection :title="t('claudeSettings.promptsTitle')" :hint="t('claudeSettings.promptsHint')">
+          <label class="field">
+            <span class="field__label">{{ t("claudeSettings.reviewPrompt") }}</span>
+            <textarea id="prompt-review" v-model="form.claude.reviewPrompt" rows="3" spellcheck="false"></textarea>
+          </label>
+          <label class="field">
+            <span class="field__label">{{ t("claudeSettings.rereviewPrompt") }}</span>
+            <textarea id="prompt-rereview" v-model="form.claude.rereviewPrompt" rows="3" spellcheck="false"></textarea>
+            <span class="hint">{{ t("claudeSettings.rereviewHint") }}</span>
+          </label>
+          <label class="field">
+            <span class="field__label">{{ t("claudeSettings.ownPrompt") }}</span>
+            <textarea id="prompt-own" v-model="form.claude.ownPrompt" rows="3" spellcheck="false"></textarea>
+          </label>
+          <I18nT keypath="claudeSettings.placeholders" tag="p" class="hint">
+            <template v-for="name in PROMPT_PLACEHOLDERS" :key="name" #[name]><code>{{ "{" + name + "}" }}</code></template>
+          </I18nT>
+          <p class="hint">{{ t("claudeSettings.chromeAsks") }}</p>
+        </SettingsSection>
+
+        <SettingsSection :title="t('claudeSettings.foldersTitle')">
+          <template #hint>
+            <I18nT keypath="claudeSettings.foldersHint" tag="span">
+              <template #example><code>/home/me/src/vc-frontend</code></template>
+            </I18nT>
+          </template>
+          <RepoRows
+            v-model="form.claude.folders"
+            :sources="folderSources"
+            :ids="{ list: 'folders', repo: 'folder-repo', add: 'folder-add', error: 'folder-error', empty: 'folders-empty' }"
+            list-class="folders"
+            :input-attrs="folderInput"
+            :input-label="t('claudeSettings.folderLabel')"
+            :empty-text="t('claudeSettings.foldersEmpty')"
+          />
+          <p class="hint">{{ t("claudeSettings.noFolder") }}</p>
+        </SettingsSection>
+      </div>
+
+      <SaveBar :text="saveNote.text()" :kind="saveNote.kind" :dirty="dirty" />
     </form>
   </main>
 </template>

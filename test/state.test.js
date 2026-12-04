@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { SETUP_MINE, SETUP_REVIEW, pollError, viewerErrors } from "../lib/state.js";
+import { pollError, setupError, viewerErrors } from "../lib/state.js";
 
 const settings = (repos, reviewRepos) => ({ repos, review: { repos: reviewRepos } });
 
@@ -17,11 +17,11 @@ test("viewerErrors puts the setup hint on a half without repos, except over an a
   const auth = { kind: "auth", message: "Bad credentials" };
   assert.deepEqual(viewerErrors(api, settings(["o/r"], ["o/s"])), { mine: api, review: api });
   assert.deepEqual(viewerErrors(api, settings([], [])), {
-    mine: { kind: "setup", message: SETUP_MINE },
-    review: { kind: "setup", message: SETUP_REVIEW },
+    mine: { kind: "setup", step: "mine", message: "Добавьте репозитории в настройках" },
+    review: { kind: "setup", step: "review", message: "Выберите репозитории для ревью в настройках" },
   });
   assert.deepEqual(viewerErrors(auth, settings([], [])), {
     mine: auth,
-    review: { kind: "setup", message: SETUP_REVIEW },
+    review: setupError("review"),
   });
 });

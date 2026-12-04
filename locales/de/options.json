@@ -1,0 +1,128 @@
+{
+  "optionsPage": {
+    "title": "Einstellungen · GitHub PR Watcher",
+    "lead": "Beobachtet Ihre offenen Pull Requests und meldet neue Kommentare, Approvals und den CI-Status.",
+    "unsaved": "Ungespeicherte Änderungen",
+    "saved": "Gespeichert. Die erste Prüfung merkt sich den aktuellen Stand; benachrichtigt werden Sie über alles, was danach kommt.",
+    "save": "Speichern",
+    "check": "Zugriff prüfen",
+    "checking": "Wird geprüft…",
+    "tokenFirst": "Zuerst einen Token einfügen"
+  },
+  "optionsTabs": {
+    "label": "Einstellungsbereiche",
+    "general": "Allgemein",
+    "mine": "Meine PRs",
+    "review": "Review",
+    "claude": "Claude",
+    "needsSetup": "Einrichtung nötig"
+  },
+  "languageSetting": {
+    "label": "Sprache / Language",
+    "auto": "Wie im Browser / Browser default",
+    "hint": "Die Sprache des Popups, der Benachrichtigungen und dieser Seite."
+  },
+  "intervalSetting": {
+    "title": "GitHub-Abfrage",
+    "hint": "Wie oft die Erweiterung GitHub nach Neuigkeiten fragt."
+  },
+  "tokenCard": {
+    "title": "GitHub-Token",
+    "show": "Token anzeigen",
+    "hide": "Token verbergen",
+    "create": "Fine-grained Token erstellen",
+    "hint": "Der Token braucht nur Lesezugriff. {link}. Für öffentliche Repositorys wählen Sie unter „Repository access“ {public}: Berechtigungen sind nicht nötig, ein solcher Token liest ohnehin alle öffentlichen Repositorys. Für private wählen Sie „Only select repositories“ und geben {pullRequests} und {commitStatuses} Read-only-Zugriff; die Organisation muss Fine-grained Tokens erlauben. Ein Classic Token geht auch: ohne Scope für öffentliche Repositorys, {repo} für private.",
+    "storage": "Der Token wird nur in diesem Chrome-Profil ({storage}) gespeichert und nur an {host} gesendet.",
+    "howTo": "So erstellen Sie einen Token"
+  },
+  "repos": {
+    "title": "Repositorys",
+    "reviewTitle": "Repositorys für Reviews",
+    "reviewHint": "Wo nach Pull Requests gesucht wird, die auf Ihr Review warten, für den Tab „Zum Review“.",
+    "includeTeams": "Anfragen an meine Teams einbeziehen",
+    "showApproved": "PRs anzeigen, die schon genug Approvals haben",
+    "hint": "Wo Ihre Pull Requests beobachtet werden. owner/* nimmt alle Repositorys des Owners."
+  },
+  "reviewList": {
+    "title": "In der Liste",
+    "hint": "Welche Pull Requests der Tab „Zum Review“ zeigt."
+  },
+  "notifySettings": {
+    "title": "Benachrichtigungen",
+    "comments": "Neue Kommentare",
+    "approvals": "Approvals",
+    "changesRequested": "Änderungswünsche",
+    "ciFailure": "CI fehlgeschlagen",
+    "ciSuccess": "CI bestanden",
+    "ignoreBots": "Kommentare von Bots ignorieren (SonarCloud, Dependabot…)",
+    "interval": "Prüfen alle",
+    "minutes": "{n} Min.",
+    "hint": "Über welche Änderungen an Ihren Pull Requests Sie benachrichtigt werden."
+  },
+  "approvalsSetting": {
+    "title": "Benötigte Approvals",
+    "hint": "Leer: laut den Regeln des Repositorys auf GitHub, oder ein Approval, wenn es keine gibt.",
+    "inputLabel": "Benötigte Approvals für",
+    "placeholder": "wie auf GitHub"
+  },
+  "reviewNotify": {
+    "title": "Benachrichtigungen",
+    "requested": "Neue Review-Anfragen",
+    "rerequested": "Re-Review-Anfragen",
+    "hint": "Über welche Review-Anfragen Sie benachrichtigt werden."
+  },
+  "claudeSettings": {
+    "reviewPrompt": "Prompt für das Review fremder PRs",
+    "rereviewPrompt": "Prompt für ein Re-Review",
+    "rereviewHint": "Für PRs, die Sie schon reviewt haben: Re-Reviews und „Wartet auf Autor“.",
+    "ownPrompt": "Prompt für eigene PRs",
+    "placeholders": "Platzhalter: {url}, {title}, {repo}, {number}, {author}.",
+    "foldersTitle": "Repository-Ordner",
+    "foldersHint": "Optional. Ist ein Pfad gesetzt, öffnet Claude Desktop die Sitzung in diesem Ordner (und lässt Sie ihn vorher bestätigen). Verwenden Sie einen absoluten Pfad, etwa {example}.",
+    "folderLabel": "Ordner für",
+    "folderPlaceholder": "Kein Ordner",
+    "foldersEmpty": "Wählen Sie Repositorys im Tab „Meine PRs“ oder „Review“ oder fügen Sie eines manuell hinzu.",
+    "noFolder": "Ohne Ordner öffnet Claude Code die Sitzung im Standardordner; der PR-Link steht im Prompt, das Review klappt also trotzdem über gh.",
+    "chromeAsks": "Beim ersten Mal fragt Chrome „Claude öffnen?“: Setzen Sie den Haken bei „Immer zulassen“.",
+    "promptsTitle": "Prompts",
+    "promptsHint": "„In Claude öffnen“ fügt den Prompt in das Eingabefeld von Claude ein, ohne ihn zu senden."
+  },
+  "hiddenPrs": {
+    "title": "Ausgeblendete PRs",
+    "unhideAll": "Alle einblenden",
+    "unhide": "Einblenden",
+    "hint": "Pull Requests, die Sie im Tab „Zum Review“ ausgeblendet haben."
+  },
+  "backup": {
+    "title": "Einstellungen übertragen",
+    "hint": "Eine Datei mit allen Einstellungen, ausgeblendeten PRs und dem Popup-Zustand, um sie in eine andere Installation der Erweiterung zu übertragen.",
+    "withToken": "Token einschließen",
+    "tokenHint": "Bewahren Sie eine Datei mit Token wie ein Passwort auf und löschen Sie sie nach dem Import. Ohne Token behält der Import den bereits eingetragenen.",
+    "export": "Exportieren…",
+    "import": "Importieren…",
+    "savedWithToken": "Datei gespeichert, mit Token.",
+    "savedWithoutToken": "Datei gespeichert, ohne Token.",
+    "confirmImport": "Der Import ersetzt alle aktuellen Einstellungen, ausgeblendeten PRs und den Popup-Zustand. Fortfahren?"
+  },
+  "picker": {
+    "noToken": "Fügen Sie einen Token ein, um Repositorys mit Ihren PRs zu sehen. Einen genauen Namen owner/name können Sie auch ohne Token eingeben.",
+    "loading": "Repositorys mit Ihren PRs werden geladen…",
+    "reviewNoToken": "Fügen Sie einen Token ein, um Repositorys zu sehen, in denen Ihr Review angefragt wurde. Einen genauen Namen owner/name können Sie auch ohne Token eingeben.",
+    "reviewLoading": "Repositorys, in denen Ihr Review angefragt oder abgegeben wurde, werden geladen…",
+    "nothingSelected": "Nichts ausgewählt: Wählen Sie Repositorys aus der Liste unten",
+    "searchPlaceholder": "Repository suchen: vc-frontend, VirtoCommerce/…",
+    "githubResults": "GitHub-Suche",
+    "searching": "GitHub wird durchsucht…",
+    "notFound": "Nichts gefunden",
+    "loadFailed": "Liste konnte nicht geladen werden: {error}",
+    "searchFailed": "Suche fehlgeschlagen: {error}",
+    "allRepos": "alle",
+    "alreadySelected": "{repo} ist bereits ausgewählt",
+    "alreadyCovered": "{repo} ist bereits in {by} enthalten"
+  },
+  "repoEdit": {
+    "remove": "{repo} entfernen",
+    "addLabel": "Repository manuell hinzufügen",
+    "add": "Hinzufügen"
+  }
+}

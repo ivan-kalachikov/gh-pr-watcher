@@ -20,8 +20,18 @@ function chromeStub() {
   return {
     alarms: { get: vi.fn(), create: vi.fn(), clear: vi.fn(), onAlarm: event() },
     tabs: { create: vi.fn(), update: vi.fn(), query: vi.fn() },
+    windows: { update: vi.fn() },
     notifications: { create: vi.fn(), clear: vi.fn(), onClicked: event(), onClosed: event() },
-    runtime: { sendMessage: vi.fn(), openOptionsPage: vi.fn(), onMessage: event(), onInstalled: event(), onStartup: event() },
+    runtime: {
+      sendMessage: vi.fn(),
+      openOptionsPage: vi.fn(),
+      getURL: (path: string) => `chrome-extension://id/${path}`,
+      getContexts: vi.fn(async () => [] as unknown[]),
+      ContextType: { TAB: "TAB" },
+      onMessage: event(),
+      onInstalled: event(),
+      onStartup: event(),
+    },
     storage: {
       local: { get: vi.fn(async () => ({ a: 1 })), set: vi.fn(), remove: vi.fn(), onChanged: event() },
       session: { get: vi.fn(), set: vi.fn(), remove: vi.fn(), onChanged: event() },
@@ -111,4 +121,21 @@ test("storage reads everything without keys and reports changes of its own area"
   chrome.storage.local.onChanged.fire({ settings: { newValue: 1 } });
   assert.deepEqual(seen, [{ settings: { newValue: 1 } }]);
   assert.equal(chrome.storage.session.onChanged.size, 0);
+});
+
+test("settings opens the options page; a section reuses an open settings tab or opens a new one", async () => {
+  await platform.open.settings();
+  assert.equal(chrome.runtime.openOptionsPage.mock.calls.length, 1);
+
+  await platform.open.settings("review");
+  assert.deepEqual(chrome.tabs.create.mock.calls, [[{ url: "chrome-extension://id/options.html#review" }]]);
+
+  chrome.runtime.getContexts.mockResolvedValue([
+    { documentUrl: "chrome-extension://id/popup.html", tabId: 3, windowId: 1 },
+    { documentUrl: "chrome-extension://id/options.html#general", tabId: 7, windowId: 2 },
+  ]);
+  await platform.open.settings("mine");
+  assert.deepEqual(chrome.tabs.update.mock.calls, [[7, { url: "chrome-extension://id/options.html#mine", active: true }]]);
+  assert.deepEqual(chrome.windows.update.mock.calls, [[2, { focused: true }]]);
+  assert.equal(chrome.tabs.create.mock.calls.length, 1);
 });

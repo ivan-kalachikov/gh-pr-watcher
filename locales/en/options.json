@@ -1,0 +1,128 @@
+{
+  "optionsPage": {
+    "title": "Settings · GitHub PR Watcher",
+    "lead": "Watches your open pull requests and tells you about new comments, approvals and CI status.",
+    "unsaved": "You have unsaved changes",
+    "saved": "Saved. The first check remembers the current state; you will be notified about what comes after it.",
+    "save": "Save",
+    "check": "Check access",
+    "checking": "Checking…",
+    "tokenFirst": "Paste a token first"
+  },
+  "optionsTabs": {
+    "label": "Settings sections",
+    "general": "General",
+    "mine": "My PRs",
+    "review": "Review",
+    "claude": "Claude",
+    "needsSetup": "Needs setting up"
+  },
+  "languageSetting": {
+    "label": "Язык / Language",
+    "auto": "Как в браузере / Browser default",
+    "hint": "The language of the popup, notifications and this page."
+  },
+  "intervalSetting": {
+    "title": "Checking GitHub",
+    "hint": "How often the extension asks GitHub for updates."
+  },
+  "tokenCard": {
+    "title": "GitHub token",
+    "show": "Show token",
+    "hide": "Hide token",
+    "create": "Create a fine-grained token",
+    "hint": "The token only needs read access. {link}. For public repositories, choose {public} under “Repository access”: no permissions to pick, such a token reads every public repository anyway. For private ones, choose “Only select repositories” and give {pullRequests} and {commitStatuses} Read-only access; the organization must allow fine-grained tokens. A classic token works too: no scope for public repositories, {repo} for private ones.",
+    "storage": "The token is stored only in this Chrome profile ({storage}) and is sent only to {host}.",
+    "howTo": "How to create a token"
+  },
+  "repos": {
+    "title": "Repositories",
+    "reviewTitle": "Repositories to review",
+    "reviewHint": "Where to look for pull requests waiting for your review, for the “To review” tab.",
+    "includeTeams": "Include requests to my teams",
+    "showApproved": "Show PRs that already have enough approvals",
+    "hint": "Where to watch your pull requests. owner/* takes every repository of the owner."
+  },
+  "reviewList": {
+    "title": "In the list",
+    "hint": "Which pull requests the “To review” tab shows."
+  },
+  "notifySettings": {
+    "title": "Notifications",
+    "comments": "New comments",
+    "approvals": "Approvals",
+    "changesRequested": "Change requests",
+    "ciFailure": "CI failures",
+    "ciSuccess": "CI passing",
+    "ignoreBots": "Ignore comments from bots (SonarCloud, Dependabot…)",
+    "interval": "Check every",
+    "minutes": "{n} min",
+    "hint": "Which changes in your pull requests to notify you about."
+  },
+  "approvalsSetting": {
+    "title": "Approvals needed",
+    "hint": "Empty: as the repository's rules on GitHub say, or one approval if it has none.",
+    "inputLabel": "Approvals needed for",
+    "placeholder": "as on GitHub"
+  },
+  "reviewNotify": {
+    "title": "Notifications",
+    "requested": "New review requests",
+    "rerequested": "Re-review requests",
+    "hint": "Which review requests to notify you about."
+  },
+  "claudeSettings": {
+    "reviewPrompt": "Prompt to review someone else's PR",
+    "rereviewPrompt": "Prompt for a re-review",
+    "rereviewHint": "For PRs you have already reviewed: re-reviews and “Waiting for author”.",
+    "ownPrompt": "Prompt for your own PR",
+    "placeholders": "Placeholders: {url}, {title}, {repo}, {number}, {author}.",
+    "foldersTitle": "Repository folders",
+    "foldersHint": "Optional. With a path set, Claude Desktop opens the session in that folder (asking you to confirm it first). Use an absolute path, such as {example}.",
+    "folderLabel": "Folder for",
+    "folderPlaceholder": "No folder",
+    "foldersEmpty": "Choose repositories on the My PRs or Review tab, or add a repository manually.",
+    "noFolder": "Without a folder, Claude Code opens the session in its default folder; the PR link is in the prompt, so a review still works through gh.",
+    "chromeAsks": "The first time, Chrome asks “Open Claude?”: tick “Always allow”.",
+    "promptsTitle": "Prompts",
+    "promptsHint": "“Open in Claude” pastes the prompt into Claude's input box without sending it."
+  },
+  "hiddenPrs": {
+    "title": "Hidden PRs",
+    "unhideAll": "Unhide all",
+    "unhide": "Unhide",
+    "hint": "Pull requests you hid from the “To review” tab."
+  },
+  "backup": {
+    "title": "Move settings",
+    "hint": "A file with all settings, hidden PRs and the popup state, to move them to another install of the extension.",
+    "withToken": "Include the token",
+    "tokenHint": "Keep a file with the token like a password and delete it after importing. Without a token, importing keeps the one already entered.",
+    "export": "Export…",
+    "import": "Import…",
+    "savedWithToken": "File saved, with the token.",
+    "savedWithoutToken": "File saved, without the token.",
+    "confirmImport": "Importing replaces all current settings, hidden PRs and the popup state. Continue?"
+  },
+  "picker": {
+    "noToken": "Paste a token to see repositories where you have PRs. You can enter an exact owner/name without it.",
+    "loading": "Loading repositories where you have PRs…",
+    "reviewNoToken": "Paste a token to see repositories where your review was requested. You can enter an exact owner/name without it.",
+    "reviewLoading": "Loading repositories where your review was requested or given…",
+    "nothingSelected": "Nothing selected: pick repositories from the list below",
+    "searchPlaceholder": "Find a repository: vc-frontend, VirtoCommerce/…",
+    "githubResults": "GitHub search",
+    "searching": "Searching GitHub…",
+    "notFound": "Nothing found",
+    "loadFailed": "Could not load the list: {error}",
+    "searchFailed": "Search failed: {error}",
+    "allRepos": "all",
+    "alreadySelected": "{repo} is already selected",
+    "alreadyCovered": "{repo} is already part of {by}"
+  },
+  "repoEdit": {
+    "remove": "Remove {repo}",
+    "addLabel": "Add a repository manually",
+    "add": "Add"
+  }
+}

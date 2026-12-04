@@ -55,11 +55,10 @@ async function mountPicker(props: Record<string, unknown> = {}) {
 
 const rowTexts = (w: VueWrapper<any>) =>
   w.findAll(".picker li").map((li) => (li.classes("picker__group") ? `[${li.text()}]` : li.find(".picker__name").text()));
+const row = (w: VueWrapper<any>, id: string) => w.find(`.picker__row[data-repo="${id}"]`);
 const tags = (w: VueWrapper<any>, id: string) =>
-  w
-    .find(`input[value="${id}"]`)
-    .element.closest("label")!
-    .querySelectorAll(".tag")
+  row(w, id)
+    .element.querySelectorAll(".tag")
     .values()
     .map((t) => (t.querySelector("svg") ? `[icon ${t.getAttribute("title")}]` : `${t.textContent!.trim()}${t.classList.contains("tag--accent") ? "*" : ""}`))
     .toArray();
@@ -78,30 +77,30 @@ test("chips show the selection with a remove button each, wildcards as «все�
   await chips[1]!.find(".chip__remove").trigger("click");
   assert.deepEqual(w.props("modelValue"), ["VC/front"]);
   await w.find(".chip__remove").trigger("click");
-  assert.equal(w.find(".chips__empty").text(), "Ничего не выбрано — отметьте репозитории в списке ниже");
+  assert.equal(w.find(".chips__empty").text(), "Ничего не выбрано — выберите репозитории в списке ниже");
 });
 
-test("suggestions load with the token: selected first, then wildcards and repos with counts and tags", async () => {
+test("the list offers only what is not selected yet: wildcards and repos with counts and tags", async () => {
   const w = await mountPicker({ modelValue: ["VC/front", "Other/*"] });
-  assert.deepEqual(rowTexts(w), ["VC/front", "Other/*", "VC/*", "ivan/*", "VC/cms", "VC/deploy", "Other/lib"]);
-  assert.deepEqual(tags(w, "VC/front"), ["2 моих из 9 PR*"]);
+  assert.deepEqual(rowTexts(w), ["VC/*", "ivan/*", "VC/cms", "VC/deploy"], "neither VC/front nor Other/lib, covered by Other/*");
   assert.deepEqual(tags(w, "VC/cms"), ["1 мой PR*"]);
   assert.deepEqual(tags(w, "VC/*"), ["все репозитории"]);
   assert.deepEqual(tags(w, "VC/deploy"), ["архив", "[icon Приватный]"]);
-  assert.deepEqual(tags(w, "Other/lib"), ["входит в Other/*"]);
-  const covered = w.find('input[value="Other/lib"]');
-  assert.ok((covered.element as HTMLInputElement).checked);
-  assert.ok((covered.element as HTMLInputElement).disabled);
-  assert.ok(covered.element.closest("label")!.classList.contains("picker__row--covered"));
-  assert.equal(w.find(".picker__desc").text(), "Storefront");
+  assert.equal(w.find(".picker input").exists(), false, "rows are buttons, not checkboxes");
+  assert.equal(row(w, "VC/cms").attributes("type"), "button");
   assert.equal(w.find("#picker-status").text(), "");
   assert.equal(w.find("#repo-list").attributes("aria-label"), "Репозитории");
   assert.equal(w.find("#repo-search").attributes("aria-controls"), "repo-list");
+
+  await w.setProps({ modelValue: ["VC/cms"] });
+  assert.deepEqual(rowTexts(w), ["VC/*", "Other/*", "ivan/*", "VC/front", "VC/deploy", "Other/lib"]);
+  assert.deepEqual(tags(w, "VC/front"), ["2 моих из 9 PR*"]);
+  assert.equal(w.find(".picker__desc").text(), "Storefront");
 });
 
 test("the review picker counts PRs «на ревью» and has its own status texts", async () => {
-  const texts = { noToken: "нет токена", loading: "гружу", mine: ["на ревью", "на ревью", "на ревью"] };
-  const w = await mountPicker({ texts });
+  const texts = { noToken: "нет токена", loading: "гружу" };
+  const w = await mountPicker({ texts, counts: "review", modelValue: [] });
   assert.deepEqual(tags(w, "VC/front"), ["2 на ревью из 9 PR*"]);
   await w.setProps({ token: "" });
   assert.equal(w.find("#picker-status").text(), "нет токена");
@@ -121,7 +120,7 @@ test("status: no token, loading, failure, and a new token loads again", async ()
   finish();
   await flushPromises();
   assert.equal(w.find("#picker-status").text(), "");
-  assert.ok(w.find('input[value="VC/cms"]').exists());
+  assert.ok(row(w, "VC/cms").exists());
 
   await w.setProps({ token: "bad" });
   await flushPromises();
@@ -129,12 +128,34 @@ test("status: no token, loading, failure, and a new token loads again", async ()
   assert.deepEqual(load.mock.calls.map(([t]) => t), ["t", "bad"]);
 });
 
-test("ticking a row selects it, unticking drops it", async () => {
+test("clicking a row adds it, the chip's × removes it, and the repo comes back to the list", async () => {
   const w = await mountPicker();
-  await w.find('input[value="VC/cms"]').setValue(true);
+  await row(w, "VC/cms").trigger("click");
   assert.deepEqual(w.props("modelValue"), ["VC/front", "VC/cms"]);
-  await w.find('input[value="VC/front"]').setValue(false);
-  assert.deepEqual(w.props("modelValue"), ["VC/cms"]);
+  assert.equal(row(w, "VC/cms").exists(), false);
+  assert.equal((document.activeElement as HTMLElement).dataset.repo, "VC/deploy", "focus stays where the row was");
+
+  await w.find('.chip__remove[aria-label="Убрать VC/cms"]').trigger("click");
+  assert.deepEqual(w.props("modelValue"), ["VC/front"]);
+  assert.ok(row(w, "VC/cms").exists());
+});
+
+test("adding the last row returns focus to the search", async () => {
+  const w = await mountPicker();
+  await w.find("#repo-search").setValue("cms");
+  assert.deepEqual(rowTexts(w), ["VC/cms"]);
+  await row(w, "VC/cms").trigger("click");
+  await flushPromises();
+  assert.equal(document.activeElement, w.find("#repo-search").element);
+});
+
+test("a typed name already selected or covered says so instead of «nothing found»", async () => {
+  const w = await mountPicker({ modelValue: ["VC/front", "Other/*"] });
+  await w.find("#repo-search").setValue("vc/front");
+  assert.equal(w.find("#picker-status").text(), "VC/front уже выбран");
+  await w.find("#repo-search").setValue("Other/lib");
+  assert.equal(w.find("#picker-status").text(), "Other/lib уже входит в Other/*");
+  assert.equal(row(w, "Other/lib").exists(), false);
 });
 
 test("typing filters locally, offers a typed owner/name, and searches GitHub after a pause", async () => {
@@ -151,9 +172,9 @@ test("typing filters locally, offers a typed owner/name, and searches GitHub aft
   await flushPromises();
   assert.equal(w.find("#picker-status").text(), "Ищу на GitHub…");
   assert.deepEqual(search.mock.calls[0], ["t", { scoped: "cms in:name user:VC user:Other user:ivan", global: "cms in:name" }]);
-  found([r("VC/cms"), r("Far/cms-x", { openPullRequests: { totalCount: 3 } })]);
+  found([r("VC/cms"), r("VC/front"), r("Far/cms-x", { openPullRequests: { totalCount: 3 } })]);
   await flushPromises();
-  assert.deepEqual(rowTexts(w), ["VC/cms", "[Поиск на GitHub]", "Far/cms-x"]);
+  assert.deepEqual(rowTexts(w), ["VC/cms", "[Поиск на GitHub]", "Far/cms-x"], "a selected search hit is left out");
   assert.deepEqual(tags(w, "Far/cms-x"), ["3 открытых PR"]);
   assert.equal(w.find("#picker-status").text(), "");
 
@@ -185,7 +206,7 @@ test("a result for an older query never lands", async () => {
   assert.equal(w.find("#picker-status").text(), "");
   found([r("Far/cms-x")]);
   await flushPromises();
-  assert.equal(w.find('input[value="Far/cms-x"]').exists(), false);
+  assert.equal(row(w, "Far/cms-x").exists(), false);
 });
 
 test("without a token GitHub is not searched", async () => {
@@ -197,17 +218,23 @@ test("without a token GitHub is not searched", async () => {
   assert.equal(search.mock.calls.length, 0);
 });
 
-test("Enter in the search selects the first unticked row; ArrowDown moves focus to the list", async () => {
+test("Enter in the search adds the first row; ArrowDown and ArrowUp move between the search and the rows", async () => {
   const w = await mountPicker({ modelValue: ["VC/front", "Other/*"] });
   const input = w.find("#repo-search");
   await input.trigger("keydown", { key: "ArrowDown" });
-  assert.equal((document.activeElement as HTMLInputElement).value, "VC/front");
+  assert.equal((document.activeElement as HTMLElement).dataset.repo, "VC/*");
+  await row(w, "VC/*").trigger("keydown", { key: "ArrowDown" });
+  assert.equal((document.activeElement as HTMLElement).dataset.repo, "ivan/*");
+  await row(w, "ivan/*").trigger("keydown", { key: "ArrowUp" });
+  await row(w, "VC/*").trigger("keydown", { key: "ArrowUp" });
+  assert.equal(document.activeElement, input.element);
 
   await input.setValue("lib");
   await input.trigger("keydown", { key: "Enter" });
-  assert.deepEqual(w.props("modelValue"), ["VC/front", "Other/*"], "a covered row is not picked");
+  assert.deepEqual(w.props("modelValue"), ["VC/front", "Other/*"], "a covered repo is not offered, so Enter adds nothing");
 
   await input.setValue("VC/");
   await input.trigger("keydown", { key: "Enter" });
   assert.deepEqual(w.props("modelValue"), ["VC/front", "Other/*", "VC/*"]);
+  assert.equal(document.activeElement, input.element, "Enter keeps typing in the search");
 });

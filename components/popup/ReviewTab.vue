@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick } from "vue";
+import { useI18n } from "vue-i18n";
 import AppIcon from "../AppIcon.vue";
 import EmptyState from "./EmptyState.vue";
 import ReviewRow from "./ReviewRow.vue";
@@ -20,9 +21,14 @@ import type { ReviewActions } from "../../composables/useReviewActions";
 import type { UndoToastState } from "../../composables/useUndoToast";
 import { linkHandlers, usePopupLinks } from "../../composables/usePopupLinks";
 
-const props = defineProps<{ view: ReviewView; settings: Settings; actions: ReviewActions; toast: UndoToastState }>();
+/**
+ * While searching «Ждут автора» and «Скрытые» show open without touching the stored sections, and
+ * «Вернуть все» goes, since it would return the PRs the search left out too.
+ */
+const props = defineProps<{ view: ReviewView; settings: Settings; actions: ReviewActions; toast: UndoToastState; searching?: boolean }>();
 const emit = defineEmits<{ toggleSection: [section: string, open: boolean] }>();
 
+const { t } = useI18n();
 const links = usePopupLinks();
 const openLink = (url: string) => linkHandlers((active) => links.openReview(url, active));
 
@@ -70,7 +76,7 @@ function hide(pr: ReviewPr, e: MouseEvent) {
   const next = viaKeyboard(e) ? nextFocus(e.currentTarget as HTMLElement) : null;
   void props.actions.setHidden(pr.key, true);
   if (next) void focusAfterUpdate(() => next.focus());
-  props.toast.show("Скрыто", () => {
+  props.toast.show(t("reviewTab.hidden"), () => {
     void props.actions.setHidden(pr.key, false);
     void focusAfterUpdate(() => rowHandles.get(pr.key)?.focusLink());
   });
@@ -83,7 +89,7 @@ function hideAuthor(pr: ReviewPr, e: MouseEvent) {
   const next = viaKeyboard(e) ? nextFocus(e.currentTarget as HTMLElement, byOthers) : null;
   void props.actions.setAuthorHidden(login, true);
   if (next) void focusAfterUpdate(() => next.focus());
-  props.toast.show(`Скрыты PR от ${login}`, () => {
+  props.toast.show(t("reviewTab.authorHidden", { login }), () => {
     void props.actions.setAuthorHidden(login, false);
     void focusAfterUpdate(() => rowHandles.get(pr.key)?.focusAuthor());
   });
@@ -101,20 +107,26 @@ function unhideAuthor(login: string, e: MouseEvent) {
   if (next) void focusAfterUpdate(() => next.focus());
 }
 
+function toggleSection(section: string, open: boolean) {
+  if (!props.searching) emit("toggleSection", section, open);
+}
+
 function openClaude(pr: ReviewPr) {
   links.openClaude(claudeLinkFor(props.settings, pr, "review"));
 }
 </script>
 
 <template>
-  <EmptyState v-if="view.status === 'no-token'" text="Добавьте токен GitHub в настройках." settings-button />
-  <EmptyState v-else-if="view.status === 'no-repos'" text="Выберите репозитории для ревью в настройках" settings-button />
-  <EmptyState v-else-if="view.status === 'loading'" text="Загружаю…" />
+  <EmptyState v-if="view.status === 'no-token'" :text="t('emptyState.reviewNoToken')" settings-button settings-section="general" />
+  <EmptyState v-else-if="view.status === 'no-repos'" :text="t('setup.review')" settings-button settings-section="review" />
+  <EmptyState v-else-if="view.status === 'loading'" :text="t('emptyState.loading')" />
   <template v-else-if="view.status === 'ready'">
-    <div v-if="!view.items.length" class="empty empty--done">
-      <AppIcon name="check" />
-      <p>Нет PR, где ждут вашего ревью</p>
-    </div>
+    <template v-if="!view.items.length">
+      <div v-if="!searching" class="empty empty--done">
+        <AppIcon name="check" />
+        <p>{{ t("emptyState.reviewDone") }}</p>
+      </div>
+    </template>
     <ul v-else class="queue">
       <template v-for="row in rows" :key="row.key">
         <li v-if="row.divider" class="divider" :title="row.title || undefined">
@@ -135,13 +147,14 @@ function openClaude(pr: ReviewPr) {
 
     <ReviewSection
       v-if="view.waiting.length"
+      :key="searching ? 'waiting:search' : 'waiting'"
       section="waiting"
-      title="Ждут автора"
+      :title="t('reviewTab.waiting')"
       :count="view.waiting.length"
-      :open="view.openSections.has('waiting')"
-      @toggle="emit('toggleSection', 'waiting', $event)"
+      :open="searching || view.openSections.has('waiting')"
+      @toggle="toggleSection('waiting', $event)"
     >
-      <template #hint>Вы уже ревьюили, сейчас ход за автором.</template>
+      <template #hint>{{ t("reviewTab.waitingHint") }}</template>
       <ReviewRow
         v-for="pr in view.waiting"
         :key="pr.key"
@@ -157,30 +170,31 @@ function openClaude(pr: ReviewPr) {
 
     <ReviewSection
       v-if="hiddenCount"
+      :key="searching ? 'hidden:search' : 'hidden'"
       section="hidden"
-      title="Скрытые"
+      :title="t('reviewTab.hiddenSection')"
       :count="hiddenCount"
-      :open="view.openSections.has('hidden')"
-      @toggle="emit('toggleSection', 'hidden', $event)"
+      :open="searching || view.openSections.has('hidden')"
+      @toggle="toggleSection('hidden', $event)"
     >
       <template #hint>
         <span>{{ hiddenHint(view) }}</span>
-        <button v-if="hiddenCount > 1" class="text-button" type="button" @click="actions.unhideAll()">Вернуть все</button>
+        <button v-if="hiddenCount > 1 && !searching" class="text-button" type="button" @click="actions.unhideAll()">{{ t("reviewTab.unhideAll") }}</button>
       </template>
       <li v-for="author in view.hiddenAuthors" :key="`author:${author.key}`" class="hid">
         <span class="hid__link">
-          <span class="hid__ref">все PR от</span>
+          <span class="hid__ref">{{ t("reviewTab.allPrsBy") }}</span>
           <span class="hid__title">{{ author.login }}</span>
           <span class="hid__n">{{ authorPrCount(author.count) }}</span>
         </span>
-        <button class="text-button" type="button" @click="unhideAuthor(author.login, $event)">Вернуть</button>
+        <button class="text-button" type="button" @click="unhideAuthor(author.login, $event)">{{ t("reviewTab.unhide") }}</button>
       </li>
       <li v-for="entry in view.hidden" :key="entry.key" class="hid">
-        <a class="hid__link" :href="entry.url" title="Открыть на GitHub" v-on="openLink(entry.url)">
+        <a class="hid__link" :href="entry.url" :title="t('links.openOnGithub')" v-on="openLink(entry.url)">
           <span class="hid__ref"><span class="trunc" :title="entry.repo">{{ repoRef(entry.repo, entry.number, view.showOwner) }}</span></span>
           <span class="hid__title">{{ entry.title }}</span>
         </a>
-        <button class="text-button" type="button" @click="unhide(entry.key, $event)">Вернуть</button>
+        <button class="text-button" type="button" @click="unhide(entry.key, $event)">{{ t("reviewTab.unhide") }}</button>
       </li>
     </ReviewSection>
   </template>

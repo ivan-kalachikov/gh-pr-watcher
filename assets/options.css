@@ -3,9 +3,9 @@ body {
 }
 
 .page {
-  max-width: 640px;
+  max-width: 680px;
   margin: 0 auto;
-  padding: 32px 16px 48px;
+  padding: 32px 16px 96px;
 }
 
 h1 {
@@ -26,22 +26,167 @@ h1 .icon {
 }
 
 .lead {
-  margin: 0 0 20px;
+  margin: 0 0 16px;
   color: var(--fg-muted);
   font-size: 14px;
 }
 
-.card {
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- tabs: the popup's underline tabs ---------- */
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  height: 42px;
   margin-bottom: 16px;
-  padding: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  margin-bottom: -1px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--fg-muted);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tab__inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+}
+
+.tab:hover {
+  color: var(--fg);
+}
+
+.tab:hover .tab__inner {
+  background: var(--bg-hover);
+}
+
+/* Same weight in both states, so switching tabs never shifts the row. */
+.tab[aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--fg);
+}
+
+.tab:focus-visible {
+  outline: none;
+}
+
+.tab:focus-visible .tab__inner {
+  outline: 2px solid var(--accent);
+}
+
+.tab__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--yellow-bg);
+  color: var(--yellow);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ---------- a tab's sections ---------- */
+
+.panel {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--bg);
 }
 
-.card h2 {
-  margin: 0 0 10px;
-  font-size: 14px;
+.panel[hidden] {
+  display: none;
+}
+
+.section {
+  padding: 20px;
+}
+
+.section + .section {
+  border-top: 1px solid var(--border);
+}
+
+.section[hidden] {
+  display: none;
+}
+
+.section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.section__titles {
+  min-width: 0;
+}
+
+.section__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.section__title label {
+  display: inline;
+  cursor: default;
+}
+
+.section__hint {
+  margin: 2px 0 0;
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+
+/* ---------- save bar ---------- */
+
+.savebar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  box-shadow: 0 -4px 12px color-mix(in srgb, var(--fg) 6%, transparent);
+}
+
+.savebar__inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 680px;
+  min-height: 56px;
+  margin: 0 auto;
+  padding: 10px 16px;
+}
+
+.savebar--dirty {
+  border-top-color: var(--accent);
 }
 
 input[type="password"],
@@ -78,8 +223,45 @@ textarea {
 
 .token {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
+}
+
+.token__field {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+}
+
+.token .button {
+  flex: none;
+}
+
+.howto {
+  margin-top: 12px;
+}
+
+.howto summary {
+  width: fit-content;
+  color: var(--accent);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.howto summary:hover {
+  text-decoration: underline;
+}
+
+.howto summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+.howto .hint {
+  margin-top: 6px;
 }
 
 .hint {
@@ -201,17 +383,36 @@ code {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   padding: 6px 8px;
+  border: 0;
   border-radius: var(--radius);
+  background: none;
+  text-align: left;
+  cursor: pointer;
 }
 
-.picker__row:hover {
+.picker__row:hover,
+.picker__row:focus-visible {
   background: var(--bg-hover);
 }
 
-.picker__row--covered {
-  cursor: default;
-  opacity: 0.7;
+.picker__row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.picker__add {
+  flex: none;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  visibility: hidden;
+}
+
+.picker__row:hover .picker__add,
+.picker__row:focus-visible .picker__add {
+  visibility: visible;
 }
 
 .picker__main {
@@ -266,9 +467,13 @@ code {
 
 .checks {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 6px 16px;
-  margin-bottom: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px 16px;
+}
+
+.stack {
+  display: grid;
+  gap: 8px;
 }
 
 label {
@@ -276,10 +481,6 @@ label {
   align-items: center;
   gap: 8px;
   cursor: pointer;
-}
-
-.card h2 label {
-  cursor: default;
 }
 
 input[type="checkbox"] {
@@ -290,18 +491,19 @@ input[type="checkbox"] {
 }
 
 .single {
-  margin-bottom: 12px;
+  margin-top: 12px;
+}
+
+.checks + .single {
+  margin-top: 14px;
+}
+
+.section__head + .single {
+  margin-top: 0;
 }
 
 .row {
   display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
@@ -319,12 +521,16 @@ input[type="checkbox"] {
 }
 
 .results {
-  margin: 14px 0 0;
-  padding: 12px 16px;
+  margin: 10px 0 0;
+  padding: 8px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--bg-subtle);
   list-style: none;
+}
+
+.results[hidden] {
+  display: none;
 }
 
 .results li {
@@ -344,30 +550,8 @@ input[type="checkbox"] {
   color: var(--red);
 }
 
-.hint--top {
-  margin: -4px 0 10px;
-}
-
-.checks--flush {
-  margin-bottom: 0;
-}
-
-.single--spaced {
-  margin: 12px 0 0;
-}
-
-.card[hidden] {
-  display: none;
-}
-
-.card__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-}
-
 .link-button {
+  flex: none;
   padding: 0;
   border: 0;
   background: none;
@@ -416,7 +600,7 @@ input[type="checkbox"] {
 
 .field {
   display: block;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .field .hint {
@@ -431,21 +615,31 @@ input[type="checkbox"] {
   font-weight: 600;
 }
 
-.subhead {
-  margin: 20px 0 8px;
-  font-size: 13px;
+/* Per-repo tables (approvals, folders): one bordered list, a row per repo. */
+.folders {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.folders[hidden] {
+  display: none;
 }
 
 .folders li {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 3px 0;
+  min-height: 44px;
+  padding: 6px 8px 6px 12px;
+}
+
+.folders li + li {
+  border-top: 1px solid var(--border);
 }
 
 .folders__repo {
   flex: none;
-  width: 36%;
+  width: 40%;
   min-width: 0;
   overflow: hidden;
   font-size: 13px;
@@ -462,9 +656,11 @@ input[type="checkbox"] {
   flex: none;
 }
 
-.folders--approvals input {
+/* Rows without × keep their input in line with the removable ones. */
+.folders li:not(:has(.chip__remove))::after {
   flex: none;
-  width: 150px;
+  width: 24px;
+  content: "";
 }
 
 .folder-add {
@@ -495,4 +691,10 @@ input[type="checkbox"] {
   display: flex;
   gap: 8px;
   margin-top: 12px;
+}
+
+@media (max-width: 520px) {
+  .token {
+    flex-wrap: wrap;
+  }
 }

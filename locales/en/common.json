@@ -1,0 +1,126 @@
+{
+  "time": {
+    "never": "never",
+    "justNow": "just now",
+    "minutesAgo": "{n} min ago",
+    "hoursAgo": "{n}h ago",
+    "daysAgo": "{n} day ago | {n} days ago",
+    "monthsAgo": "{n}+ month ago | {n}+ months ago",
+    "yearsAgo": "{n}+ year ago | {n}+ years ago"
+  },
+  "wait": {
+    "hours": "{n}h",
+    "days": "{n}d",
+    "months": "{n}+ mo",
+    "years": "{n}+ yr"
+  },
+  "prStatus": {
+    "approvedBy": "Approved: {authors}",
+    "changesRequestedBy": "Changes requested: {authors}",
+    "awaitingReview": "Awaiting review",
+    "awaitingReviewApprovedBy": "Awaiting review (approved: {authors})"
+  },
+  "ci": {
+    "success": "CI passed",
+    "failure": "CI failed",
+    "error": "CI error",
+    "pending": "CI running",
+    "expected": "CI waiting to start"
+  },
+  "notification": {
+    "newComments": "{n} new comment: {authors} | {n} new comments: {authors}",
+    "reviewRequested": "Your review is requested",
+    "reviewRerequested": "Review requested again"
+  },
+  "badge": {
+    "error": "error: {message}",
+    "unread": "{n} new"
+  },
+  "setup": {
+    "token": "Add a token in the settings",
+    "mine": "Add repositories in the settings",
+    "review": "Choose repositories to review in the settings"
+  },
+  "githubError": {
+    "network": "Network unavailable: {error}",
+    "auth": "GitHub rejected the token (401)",
+    "rateLimit": "GitHub rate limit reached",
+    "rateLimitReset": "GitHub rate limit reached, resets at {time}",
+    "status": "GitHub returned {status}"
+  },
+  "backupError": {
+    "notJson": "Not a settings file: could not read the JSON",
+    "notBackup": "Not a GitHub PR Watcher settings file",
+    "unknownVersion": "Unknown settings file version: {version}"
+  },
+  "mineSort": {
+    "need": "Most urgent",
+    "updated": "Recently updated",
+    "newest": "Newest",
+    "oldest": "Oldest"
+  },
+  "reviewSort": {
+    "need": "Most urgent",
+    "oldest": "Waiting longest",
+    "newest": "Newest",
+    "unreviewed": "Not reviewed yet",
+    "smallest": "Smallest first"
+  },
+  "minePr": {
+    "newComments": "New comments",
+    "newApprovals": "New approvals",
+    "newChanges": "New change requests",
+    "draft": "draft",
+    "updated": "updated {time}"
+  },
+  "reviewPr": {
+    "threads": "Threads: {resolved} of {total} resolved, {unanswered} without the author's reply",
+    "files": "{n} file | {n} files",
+    "rerequested": "Re-requested {time}",
+    "pushedAfterReview": "New commits after your review: {time}",
+    "lastReview": "your last review {time}",
+    "rerequest": "re-review",
+    "waiting": "waiting {time}",
+    "waitingForYou": "Waiting for your review",
+    "youRequestedChanges": "you requested changes {time}",
+    "youCommented": "you commented {time}",
+    "yourReview": "your review {time}",
+    "newCommits": "new commits",
+    "enoughApprovals": "Enough approvals",
+    "changesRequested": "Changes requested",
+    "changesRequestedHint": "Someone requested changes, the author has not replied yet",
+    "hiddenPrsHint": "PRs come back on their own if review is requested again.",
+    "hiddenAuthorsHint": "Authors stay hidden until you bring them back.",
+    "authorPrs": "{n} PR | {n} PRs",
+    "authorNoPrs": "no open PRs"
+  },
+  "statusLine": {
+    "checked": "Checked {time}",
+    "neverChecked": "Never checked",
+    "every": "every {n} min",
+    "apiLeft": "API requests left: {n}"
+  },
+  "repoTag": {
+    "allRepos": "all repositories",
+    "manual": "add manually",
+    "archived": "archived",
+    "private": "Private",
+    "openPrs": "{n} open PR | {n} open PRs",
+    "mineOfTotal": "{n} of {total} mine",
+    "mine": "{n} mine",
+    "reviewOfTotal": "{n} of {total} to review",
+    "review": "{n} to review"
+  },
+  "repoRow": {
+    "exactNeeded": "Enter an exact repository name: owner/name"
+  },
+  "accessCheck": {
+    "tokenAccepted": "token accepted, user {login}",
+    "repoUnavailable": "{repo} — not found or no access",
+    "unavailable": "Unavailable repositories: {n}",
+    "allAvailable": "Everything is accessible"
+  },
+  "errors": {
+    "invalidLink": "Invalid link"
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "optionsPage": {
+    "title": "設定 · GitHub PR Watcher",
+    "lead": "オープンなプルリクエストを監視し、新しいコメント、承認、CI の状態を通知します。",
+    "unsaved": "未保存の変更があります",
+    "saved": "保存しました。最初の確認で現在の状態を記録し、それ以降の変化を通知します。",
+    "save": "保存",
+    "check": "アクセスを確認",
+    "checking": "確認中…",
+    "tokenFirst": "先にトークンを貼り付けてください"
+  },
+  "optionsTabs": {
+    "label": "設定のセクション",
+    "general": "一般",
+    "mine": "自分の PR",
+    "review": "レビュー",
+    "claude": "Claude",
+    "needsSetup": "設定が必要"
+  },
+  "languageSetting": {
+    "label": "言語 / Language",
+    "auto": "ブラウザに合わせる / Browser default",
+    "hint": "ポップアップ、通知、このページの言語です。"
+  },
+  "intervalSetting": {
+    "title": "GitHub の確認",
+    "hint": "拡張機能が GitHub に更新を問い合わせる頻度です。"
+  },
+  "tokenCard": {
+    "title": "GitHub トークン",
+    "show": "トークンを表示",
+    "hide": "トークンを隠す",
+    "create": "fine-grained トークンを作成",
+    "hint": "トークンに必要なのは読み取り権限だけです。{link}。公開リポジトリの場合は「Repository access」で {public} を選びます。権限の選択は不要で、このトークンはもともとすべての公開リポジトリを読み取れます。プライベートリポジトリの場合は「Only select repositories」を選び、{pullRequests} と {commitStatuses} に Read-only アクセスを付与します。組織が fine-grained トークンを許可している必要があります。classic トークンも使えます。公開リポジトリならスコープ不要、プライベートなら {repo} です。",
+    "storage": "トークンはこの Chrome プロファイル ({storage}) にのみ保存され、{host} にのみ送信されます。",
+    "howTo": "トークンの作成方法"
+  },
+  "repos": {
+    "title": "リポジトリ",
+    "reviewTitle": "レビューするリポジトリ",
+    "reviewHint": "「レビュー」タブ用に、あなたのレビューを待つプルリクエストを探す場所です。",
+    "includeTeams": "自分のチームへの依頼も含める",
+    "showApproved": "承認数が十分な PR も表示する",
+    "hint": "あなたのプルリクエストを監視する場所です。owner/* でオーナーのすべてのリポジトリが対象になります。"
+  },
+  "reviewList": {
+    "title": "リストの表示",
+    "hint": "「レビュー」タブに表示するプルリクエストです。"
+  },
+  "notifySettings": {
+    "title": "通知",
+    "comments": "新しいコメント",
+    "approvals": "承認",
+    "changesRequested": "変更リクエスト",
+    "ciFailure": "CI の失敗",
+    "ciSuccess": "CI の成功",
+    "ignoreBots": "ボットのコメントを無視 (SonarCloud、Dependabot…)",
+    "interval": "確認間隔",
+    "minutes": "{n} 分",
+    "hint": "あなたのプルリクエストのどの変化を通知するかを選びます。"
+  },
+  "approvalsSetting": {
+    "title": "必要な承認数",
+    "hint": "空欄: GitHub のリポジトリのルールに従います。ルールがなければ承認 1 件です。",
+    "inputLabel": "必要な承認数:",
+    "placeholder": "GitHub と同じ"
+  },
+  "reviewNotify": {
+    "title": "通知",
+    "requested": "新しいレビュー依頼",
+    "rerequested": "再レビュー依頼",
+    "hint": "どのレビュー依頼を通知するかを選びます。"
+  },
+  "claudeSettings": {
+    "reviewPrompt": "他の人の PR をレビューするプロンプト",
+    "rereviewPrompt": "再レビューのプロンプト",
+    "rereviewHint": "レビュー済みの PR 用: 再レビューと「作者の対応待ち」。",
+    "ownPrompt": "自分の PR 用のプロンプト",
+    "placeholders": "プレースホルダー: {url}、{title}、{repo}、{number}、{author}。",
+    "foldersTitle": "リポジトリのフォルダー",
+    "foldersHint": "任意です。パスを設定すると、Claude Desktop はそのフォルダーでセッションを開きます (事前に確認を求めます)。{example} のような絶対パスを指定してください。",
+    "folderLabel": "フォルダー:",
+    "folderPlaceholder": "フォルダーなし",
+    "foldersEmpty": "「自分の PR」または「レビュー」タブでリポジトリを選ぶか、手動で追加してください。",
+    "noFolder": "フォルダーがない場合、Claude Code は既定のフォルダーでセッションを開きます。PR のリンクはプロンプトに含まれるので、gh 経由でレビューできます。",
+    "chromeAsks": "初回は Chrome が「Claude を開きますか？」と尋ねます。「常に許可」にチェックを入れてください。",
+    "promptsTitle": "プロンプト",
+    "promptsHint": "「Claude で開く」はプロンプトを Claude の入力欄に貼り付けますが、送信はしません。"
+  },
+  "hiddenPrs": {
+    "title": "非表示の PR",
+    "unhideAll": "すべて再表示",
+    "unhide": "再表示",
+    "hint": "「レビュー」タブで非表示にしたプルリクエストです。"
+  },
+  "backup": {
+    "title": "設定の移行",
+    "hint": "すべての設定、非表示の PR、ポップアップの状態を含むファイルです。拡張機能の別のインストールに移すときに使います。",
+    "withToken": "トークンを含める",
+    "tokenHint": "トークンを含むファイルはパスワードと同様に管理し、インポート後に削除してください。トークンなしでインポートすると、入力済みのトークンがそのまま残ります。",
+    "export": "エクスポート…",
+    "import": "インポート…",
+    "savedWithToken": "ファイルを保存しました (トークンあり)。",
+    "savedWithoutToken": "ファイルを保存しました (トークンなし)。",
+    "confirmImport": "インポートすると、現在のすべての設定、非表示の PR、ポップアップの状態が置き換えられます。続行しますか？"
+  },
+  "picker": {
+    "noToken": "トークンを貼り付けると、あなたの PR があるリポジトリが表示されます。トークンがなくても正確な owner/name を入力できます。",
+    "loading": "あなたの PR があるリポジトリを読み込み中…",
+    "reviewNoToken": "トークンを貼り付けると、レビューを依頼されたリポジトリが表示されます。トークンがなくても正確な owner/name を入力できます。",
+    "reviewLoading": "レビューを依頼された、またはレビューしたリポジトリを読み込み中…",
+    "nothingSelected": "何も選択されていません。下のリストからリポジトリを選んでください",
+    "searchPlaceholder": "リポジトリを検索: vc-frontend、VirtoCommerce/…",
+    "githubResults": "GitHub の検索結果",
+    "searching": "GitHub を検索中…",
+    "notFound": "見つかりません",
+    "loadFailed": "リストを読み込めませんでした: {error}",
+    "searchFailed": "検索に失敗しました: {error}",
+    "allRepos": "すべて",
+    "alreadySelected": "{repo} は選択済みです",
+    "alreadyCovered": "{repo} は {by} に含まれています"
+  },
+  "repoEdit": {
+    "remove": "{repo} を削除",
+    "addLabel": "リポジトリを手動で追加",
+    "add": "追加"
+  }
+}

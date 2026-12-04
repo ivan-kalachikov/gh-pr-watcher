@@ -1,0 +1,58 @@
+{
+  "toolbar": {
+    "markAllRead": "Tout marquer comme lu",
+    "refresh": "Vérifier maintenant",
+    "settings": "Paramètres"
+  },
+  "tabs": {
+    "label": "Sections",
+    "mine": "Mes PR",
+    "review": "À relire",
+    "unread": "Non lues",
+    "queued": "Attendent votre revue"
+  },
+  "search": {
+    "label": "Rechercher des PR",
+    "placeholder": "Rechercher par numéro, titre, dépôt ou auteur",
+    "clear": "Effacer",
+    "nothingFound": "Aucun résultat",
+    "matches": "Trouvées"
+  },
+  "links": {
+    "openSettings": "Ouvrir les paramètres",
+    "openOnGithub": "Ouvrir sur GitHub",
+    "openInClaude": "Ouvrir dans Claude",
+    "openNumberInClaude": "Ouvrir #{number} dans Claude"
+  },
+  "emptyState": {
+    "loading": "Chargement…",
+    "mineSetup": "Ajoutez un token GitHub et les dépôts à suivre.",
+    "mineNone": "Vous n’avez aucune PR ouverte dans les dépôts suivis.",
+    "reviewNoToken": "Ajoutez un token GitHub dans les paramètres.",
+    "reviewDone": "Aucune PR n’attend votre revue"
+  },
+  "mineTab": {
+    "quiet": "Aucune PR ouverte :",
+    "ciFailed": "CI en échec dans {n} PR",
+    "openPrs": "PR ouvertes"
+  },
+  "reviewTab": {
+    "hide": "Masquer",
+    "hideNumber": "Masquer #{number}",
+    "hideAuthor": "Masquer toutes les PR de {author}",
+    "hidden": "Masquée",
+    "authorHidden": "PR de {login} masquées",
+    "waiting": "En attente de l’auteur",
+    "waitingHint": "Vous les avez déjà relues, c’est au tour de l’auteur.",
+    "hiddenSection": "Masquées",
+    "unhideAll": "Tout réafficher",
+    "unhide": "Réafficher",
+    "allPrsBy": "toutes les PR de"
+  },
+  "sortPicker": {
+    "label": "Tri"
+  },
+  "undoToast": {
+    "undo": "Annuler"
+  }
+}

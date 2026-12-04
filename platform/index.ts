@@ -41,7 +41,8 @@ export interface Opener {
   url(url: string, options?: { active?: boolean }): Promise<void>;
   /** Hands a custom-scheme link (such as `claude://…`) to its app without leaving an empty page behind. */
   appLink(url: string): Promise<void>;
-  settings(): Promise<void>;
+  /** Opens the settings page, on `section` when given; a settings page already open is reused. */
+  settings(section?: string): Promise<void>;
 }
 
 export interface Indicator {

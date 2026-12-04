@@ -1,0 +1,5 @@
+{
+  "description": {
+    "message": "在你的 Pull Request 有新评论、批准或 CI 状态变化时通知你。"
+  }
+}

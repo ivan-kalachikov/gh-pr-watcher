@@ -6,6 +6,7 @@ import { withDefaults } from "../../lib/settings.js";
 import type { ReviewView } from "../../lib/review-view.js";
 import { hoursAgo, ignoredEntry, pr, settings, showApproved, ui, view } from "../fixtures/review.js";
 import { platformStub } from "./platform-stub";
+import { setLanguage } from "../../lib/i18n.js";
 
 let wrapper: VueWrapper | null = null;
 
@@ -234,7 +235,7 @@ test("empty states use the spec texts", async () => {
   const button = noRepos.find(".empty button");
   assert.equal(button.text(), "Открыть настройки");
   await button.trigger("click");
-  assert.equal(vi.mocked(stub.platform.open.settings).mock.calls.length, 1);
+  assert.deepEqual(stub.sent.at(-1), { type: "openSettings", section: "review" }, "missing review repos open Review");
   assert.equal(vi.mocked(window.close).mock.calls.length, 1);
 
   const { w: noToken } = mountTab(view({ s: withDefaults({ review: { repos: ["o/r"] } }) }));
@@ -296,4 +297,28 @@ test("hidden PRs link to GitHub and «Вернуть» returns them", async () =
   assert.deepEqual(stub.sent.at(-1), { type: "openReview", url: h.url, active: false });
   await w.find(".hid .text-button").trigger("click");
   assert.deepEqual(actions.setHidden.mock.calls[0], [h.key, false]);
+});
+
+test("in English, rows, tooltips and empty states read in English", () => {
+  setLanguage("en");
+  const p = pr({ number: 7, author: "bob", additions: 3, deletions: 2, changedFiles: 1, requestedAt: hoursAgo(130) });
+  const { w } = mountTab(view({ queue: [p] }));
+  assert.equal(w.find("button.author").attributes("title"), "Hide all PRs by bob");
+  assert.equal(w.find(".rv__cover").attributes("title"), "Open on GitHub");
+  assert.equal(w.find(".size").attributes("title"), "+3 −2, 1 file");
+  assert.equal(w.find(".wait").text(), "waiting 5d");
+  assert.equal(w.find(".wait").attributes("title"), "Waiting for your review");
+  assert.deepEqual(
+    w.findAll(".row-actions .act").map((a) => [a.attributes("title"), a.attributes("aria-label")]),
+    [
+      ["Open in Claude", "Open #7 in Claude"],
+      ["Hide", "Hide #7"],
+    ],
+  );
+
+  const { w: noRepos } = mountTab(view({ s: withDefaults({ token: "t" }) }));
+  assert.equal(noRepos.find(".empty p").text(), "Choose repositories to review in the settings");
+  assert.equal(noRepos.find(".empty button").text(), "Open settings");
+  const { w: done } = mountTab(view());
+  assert.equal(done.find(".empty--done").text(), "No PRs are waiting for your review");
 });

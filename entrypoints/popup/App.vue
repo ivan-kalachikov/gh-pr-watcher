@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from "vue";
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import AppIcon from "../../components/AppIcon.vue";
+import EmptyState from "../../components/popup/EmptyState.vue";
+import PopupSearch from "../../components/popup/PopupSearch.vue";
 import PopupTabs from "../../components/popup/PopupTabs.vue";
 import StatusLine from "../../components/popup/StatusLine.vue";
 import SortPicker from "../../components/popup/SortPicker.vue";
@@ -13,21 +16,23 @@ import { usePopupLinks } from "../../composables/usePopupLinks";
 import { useReviewActions, useReviewUi } from "../../composables/useReviewActions";
 import { useUndoToast } from "../../composables/useUndoToast";
 import { totalUnread } from "../../lib/diff.js";
-import { MINE_SORTS } from "../../lib/mine-sort.js";
+import { mineSorts } from "../../lib/mine-sort.js";
 import { mineView } from "../../lib/mine-view.js";
 import { autoRefreshDue, readMineSort, readTab, saveMineSort, saveTab } from "../../lib/popup-ui.js";
 import {
-  SORTS,
   effectiveHiddenAuthors,
   effectiveIgnored,
   reviewStatusSource,
   reviewTabCount,
+  reviewSorts,
   reviewView,
   saveReviewUi,
 } from "../../lib/review-view.js";
+import { filterMineView, filterReviewView, mineMatches, parseQuery, reviewMatches } from "../../lib/search.js";
 
 type Tab = "mine" | "review";
 
+const { t } = useI18n();
 const platform = usePlatform();
 const data = usePopupData(platform.storage.local);
 const { settings, state, reviewState, ignored, hiddenAuthors, loaded } = data;
@@ -49,6 +54,26 @@ const review = computed(() =>
     ui,
   }),
 );
+
+// One query for both tabs; it starts empty every time the popup opens.
+const query = ref("");
+const search = useTemplateRef<InstanceType<typeof PopupSearch>>("search");
+const searchShown = computed(() => loaded.value && (mine.value.status === "ready" || review.value.status === "ready"));
+const searchQuery = computed(() => (searchShown.value ? parseQuery(query.value) : null));
+const searching = computed(() => searchQuery.value !== null);
+const mineFound = computed(() => filterMineView(mine.value, searchQuery.value, state.value.viewer ?? null));
+const reviewFound = computed(() => filterReviewView(review.value, searchQuery.value));
+const matches = computed(() => (searching.value ? { mine: mineMatches(mineFound.value), review: reviewMatches(reviewFound.value) } : null));
+const nothingFound = computed(() => {
+  if (!searching.value) return false;
+  if (tab.value === "mine") return mineFound.value.status === "ready" && !mineFound.value.active.length;
+  const view = reviewFound.value;
+  return view.status === "ready" && !view.items.length && !view.waiting.length && !view.hidden.length && !view.hiddenAuthors.length;
+});
+
+function clearSearch() {
+  search.value?.clear();
+}
 
 const unread = computed(() => totalUnread(state.value.prs));
 const queued = computed(() =>
@@ -82,9 +107,14 @@ function toggleSection(section: string, open: boolean) {
   saveReviewUi(ui);
 }
 
-// Each tab keeps its own scroll position.
+// Each tab keeps its own scroll position; a new query starts both from the top.
 const list = useTemplateRef<HTMLElement>("list");
 const scrollByTab: Record<Tab, number> = { mine: 0, review: 0 };
+
+watch(query, () => {
+  scrollByTab.mine = scrollByTab.review = 0;
+  if (list.value) list.value.scrollTop = 0;
+});
 
 async function selectTab(next: Tab) {
   if (next === tab.value) return;
@@ -122,14 +152,14 @@ void data.ready.then(() => {
   <header class="bar">
     <div class="bar__title">
       <span class="bar__logo"><AppIcon name="pr" /></span>
-      <PopupTabs :tab="tab" :unread="unread" :queued="queued" @select="selectTab" />
+      <PopupTabs :tab="tab" :unread="unread" :queued="queued" :matches="matches" @select="selectTab" />
     </div>
     <div class="bar__actions">
       <button
         class="icon-button"
         id="mark-all"
         type="button"
-        title="Отметить всё прочитанным"
+        :title="t('toolbar.markAllRead')"
         :hidden="tab !== 'mine' || !unread"
         @click="markAllRead"
       >
@@ -140,26 +170,38 @@ void data.ready.then(() => {
         :class="{ 'is-spinning': refreshing }"
         id="refresh"
         type="button"
-        title="Проверить сейчас"
+        :title="t('toolbar.refresh')"
         :disabled="refreshing"
         @click="refresh"
       >
         <AppIcon name="refresh" />
       </button>
-      <button class="icon-button" id="settings" type="button" title="Настройки" @click="links.openSettings()">
+      <button class="icon-button" id="settings" type="button" :title="t('toolbar.settings')" @click="links.openSettings()">
         <AppIcon name="settings" />
       </button>
     </div>
   </header>
+  <PopupSearch v-if="searchShown" ref="search" v-model="query" />
   <StatusLine v-if="loaded" :settings="settings" :source="statusSource">
-    <SortPicker v-if="tab === 'mine' && mineSortShown" :model-value="mineSort" :sorts="MINE_SORTS" @update:model-value="setMineSort" />
-    <SortPicker v-else-if="tab === 'review' && reviewSortShown" :model-value="ui.sort" :sorts="SORTS" @update:model-value="setReviewSort" />
+    <SortPicker v-if="tab === 'mine' && mineSortShown" :model-value="mineSort" :sorts="mineSorts()" @update:model-value="setMineSort" />
+    <SortPicker v-else-if="tab === 'review' && reviewSortShown" :model-value="ui.sort" :sorts="reviewSorts()" @update:model-value="setReviewSort" />
   </StatusLine>
   <div v-else class="status" id="status"></div>
   <main ref="list" class="list" id="list" role="tabpanel" :aria-labelledby="`tab-${tab}`">
     <template v-if="loaded">
-      <MineTab v-if="tab === 'mine'" :view="mine" :settings="settings" :viewer="state.viewer ?? null" />
-      <ReviewTab v-else :view="review" :settings="settings" :actions="actions" :toast="toast" @toggle-section="toggleSection" />
+      <EmptyState v-if="nothingFound" :text="t('search.nothingFound')">
+        <button class="button" type="button" @click="clearSearch">{{ t("search.clear") }}</button>
+      </EmptyState>
+      <MineTab v-else-if="tab === 'mine'" :view="mineFound" :settings="settings" :viewer="state.viewer ?? null" :searching="searching" />
+      <ReviewTab
+        v-else
+        :view="reviewFound"
+        :settings="settings"
+        :actions="actions"
+        :toast="toast"
+        :searching="searching"
+        @toggle-section="toggleSection"
+      />
     </template>
   </main>
   <UndoToast :toast="toast" />

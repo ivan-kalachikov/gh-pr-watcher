@@ -1,0 +1,126 @@
+{
+  "time": {
+    "never": "从未",
+    "justNow": "刚刚",
+    "minutesAgo": "{n} 分钟前",
+    "hoursAgo": "{n} 小时前",
+    "daysAgo": "{n} 天前",
+    "monthsAgo": "{n}+ 个月前",
+    "yearsAgo": "{n}+ 年前"
+  },
+  "wait": {
+    "hours": "{n} 小时",
+    "days": "{n} 天",
+    "months": "{n}+ 个月",
+    "years": "{n}+ 年"
+  },
+  "prStatus": {
+    "approvedBy": "已批准：{authors}",
+    "changesRequestedBy": "要求修改：{authors}",
+    "awaitingReview": "等待审查",
+    "awaitingReviewApprovedBy": "等待审查（已批准：{authors}）"
+  },
+  "ci": {
+    "success": "CI 通过",
+    "failure": "CI 失败",
+    "error": "CI 出错",
+    "pending": "CI 运行中",
+    "expected": "CI 等待启动"
+  },
+  "notification": {
+    "newComments": "{n} 条新评论：{authors}",
+    "reviewRequested": "有人请你审查",
+    "reviewRerequested": "再次请求审查"
+  },
+  "badge": {
+    "error": "错误：{message}",
+    "unread": "{n} 条新动态"
+  },
+  "setup": {
+    "token": "请在设置中添加令牌",
+    "mine": "请在设置中添加仓库",
+    "review": "请在设置中选择要审查的仓库"
+  },
+  "githubError": {
+    "network": "网络不可用：{error}",
+    "auth": "GitHub 拒绝了令牌 (401)",
+    "rateLimit": "已达到 GitHub 速率限制",
+    "rateLimitReset": "已达到 GitHub 速率限制，将于 {time} 重置",
+    "status": "GitHub 返回了 {status}"
+  },
+  "backupError": {
+    "notJson": "不是设置文件：无法读取 JSON",
+    "notBackup": "不是 GitHub PR Watcher 的设置文件",
+    "unknownVersion": "未知的设置文件版本：{version}"
+  },
+  "mineSort": {
+    "need": "最紧急",
+    "updated": "最近更新",
+    "newest": "最新",
+    "oldest": "最早"
+  },
+  "reviewSort": {
+    "need": "最紧急",
+    "oldest": "等待最久",
+    "newest": "最新",
+    "unreviewed": "尚未审查",
+    "smallest": "最小优先"
+  },
+  "minePr": {
+    "newComments": "新评论",
+    "newApprovals": "新批准",
+    "newChanges": "新的修改请求",
+    "draft": "草稿",
+    "updated": "{time}更新"
+  },
+  "reviewPr": {
+    "threads": "讨论：已解决 {resolved}/{total}，{unanswered} 个未获作者回复",
+    "files": "{n} 个文件",
+    "rerequested": "{time}再次请求",
+    "pushedAfterReview": "你审查后有新提交：{time}",
+    "lastReview": "你上次审查：{time}",
+    "rerequest": "重新审查",
+    "waiting": "已等待 {time}",
+    "waitingForYou": "等待你审查",
+    "youRequestedChanges": "{time}要求修改",
+    "youCommented": "{time}评论",
+    "yourReview": "{time}审查",
+    "newCommits": "新提交",
+    "enoughApprovals": "批准已足够",
+    "changesRequested": "已要求修改",
+    "changesRequestedHint": "有人要求修改，作者尚未回复",
+    "hiddenPrsHint": "如果再次请求审查，PR 会自动重新出现。",
+    "hiddenAuthorsHint": "作者会一直隐藏，直到你恢复显示。",
+    "authorPrs": "{n} 个 PR",
+    "authorNoPrs": "没有打开的 PR"
+  },
+  "statusLine": {
+    "checked": "{time}检查",
+    "neverChecked": "从未检查",
+    "every": "每 {n} 分钟",
+    "apiLeft": "剩余 API 请求数：{n}"
+  },
+  "repoTag": {
+    "allRepos": "所有仓库",
+    "manual": "手动添加",
+    "archived": "已归档",
+    "private": "私有",
+    "openPrs": "{n} 个打开的 PR",
+    "mineOfTotal": "我的 {n} / 共 {total}",
+    "mine": "我的 {n} 个",
+    "reviewOfTotal": "待审查 {n} / 共 {total}",
+    "review": "待审查 {n} 个"
+  },
+  "repoRow": {
+    "exactNeeded": "请输入准确的仓库名：owner/name"
+  },
+  "accessCheck": {
+    "tokenAccepted": "令牌有效，用户 {login}",
+    "repoUnavailable": "{repo} — 未找到或无权访问",
+    "unavailable": "无法访问的仓库：{n}",
+    "allAvailable": "全部可访问"
+  },
+  "errors": {
+    "invalidLink": "无效链接"
+  }
+}

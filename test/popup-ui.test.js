@@ -9,6 +9,7 @@ import {
   readCollapsed,
   saveCollapsed,
   statusLine,
+  errorSection,
   autoRefreshDue,
 } from "../lib/popup-ui.js";
 import { memoryStorage } from "./fixtures/review.js";
@@ -72,9 +73,20 @@ test("an error replaces the status line; setup and auth errors link to the setti
   assert.deepEqual(statusLine(withDefaults(), { lastError: { kind: "auth", message: "Токен отклонён" } }).error, {
     message: "Токен отклонён",
     settingsLink: true,
+    section: "general",
   });
   assert.equal(statusLine(withDefaults(), { lastError: { kind: "setup", message: "x" } }).error.settingsLink, true);
   assert.equal(statusLine(withDefaults(), { lastError: { kind: "api", message: "x" } }).error.settingsLink, false);
+});
+
+test("a settings link opens the tab that fixes the error", () => {
+  assert.equal(errorSection({ kind: "auth" }), "general");
+  assert.equal(errorSection({ kind: "setup", step: "token" }), "general");
+  assert.equal(errorSection({ kind: "setup", step: "mine" }), "mine");
+  assert.equal(errorSection({ kind: "setup", step: "review" }), "review");
+  assert.equal(errorSection({ kind: "setup" }), null, "a setup error stored before steps existed");
+  assert.equal(errorSection({ kind: "api" }), null);
+  assert.equal(errorSection(null), null);
 });
 
 test("the popup refreshes on open when a tab with repos was never checked or is older than a minute", () => {

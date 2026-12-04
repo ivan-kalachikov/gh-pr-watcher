@@ -1,0 +1,126 @@
+{
+  "time": {
+    "never": "nigdy",
+    "justNow": "przed chwilą",
+    "minutesAgo": "{n} min temu",
+    "hoursAgo": "{n} godz. temu",
+    "daysAgo": "{n} dzień temu | {n} dni temu | {n} dni temu",
+    "monthsAgo": "{n}+ miesiąc temu | {n}+ miesiące temu | {n}+ miesięcy temu",
+    "yearsAgo": "{n}+ rok temu | {n}+ lata temu | {n}+ lat temu"
+  },
+  "wait": {
+    "hours": "{n} godz.",
+    "days": "{n} d",
+    "months": "{n}+ mies.",
+    "years": "{n}+ r."
+  },
+  "prStatus": {
+    "approvedBy": "Zatwierdzone: {authors}",
+    "changesRequestedBy": "Prośba o zmiany: {authors}",
+    "awaitingReview": "Czeka na review",
+    "awaitingReviewApprovedBy": "Czeka na review (zatwierdzone: {authors})"
+  },
+  "ci": {
+    "success": "CI przeszło",
+    "failure": "CI nie przeszło",
+    "error": "Błąd CI",
+    "pending": "CI w toku",
+    "expected": "CI czeka na start"
+  },
+  "notification": {
+    "newComments": "{n} nowy komentarz: {authors} | {n} nowe komentarze: {authors} | {n} nowych komentarzy: {authors}",
+    "reviewRequested": "Poproszono Cię o review",
+    "reviewRerequested": "Ponowna prośba o review"
+  },
+  "badge": {
+    "error": "błąd: {message}",
+    "unread": "nowe: {n}"
+  },
+  "setup": {
+    "token": "Dodaj token w ustawieniach",
+    "mine": "Dodaj repozytoria w ustawieniach",
+    "review": "Wybierz repozytoria do review w ustawieniach"
+  },
+  "githubError": {
+    "network": "Sieć niedostępna: {error}",
+    "auth": "GitHub odrzucił token (401)",
+    "rateLimit": "Wyczerpano limit zapytań do GitHub",
+    "rateLimitReset": "Wyczerpano limit zapytań do GitHub, reset o {time}",
+    "status": "GitHub zwrócił {status}"
+  },
+  "backupError": {
+    "notJson": "To nie jest plik ustawień: nie udało się odczytać JSON",
+    "notBackup": "To nie jest plik ustawień GitHub PR Watcher",
+    "unknownVersion": "Nieznana wersja pliku ustawień: {version}"
+  },
+  "mineSort": {
+    "need": "Najpilniejsze",
+    "updated": "Ostatnio zaktualizowane",
+    "newest": "Najnowsze",
+    "oldest": "Najstarsze"
+  },
+  "reviewSort": {
+    "need": "Najpilniejsze",
+    "oldest": "Najdłużej czekające",
+    "newest": "Najnowsze",
+    "unreviewed": "Jeszcze bez review",
+    "smallest": "Najmniejsze najpierw"
+  },
+  "minePr": {
+    "newComments": "Nowe komentarze",
+    "newApprovals": "Nowe zatwierdzenia",
+    "newChanges": "Nowe prośby o zmiany",
+    "draft": "szkic",
+    "updated": "zaktualizowano {time}"
+  },
+  "reviewPr": {
+    "threads": "Wątki: rozwiązane {resolved} z {total}, bez odpowiedzi autora {unanswered}",
+    "files": "{n} plik | {n} pliki | {n} plików",
+    "rerequested": "Ponowna prośba {time}",
+    "pushedAfterReview": "Nowe commity po Twoim review: {time}",
+    "lastReview": "Twoje ostatnie review {time}",
+    "rerequest": "ponowne review",
+    "waiting": "czeka {time}",
+    "waitingForYou": "Czeka na Twoje review",
+    "youRequestedChanges": "Twoja prośba o zmiany {time}",
+    "youCommented": "Twój komentarz {time}",
+    "yourReview": "Twoje review {time}",
+    "newCommits": "nowe commity",
+    "enoughApprovals": "Wystarczająco zatwierdzeń",
+    "changesRequested": "Prośba o zmiany",
+    "changesRequestedHint": "Ktoś poprosił o zmiany, autor jeszcze nie odpowiedział",
+    "hiddenPrsHint": "PR-y wrócą same, jeśli ktoś znów poprosi o review.",
+    "hiddenAuthorsHint": "Autorzy pozostaną ukryci, dopóki ich nie przywrócisz.",
+    "authorPrs": "{n} PR",
+    "authorNoPrs": "brak otwartych PR"
+  },
+  "statusLine": {
+    "checked": "Sprawdzono {time}",
+    "neverChecked": "Nigdy nie sprawdzono",
+    "every": "co {n} min",
+    "apiLeft": "Pozostało zapytań do API: {n}"
+  },
+  "repoTag": {
+    "allRepos": "wszystkie repozytoria",
+    "manual": "dodaj ręcznie",
+    "archived": "zarchiwizowane",
+    "private": "Prywatne",
+    "openPrs": "{n} otwarty PR | {n} otwarte PR | {n} otwartych PR",
+    "mineOfTotal": "moje: {n} z {total}",
+    "mine": "moje: {n}",
+    "reviewOfTotal": "do review: {n} z {total}",
+    "review": "do review: {n}"
+  },
+  "repoRow": {
+    "exactNeeded": "Podaj dokładną nazwę repozytorium: owner/name"
+  },
+  "accessCheck": {
+    "tokenAccepted": "token przyjęty, użytkownik {login}",
+    "repoUnavailable": "{repo} — nie znaleziono lub brak dostępu",
+    "unavailable": "Niedostępne repozytoria: {n}",
+    "allAvailable": "Wszystko dostępne"
+  },
+  "errors": {
+    "invalidLink": "Nieprawidłowy link"
+  }
+}

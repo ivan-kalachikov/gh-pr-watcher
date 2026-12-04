@@ -1,12 +1,18 @@
 <script setup lang="ts">
 import AppIcon from "../AppIcon.vue";
 
-defineProps<{ section: string; title: string; count: number; open: boolean }>();
+const props = defineProps<{ section: string; title: string; count: number; open: boolean }>();
 const emit = defineEmits<{ toggle: [open: boolean] }>();
+
+// A section that mounts open fires a toggle too; only a change away from `open` is the user's.
+function onToggle(e: Event) {
+  const open = (e.target as HTMLDetailsElement).open;
+  if (open !== props.open) emit("toggle", open);
+}
 </script>
 
 <template>
-  <details class="repo section" :data-section="section" :open="open" @toggle="emit('toggle', ($event.target as HTMLDetailsElement).open)">
+  <details class="repo section" :data-section="section" :open="open" @toggle="onToggle">
     <summary class="repo__head">
       <span class="repo__chevron"><AppIcon name="chevron" /></span>
       <span class="repo__name">{{ title }}</span>

@@ -1,0 +1,128 @@
+{
+  "optionsPage": {
+    "title": "Ustawienia · GitHub PR Watcher",
+    "lead": "Obserwuje Twoje otwarte pull requesty i powiadamia o nowych komentarzach, zatwierdzeniach i statusie CI.",
+    "unsaved": "Masz niezapisane zmiany",
+    "saved": "Zapisano. Pierwsze sprawdzenie zapamięta obecny stan; powiadomienia przyjdą o tym, co pojawi się później.",
+    "save": "Zapisz",
+    "check": "Sprawdź dostęp",
+    "checking": "Sprawdzanie…",
+    "tokenFirst": "Najpierw wklej token"
+  },
+  "optionsTabs": {
+    "label": "Sekcje ustawień",
+    "general": "Ogólne",
+    "mine": "Moje PR",
+    "review": "Review",
+    "claude": "Claude",
+    "needsSetup": "Wymaga konfiguracji"
+  },
+  "languageSetting": {
+    "label": "Język / Language",
+    "auto": "Jak w przeglądarce / Browser default",
+    "hint": "Język okienka rozszerzenia, powiadomień i tej strony."
+  },
+  "intervalSetting": {
+    "title": "Sprawdzanie GitHub",
+    "hint": "Jak często rozszerzenie pyta GitHub o zmiany."
+  },
+  "tokenCard": {
+    "title": "Token GitHub",
+    "show": "Pokaż token",
+    "hide": "Ukryj token",
+    "create": "Utwórz token fine-grained",
+    "hint": "Token potrzebuje tylko dostępu do odczytu. {link}. Dla publicznych repozytoriów w „Repository access” wybierz {public}: nie trzeba wybierać uprawnień, taki token i tak czyta wszystkie publiczne repozytoria. Dla prywatnych wybierz „Only select repositories” i nadaj {pullRequests} oraz {commitStatuses} dostęp Read-only; organizacja musi zezwalać na tokeny fine-grained. Token classic też zadziała: bez scope dla publicznych repozytoriów, {repo} dla prywatnych.",
+    "storage": "Token jest przechowywany tylko w tym profilu Chrome ({storage}) i wysyłany tylko do {host}.",
+    "howTo": "Jak utworzyć token"
+  },
+  "repos": {
+    "title": "Repozytoria",
+    "reviewTitle": "Repozytoria do review",
+    "reviewHint": "Gdzie szukać pull requestów czekających na Twoje review, dla karty „Do review”.",
+    "includeTeams": "Uwzględniaj prośby do moich zespołów",
+    "showApproved": "Pokazuj PR, które mają już dość zatwierdzeń",
+    "hint": "Gdzie obserwować Twoje pull requesty. owner/* obejmuje wszystkie repozytoria właściciela."
+  },
+  "reviewList": {
+    "title": "Na liście",
+    "hint": "Które pull requesty pokazuje karta „Do review”."
+  },
+  "notifySettings": {
+    "title": "Powiadomienia",
+    "comments": "Nowe komentarze",
+    "approvals": "Zatwierdzenia",
+    "changesRequested": "Prośby o zmiany",
+    "ciFailure": "Błędy CI",
+    "ciSuccess": "Udane CI",
+    "ignoreBots": "Pomijaj komentarze botów (SonarCloud, Dependabot…)",
+    "interval": "Sprawdzaj co",
+    "minutes": "{n} min",
+    "hint": "O których zmianach w Twoich pull requestach powiadamiać."
+  },
+  "approvalsSetting": {
+    "title": "Wymagane zatwierdzenia",
+    "hint": "Puste: według reguł repozytorium na GitHubie, a jeśli ich nie ma — jedno zatwierdzenie.",
+    "inputLabel": "Wymagane zatwierdzenia dla",
+    "placeholder": "jak na GitHubie"
+  },
+  "reviewNotify": {
+    "title": "Powiadomienia",
+    "requested": "Nowe prośby o review",
+    "rerequested": "Prośby o ponowne review",
+    "hint": "O których prośbach o review powiadamiać."
+  },
+  "claudeSettings": {
+    "reviewPrompt": "Prompt do review cudzego PR",
+    "rereviewPrompt": "Prompt do ponownego review",
+    "rereviewHint": "Dla PR po Twoim review: ponowne review i „Czekają na autora”.",
+    "ownPrompt": "Prompt do własnego PR",
+    "placeholders": "Zmienne: {url}, {title}, {repo}, {number}, {author}.",
+    "foldersTitle": "Foldery repozytoriów",
+    "foldersHint": "Opcjonalnie. Gdy ścieżka jest ustawiona, Claude Desktop otwiera sesję w tym folderze (najpierw prosi o potwierdzenie). Użyj ścieżki bezwzględnej, np. {example}.",
+    "folderLabel": "Folder dla",
+    "folderPlaceholder": "Bez folderu",
+    "foldersEmpty": "Wybierz repozytoria na karcie Moje PR lub Review albo dodaj repozytorium ręcznie.",
+    "noFolder": "Bez folderu Claude Code otwiera sesję w domyślnym folderze; link do PR jest w prompcie, więc review i tak zadziała przez gh.",
+    "chromeAsks": "Za pierwszym razem Chrome zapyta „Otworzyć Claude?”: zaznacz „Zawsze zezwalaj”.",
+    "promptsTitle": "Prompty",
+    "promptsHint": "„Otwórz w Claude” wkleja prompt do pola tekstowego Claude, ale go nie wysyła."
+  },
+  "hiddenPrs": {
+    "title": "Ukryte PR",
+    "unhideAll": "Przywróć wszystkie",
+    "unhide": "Przywróć",
+    "hint": "Pull requesty ukryte na karcie „Do review”."
+  },
+  "backup": {
+    "title": "Przenoszenie ustawień",
+    "hint": "Plik ze wszystkimi ustawieniami, ukrytymi PR i stanem okienka, aby przenieść je do innej instalacji rozszerzenia.",
+    "withToken": "Dołącz token",
+    "tokenHint": "Plik z tokenem przechowuj jak hasło i usuń go po imporcie. Bez tokenu import zachowa ten, który jest już wpisany.",
+    "export": "Eksportuj…",
+    "import": "Importuj…",
+    "savedWithToken": "Plik zapisany, z tokenem.",
+    "savedWithoutToken": "Plik zapisany, bez tokenu.",
+    "confirmImport": "Import zastąpi wszystkie bieżące ustawienia, ukryte PR i stan okienka. Kontynuować?"
+  },
+  "picker": {
+    "noToken": "Wklej token, aby zobaczyć repozytoria, w których masz PR. Dokładną nazwę owner/name możesz wpisać i bez niego.",
+    "loading": "Ładowanie repozytoriów, w których masz PR…",
+    "reviewNoToken": "Wklej token, aby zobaczyć repozytoria, w których poproszono Cię o review. Dokładną nazwę owner/name możesz wpisać i bez niego.",
+    "reviewLoading": "Ładowanie repozytoriów z Twoimi review i prośbami o review…",
+    "nothingSelected": "Nic nie wybrano — wybierz repozytoria z listy poniżej",
+    "searchPlaceholder": "Znajdź repozytorium: vc-frontend, VirtoCommerce/…",
+    "githubResults": "Wyszukiwanie na GitHubie",
+    "searching": "Szukanie na GitHubie…",
+    "notFound": "Nic nie znaleziono",
+    "loadFailed": "Nie udało się wczytać listy: {error}",
+    "searchFailed": "Wyszukiwanie nie powiodło się: {error}",
+    "allRepos": "wszystkie",
+    "alreadySelected": "{repo} jest już wybrane",
+    "alreadyCovered": "{repo} jest już częścią {by}"
+  },
+  "repoEdit": {
+    "remove": "Usuń {repo}",
+    "addLabel": "Dodaj repozytorium ręcznie",
+    "add": "Dodaj"
+  }
+}

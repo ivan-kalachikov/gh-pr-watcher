@@ -2,7 +2,9 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { mount } from "@vue/test-utils";
 import SortPicker from "../../components/popup/SortPicker.vue";
-import { SORTS } from "../../lib/review-view.js";
+import { reviewSorts } from "../../lib/review-view.js";
+
+const SORTS = reviewSorts();
 
 test("the sort picker shows the chosen sort and lists every option", () => {
   const w = mount(SortPicker, { props: { sorts: SORTS, modelValue: "smallest" } });

@@ -6,6 +6,7 @@ import { withDefaults } from "../../lib/settings.js";
 import { claudeLinkFor, ownClaudeLink } from "../../lib/review-view.js";
 import { NOW, byKey, hoursAgo, ignoredEntry, pr } from "../fixtures/review.js";
 import { platformStub } from "./platform-stub";
+import { followLanguage } from "../../lib/i18n.js";
 
 let wrapper: VueWrapper | null = null;
 
@@ -162,7 +163,7 @@ test("an error takes the status line, and setup or token errors link to the sett
   assert.equal(status.text(), "Токен отклонён. Открыть настройки");
   assert.equal(status.find(".sort").exists(), false, "no sort picker under an error");
   await status.find("a").trigger("click");
-  assert.equal(vi.mocked(stub.platform.open.settings).mock.calls.length, 1);
+  assert.deepEqual(stub.sent.at(-1), { type: "openSettings", section: "general" }, "a rejected token opens General");
   assert.equal(vi.mocked(window.close).mock.calls.length, 1);
 
   await stub.store.set({ state: { ...data.state, lastError: { kind: "api", message: "GitHub недоступен" } } });
@@ -461,4 +462,268 @@ test("rows keep their DOM nodes across storage updates, so a press is never cut 
   await stub.store.set({ state: { ...stub.data.state, lastCheck: hoursAgo(0) } });
   await flushPromises();
   assert.ok(w.find(".pr__link").element === link, "same «Мои PR» row node");
+});
+
+test("the popup follows the language setting: tabs, buttons and the status line", async () => {
+  const data = stored();
+  data.settings = { ...data.settings, language: "en" };
+  const stub = platformStub(data);
+  await followLanguage(stub.store, "ru-RU");
+  wrapper = mount(App, { attachTo: document.body, global: { provide: stub.provide } });
+  await flushPromises();
+  const w = wrapper;
+  assert.deepEqual(w.findAll("[role=tab] .tab__inner").map((t) => t.element.firstChild?.textContent), ["My PRs", "To review"]);
+  assert.equal(w.find("[role=tablist]").attributes("aria-label"), "Sections");
+  assert.equal(w.find("#refresh").attributes("title"), "Check now");
+  assert.equal(w.find("#settings").attributes("title"), "Settings");
+  assert.equal(w.find("#status .status__text").text(), "Checked just now · ivan · every 2 min");
+  assert.equal(w.find("#status").attributes("title"), "API requests left: 4999");
+  assert.equal(w.find("#status .sort__label").text(), "Most urgent");
+
+  await stub.store.set({ settings: { ...data.settings, language: "auto" } });
+  await flushPromises();
+  assert.equal(w.find("#tab-mine .tab__inner").element.firstChild?.textContent, "Мои PR", "auto follows the browser, here ru");
+  assert.equal(w.find("#status .status__text").text(), "Проверено только что · ivan · каждые 2 мин");
+});
+
+const press = (el: Element, key: string, o: KeyboardEventInit = {}) => {
+  const e = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...o });
+  el.dispatchEvent(e);
+  return e;
+};
+const searchFor = async (w: VueWrapper, text: string) => {
+  await w.find("#search").setValue(text);
+  await flushPromises();
+};
+const reviewKeys = (w: VueWrapper) => w.findAll(".rv").map((r) => r.attributes("data-key"));
+
+test("one query filters both tabs, stays across tabs, and the counters show each tab's matches", async () => {
+  const data = stored();
+  data.state.prs = byKey(mine(1, { title: "Fix cart", unread: { ...noUnread, comments: 2 } }), mine(2, { title: "Add search" }));
+  const { w } = await mountPopup(data);
+  assert.equal(w.find("#search").attributes("placeholder"), "Поиск по номеру, названию, репозиторию или автору");
+  assert.equal(w.find("#count").text(), "2");
+  assert.ok(w.find("#count").classes("bar__count"));
+
+  await searchFor(w, "  CART ");
+  assert.deepEqual(w.findAll(".pr__title").map((t) => t.text()), ["Fix cart"]);
+  assert.equal(w.find("#count").text(), "1");
+  assert.equal(w.find("#count").attributes("title"), "Найдено");
+  assert.ok(w.find("#count").classes("tab__n"));
+  assert.equal(w.find("#review-count").text(), "0");
+
+  await searchFor(w, `#${b.number}`);
+  assert.equal(w.find("#count").text(), "0");
+  assert.equal(w.find("#review-count").text(), "1");
+  await w.find("#tab-review").trigger("click");
+  assert.deepEqual(reviewKeys(w), [b.key]);
+  assert.equal((w.find("#search").element as HTMLInputElement).value, `#${b.number}`);
+
+  await searchFor(w, "carol");
+  assert.deepEqual(reviewKeys(w), [c.key], "the author's login is searched too");
+  await searchFor(w, "ivan cart");
+  await w.find("#tab-mine").trigger("click");
+  assert.deepEqual(w.findAll(".pr__title").map((t) => t.text()), ["Fix cart"], "the viewer is the author of «Мои PR»");
+
+  await searchFor(w, " ");
+  assert.equal(w.findAll(".pr").length, 2);
+  assert.equal(w.find("#count").text(), "2");
+  assert.ok(w.find("#count").classes("bar__count"));
+});
+
+test("no matches show «Ничего не найдено» with a button that clears the field", async () => {
+  const { w } = await mountPopup();
+  await searchFor(w, "nothing like this");
+  assert.equal(w.find("#list .empty p").text(), "Ничего не найдено");
+  assert.equal(w.find(".pr").exists(), false);
+  await w.find("#list .empty .button").trigger("click");
+  await flushPromises();
+  assert.equal((w.find("#search").element as HTMLInputElement).value, "");
+  assert.equal(focused(), "#search");
+  assert.equal(w.findAll(".pr").length, 2);
+});
+
+test("typing anywhere or / focuses the field; other fields, shortcuts, Space and the tab arrows keep their keys", async () => {
+  const { w, stub } = await mountPopup();
+  const tab = w.find("#tab-mine").element as HTMLElement;
+  tab.focus();
+
+  assert.equal(press(tab, "ArrowRight").defaultPrevented, true);
+  await flushPromises();
+  assert.equal(focused(), "#tab-review", "arrows still move between tabs");
+  const reviewTab = w.find("#tab-review").element as HTMLElement;
+
+  for (const [key, o] of [
+    [" ", {}],
+    ["z", { ctrlKey: true }],
+    ["f", { metaKey: true }],
+    ["x", { altKey: true }],
+    ["Enter", {}],
+  ] as const) {
+    press(reviewTab, key, o);
+    assert.equal(focused(), "#tab-review", `${key} with ${JSON.stringify(o)} stays`);
+  }
+
+  press(w.find("#status select").element, "n");
+  assert.equal(focused(), "#tab-review", "a key in the sort select stays there");
+
+  const slash = press(reviewTab, "/");
+  assert.equal(slash.defaultPrevented, true, "/ is not typed");
+  assert.equal(focused(), "#search");
+
+  reviewTab.focus();
+  const letter = press(reviewTab, "f");
+  assert.equal(letter.defaultPrevented, false, "the letter goes on into the field");
+  assert.equal(focused(), "#search");
+  assert.equal(press(w.find("#search").element, "/").defaultPrevented, false, "/ inside the field is typed");
+  assert.deepEqual(stub.sent, []);
+});
+
+test("Esc clears the query, then leaves the field; outside the field it clears the query", async () => {
+  const { w } = await mountPopup();
+  const input = w.find("#search").element as HTMLInputElement;
+  input.focus();
+  await searchFor(w, "cart");
+  assert.equal(press(input, "Escape").defaultPrevented, true);
+  await flushPromises();
+  assert.equal(input.value, "");
+  assert.equal(focused(), "#search");
+  assert.equal(press(input, "Escape").defaultPrevented, true);
+  assert.equal(focused(), "nothing");
+
+  await searchFor(w, "cart");
+  const tab = w.find("#tab-mine").element as HTMLElement;
+  tab.focus();
+  press(tab, "Escape");
+  await flushPromises();
+  assert.equal(input.value, "");
+  assert.equal(focused(), "#tab-mine");
+  assert.equal(press(tab, "Escape").defaultPrevented, false, "with no query Esc is left to the browser");
+});
+
+test("while searching, collapsed groups and sections show their matches and the stored state stays", async () => {
+  const data = stored();
+  const waiting = pr({ number: 200, title: "Cart waits", myLastReviewAt: hoursAgo(30), myLastReviewState: "COMMENTED" });
+  const hiddenA = pr({ number: 300, title: "Cart hidden" });
+  const hiddenB = pr({ number: 301, title: "Cart hidden too" });
+  data.reviewState.waiting = byKey(waiting);
+  data.reviewIgnored = { [hiddenA.key]: ignoredEntry(hiddenA, hoursAgo(1)), [hiddenB.key]: ignoredEntry(hiddenB, hoursAgo(2)) };
+  localStorage.setItem("collapsedRepos", JSON.stringify(["o/r"]));
+  const { w } = await mountPopup(data);
+  const details = () => w.find("details.repo").element as HTMLDetailsElement;
+  const toggle = async (el: HTMLDetailsElement, open: boolean) => {
+    el.open = open;
+    el.dispatchEvent(new Event("toggle"));
+    await flushPromises();
+  };
+  assert.equal(details().open, false);
+
+  await searchFor(w, "Mine 1");
+  assert.equal(details().open, true);
+  await toggle(details(), true);
+  await toggle(details(), false);
+  assert.equal(localStorage.getItem("collapsedRepos"), JSON.stringify(["o/r"]));
+  await searchFor(w, "");
+  assert.equal(details().open, false, "the group closes again once the search is cleared");
+
+  await toggle(details(), true);
+  assert.equal(localStorage.getItem("collapsedRepos"), "[]");
+  await searchFor(w, "Mine");
+  await toggle(details(), false);
+  assert.equal(localStorage.getItem("collapsedRepos"), "[]", "a group closed during a search stays open in storage");
+  await searchFor(w, "");
+  assert.equal(details().open, true, "and opens again once the search is cleared");
+
+  await w.find("#tab-review").trigger("click");
+  const section = (name: string) => w.find(`[data-section="${name}"]`);
+  assert.equal((section("waiting").element as HTMLDetailsElement).open, false);
+  assert.ok(section("hidden").find(".section__hint .text-button").exists());
+
+  await searchFor(w, "cart");
+  assert.equal(w.find("#review-count").text(), "3");
+  assert.deepEqual(reviewKeys(w), [waiting.key]);
+  for (const name of ["waiting", "hidden"]) {
+    const el = section(name).element as HTMLDetailsElement;
+    assert.equal(el.open, true, name);
+    await toggle(el, true);
+    await toggle(el, false);
+  }
+  assert.equal(section("hidden").find(".section__hint .text-button").exists(), false, "no «Вернуть все» while searching");
+  assert.equal(w.findAll(".hid").length, 2);
+  assert.equal(localStorage.getItem("reviewSections"), null);
+
+  await searchFor(w, "");
+  assert.equal((section("waiting").element as HTMLDetailsElement).open, false);
+  assert.equal((section("hidden").element as HTMLDetailsElement).open, false);
+});
+
+test("the queue keeps its dividers, and an empty queue says nothing while the search finds others", async () => {
+  const data = stored();
+  data.settings = { ...data.settings, review: { repos: ["o/r"], showApproved: true } };
+  const approved = pr({ number: 110, title: "Cart approved", approvedBy: ["x"], reviewDecision: "APPROVED", requestedAt: hoursAgo(40) });
+  const waiting = pr({ number: 200, title: "Only waiting", myLastReviewAt: hoursAgo(30), myLastReviewState: "COMMENTED" });
+  data.reviewState.queue = byKey(a, approved);
+  data.reviewState.waiting = byKey(waiting);
+  const { w } = await mountPopup(data, { tab: "review" });
+  await searchFor(w, "cart");
+  assert.deepEqual(w.findAll(".divider").map((d) => d.find(".divider__n").text()), ["1"]);
+  await searchFor(w, "only");
+  assert.equal(w.find(".empty--done").exists(), false);
+  assert.deepEqual(reviewKeys(w), [waiting.key]);
+});
+
+test("hiding a row from the keyboard while searching moves focus to the next match, and Ctrl+Z brings it back", async () => {
+  const { w } = await mountPopup(stored(), { tab: "review" });
+  await searchFor(w, "bob");
+  assert.deepEqual(reviewKeys(w), [a.key, b.key]);
+  await keyboardClick(row(w, a.key).find('.act[title="Скрыть"]'));
+  await flushPromises();
+  assert.equal(focused(), `rv__cover ${b.key}`);
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "z", code: "KeyZ", ctrlKey: true }));
+  await flushPromises();
+  assert.deepEqual(reviewKeys(w), [a.key, b.key]);
+  assert.equal(focused(), `rv__cover ${a.key}`);
+});
+
+test("the field starts empty every time the popup opens", async () => {
+  const first = await mountPopup();
+  await searchFor(first.w, "cart");
+  first.w.unmount();
+  wrapper = null;
+  const { w } = await mountPopup();
+  assert.equal((w.find("#search").element as HTMLInputElement).value, "");
+  assert.equal(w.findAll(".pr").length, 2);
+});
+
+test("the search field follows the language setting", async () => {
+  const data = stored();
+  data.settings = { ...data.settings, language: "en" };
+  const stub = platformStub(data);
+  await followLanguage(stub.store, "ru-RU");
+  wrapper = mount(App, { attachTo: document.body, global: { provide: stub.provide } });
+  await flushPromises();
+  const w = wrapper;
+  assert.equal(w.find("#search").attributes("placeholder"), "Search by number, title, repository or author");
+  assert.equal(w.find("#search").attributes("aria-label"), "Search PRs");
+  await searchFor(w, "nothing like this");
+  assert.equal(w.find("#list .empty p").text(), "Nothing found");
+  assert.equal(w.find("#list .empty .button").text(), "Clear");
+  assert.equal(w.find("#count").attributes("title"), "Found");
+  assert.equal(w.find(".search__clear").attributes("title"), "Clear");
+});
+
+test("no search field before anything can be searched", async () => {
+  const { w } = await mountPopup(stored({ settings: { token: "", repos: [], review: { repos: [] } } }));
+  assert.equal(w.find("#search").exists(), false);
+  assert.equal(press(document.body, "f").defaultPrevented, false);
+});
+
+test("a query that finds only a hidden author shows that author, not «Ничего не найдено»", async () => {
+  const data = stored();
+  data.reviewHiddenAuthors = { dave: { login: "dave", hiddenAt: hoursAgo(1) } };
+  const { w } = await mountPopup(data, { tab: "review" });
+  await searchFor(w, "dave");
+  assert.equal(w.find("#list .empty").exists(), false);
+  assert.deepEqual(w.findAll(".hid .hid__title").map((t) => t.text()), ["dave"]);
+  assert.equal(w.find("#review-count").text(), "0", "the counter counts PRs");
 });

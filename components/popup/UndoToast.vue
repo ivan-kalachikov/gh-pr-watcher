@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, useTemplateRef } from "vue";
+import { useI18n } from "vue-i18n";
 import AppIcon from "../AppIcon.vue";
 import type { UndoToastState } from "../../composables/useUndoToast";
 
 const props = defineProps<{ toast: UndoToastState }>();
 
+const { t } = useI18n();
 const el = useTemplateRef<HTMLElement>("el");
 
 function resume() {
@@ -47,7 +49,7 @@ onUnmounted(() => document.removeEventListener("keydown", onKeydown));
         :disabled="!toast.visible"
         @click="toast.undo()"
       >
-        <AppIcon name="undo" />Отменить
+        <AppIcon name="undo" />{{ t("undoToast.undo") }}
       </button>
     </template>
   </div>

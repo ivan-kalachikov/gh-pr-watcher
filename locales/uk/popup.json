@@ -1,0 +1,58 @@
+{
+  "toolbar": {
+    "markAllRead": "Позначити все прочитаним",
+    "refresh": "Перевірити зараз",
+    "settings": "Налаштування"
+  },
+  "tabs": {
+    "label": "Розділи",
+    "mine": "Мої PR",
+    "review": "На рев’ю",
+    "unread": "Непрочитане",
+    "queued": "Чекають на ваше рев’ю"
+  },
+  "search": {
+    "label": "Пошук PR",
+    "placeholder": "Пошук за номером, назвою, репозиторієм або автором",
+    "clear": "Очистити",
+    "nothingFound": "Нічого не знайдено",
+    "matches": "Знайдено"
+  },
+  "links": {
+    "openSettings": "Відкрити налаштування",
+    "openOnGithub": "Відкрити на GitHub",
+    "openInClaude": "Відкрити в Claude",
+    "openNumberInClaude": "Відкрити #{number} в Claude"
+  },
+  "emptyState": {
+    "loading": "Завантаження…",
+    "mineSetup": "Додайте токен GitHub і репозиторії, за якими стежити.",
+    "mineNone": "Немає ваших відкритих PR у відстежуваних репозиторіях.",
+    "reviewNoToken": "Додайте токен GitHub у налаштуваннях.",
+    "reviewDone": "Немає PR, що чекають на ваше рев’ю"
+  },
+  "mineTab": {
+    "quiet": "Немає відкритих PR:",
+    "ciFailed": "CI впав у {n} PR",
+    "openPrs": "Відкритих PR"
+  },
+  "reviewTab": {
+    "hide": "Приховати",
+    "hideNumber": "Приховати #{number}",
+    "hideAuthor": "Приховати всі PR від {author}",
+    "hidden": "Приховано",
+    "authorHidden": "Приховано PR від {login}",
+    "waiting": "Чекають на автора",
+    "waitingHint": "Ви вже зробили рев’ю, тепер черга автора.",
+    "hiddenSection": "Приховані",
+    "unhideAll": "Повернути всі",
+    "unhide": "Повернути",
+    "allPrsBy": "усі PR від"
+  },
+  "sortPicker": {
+    "label": "Сортування"
+  },
+  "undoToast": {
+    "undo": "Скасувати"
+  }
+}

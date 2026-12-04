@@ -1,0 +1,128 @@
+{
+  "optionsPage": {
+    "title": "Definições · GitHub PR Watcher",
+    "lead": "Acompanha os seus pull requests abertos e avisa de comentários novos, aprovações e do estado da CI.",
+    "unsaved": "Tem alterações por guardar",
+    "saved": "Guardado. A primeira verificação regista o estado atual; será notificado do que surgir depois.",
+    "save": "Guardar",
+    "check": "Verificar acesso",
+    "checking": "A verificar…",
+    "tokenFirst": "Cole primeiro um token"
+  },
+  "optionsTabs": {
+    "label": "Secções das definições",
+    "general": "Geral",
+    "mine": "Os meus PR",
+    "review": "Revisão",
+    "claude": "Claude",
+    "needsSetup": "Por configurar"
+  },
+  "languageSetting": {
+    "label": "Idioma / Language",
+    "auto": "Como no navegador / Browser default",
+    "hint": "O idioma do pop-up, das notificações e desta página."
+  },
+  "intervalSetting": {
+    "title": "Verificação do GitHub",
+    "hint": "Com que frequência a extensão pede novidades ao GitHub."
+  },
+  "tokenCard": {
+    "title": "Token do GitHub",
+    "show": "Mostrar token",
+    "hide": "Ocultar token",
+    "create": "Criar um token fine-grained",
+    "hint": "O token só precisa de acesso de leitura. {link}. Para repositórios públicos, escolha {public} em «Repository access»: não há permissões a escolher, esse token já lê todos os repositórios públicos. Para os privados, escolha «Only select repositories» e dê acesso Read-only a {pullRequests} e {commitStatuses}; a organização tem de permitir tokens fine-grained. Um token classic também serve: sem scope para repositórios públicos, {repo} para os privados.",
+    "storage": "O token é guardado só neste perfil do Chrome ({storage}) e só é enviado para {host}.",
+    "howTo": "Como criar um token"
+  },
+  "repos": {
+    "title": "Repositórios",
+    "reviewTitle": "Repositórios para rever",
+    "reviewHint": "Onde procurar pull requests à espera da sua revisão, para o separador «Para rever».",
+    "includeTeams": "Incluir pedidos às minhas equipas",
+    "showApproved": "Mostrar PR que já têm aprovações suficientes",
+    "hint": "Onde acompanhar os seus pull requests. owner/* inclui todos os repositórios do proprietário."
+  },
+  "reviewList": {
+    "title": "Na lista",
+    "hint": "Que pull requests o separador «Para rever» mostra."
+  },
+  "notifySettings": {
+    "title": "Notificações",
+    "comments": "Comentários novos",
+    "approvals": "Aprovações",
+    "changesRequested": "Pedidos de alterações",
+    "ciFailure": "Falhas da CI",
+    "ciSuccess": "CI com êxito",
+    "ignoreBots": "Ignorar comentários de bots (SonarCloud, Dependabot…)",
+    "interval": "Verificar a cada",
+    "minutes": "{n} min",
+    "hint": "De que alterações nos seus pull requests ser notificado."
+  },
+  "approvalsSetting": {
+    "title": "Aprovações necessárias",
+    "hint": "Vazio: segundo as regras do repositório no GitHub, ou uma aprovação se não tiver regras.",
+    "inputLabel": "Aprovações necessárias para",
+    "placeholder": "como no GitHub"
+  },
+  "reviewNotify": {
+    "title": "Notificações",
+    "requested": "Novos pedidos de revisão",
+    "rerequested": "Pedidos de nova revisão",
+    "hint": "De que pedidos de revisão ser notificado."
+  },
+  "claudeSettings": {
+    "reviewPrompt": "Prompt para rever o PR de outra pessoa",
+    "rereviewPrompt": "Prompt para uma nova revisão",
+    "rereviewHint": "Para PR que já reviu: novas revisões e «À espera do autor».",
+    "ownPrompt": "Prompt para o seu próprio PR",
+    "placeholders": "Variáveis: {url}, {title}, {repo}, {number}, {author}.",
+    "foldersTitle": "Pastas dos repositórios",
+    "foldersHint": "Opcional. Com um caminho definido, o Claude Desktop abre a sessão nessa pasta (depois de lhe pedir que a confirme). Use um caminho absoluto, como {example}.",
+    "folderLabel": "Pasta para",
+    "folderPlaceholder": "Sem pasta",
+    "foldersEmpty": "Escolha repositórios no separador Os meus PR ou Revisão, ou adicione um repositório manualmente.",
+    "noFolder": "Sem pasta, o Claude Code abre a sessão na pasta predefinida; a ligação do PR está no prompt, por isso a revisão funciona na mesma através do gh.",
+    "chromeAsks": "Da primeira vez, o Chrome pergunta «Abrir o Claude?»: marque «Permitir sempre».",
+    "promptsTitle": "Prompts",
+    "promptsHint": "«Abrir no Claude» cola o prompt na caixa de texto do Claude sem o enviar."
+  },
+  "hiddenPrs": {
+    "title": "PR ocultos",
+    "unhideAll": "Mostrar todos",
+    "unhide": "Mostrar",
+    "hint": "Pull requests que ocultou no separador «Para rever»."
+  },
+  "backup": {
+    "title": "Transferir definições",
+    "hint": "Um ficheiro com todas as definições, os PR ocultos e o estado do pop-up, para os levar para outra instalação da extensão.",
+    "withToken": "Incluir o token",
+    "tokenHint": "Guarde um ficheiro com o token como uma palavra-passe e elimine-o depois de importar. Sem token, a importação mantém o que já está introduzido.",
+    "export": "Exportar…",
+    "import": "Importar…",
+    "savedWithToken": "Ficheiro guardado, com o token.",
+    "savedWithoutToken": "Ficheiro guardado, sem o token.",
+    "confirmImport": "A importação substitui todas as definições atuais, os PR ocultos e o estado do pop-up. Continuar?"
+  },
+  "picker": {
+    "noToken": "Cole um token para ver os repositórios onde tem PR. Sem ele, pode introduzir um owner/name exato.",
+    "loading": "A carregar repositórios onde tem PR…",
+    "reviewNoToken": "Cole um token para ver os repositórios onde foi pedida a sua revisão. Sem ele, pode introduzir um owner/name exato.",
+    "reviewLoading": "A carregar repositórios onde foi pedida ou feita a sua revisão…",
+    "nothingSelected": "Nada selecionado: escolha repositórios na lista abaixo",
+    "searchPlaceholder": "Procurar um repositório: vc-frontend, VirtoCommerce/…",
+    "githubResults": "Pesquisa no GitHub",
+    "searching": "A pesquisar no GitHub…",
+    "notFound": "Nada encontrado",
+    "loadFailed": "Não foi possível carregar a lista: {error}",
+    "searchFailed": "A pesquisa falhou: {error}",
+    "allRepos": "todos",
+    "alreadySelected": "{repo} já está selecionado",
+    "alreadyCovered": "{repo} já faz parte de {by}"
+  },
+  "repoEdit": {
+    "remove": "Remover {repo}",
+    "addLabel": "Adicionar um repositório manualmente",
+    "add": "Adicionar"
+  }
+}

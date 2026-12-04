@@ -125,6 +125,99 @@ body {
   }
 }
 
+/* ---------- search (under the tabs, for both of them) ---------- */
+
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.search__icon {
+  position: absolute;
+  left: 16px;
+  color: var(--fg-muted);
+  pointer-events: none;
+}
+
+.search__input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+
+.search__input::placeholder {
+  color: var(--fg-muted);
+}
+
+.search__input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  border-color: transparent;
+}
+
+.search__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search__clear,
+.search__key {
+  position: absolute;
+  right: 12px;
+}
+
+.search__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.search__clear:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.search__clear:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.search__clear .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.search__key {
+  min-width: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--fg-muted);
+  font: 11px/16px var(--mono);
+  text-align: center;
+  pointer-events: none;
+}
+
+.search:focus-within .search__key {
+  display: none;
+}
+
 .status {
   display: flex;
   align-items: center;
@@ -758,6 +851,10 @@ body {
 
 .section {
   border-top: 1px solid var(--border);
+}
+
+.list > .section:first-child {
+  border-top: 0;
 }
 
 .section__hint {

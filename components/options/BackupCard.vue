@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { reactive, ref, useTemplateRef } from "vue";
+import { useI18n } from "vue-i18n";
+import SettingsSection from "./SettingsSection.vue";
 import { usePlatform } from "../../composables/usePlatform";
 import { backupFileName, buildBackup, importPlan, parseBackup, readLocalStorage, replaceLocalStorage } from "../../lib/backup.js";
 
 const emit = defineEmits<{ imported: [] }>();
 
+const { t } = useI18n();
 const { storage } = usePlatform();
 const withToken = ref(false);
 const note = reactive({ text: "", kind: "" });
@@ -21,7 +24,7 @@ async function exportFile() {
   const a = Object.assign(document.createElement("a"), { href: url, download: backupFileName() });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  show(backup.storage.settings?.token ? "Файл сохранён, в нём есть токен." : "Файл сохранён, без токена.");
+  show(t(backup.storage.settings?.token ? "backup.savedWithToken" : "backup.savedWithoutToken"));
 }
 
 async function importFile(e: Event) {
@@ -36,7 +39,7 @@ async function importFile(e: Event) {
     show((err as Error).message, "error");
     return;
   }
-  if (!window.confirm("Импорт заменит все текущие настройки, скрытые PR и состояние попапа. Продолжить?")) return;
+  if (!window.confirm(t("backup.confirmImport"))) return;
   const { set, remove } = importPlan(await storage.local.get(null), backup);
   if (remove.length) await storage.local.remove(remove);
   await storage.local.set(set);
@@ -46,16 +49,14 @@ async function importFile(e: Event) {
 </script>
 
 <template>
-  <section class="card">
-    <h2>Перенос настроек</h2>
-    <p class="hint">Файл со всеми настройками, скрытыми PR и состоянием попапа, чтобы перенести их в другую установку расширения.</p>
-    <label class="single single--spaced"><input type="checkbox" id="backup-token" v-model="withToken" /> Включить токен</label>
-    <p class="hint">Файл с токеном храните как пароль и удалите после импорта. Без токена импорт оставит тот, что уже введён.</p>
+  <SettingsSection :title="t('backup.title')" :hint="t('backup.hint')">
+    <label class="single"><input type="checkbox" id="backup-token" v-model="withToken" /> {{ t("backup.withToken") }}</label>
+    <p class="hint">{{ t("backup.tokenHint") }}</p>
     <div class="backup">
-      <button type="button" class="button" id="export" @click="exportFile">Экспорт…</button>
-      <button type="button" class="button" id="import" @click="fileInput?.click()">Импорт…</button>
+      <button type="button" class="button" id="export" @click="exportFile">{{ t("backup.export") }}</button>
+      <button type="button" class="button" id="import" @click="fileInput?.click()">{{ t("backup.import") }}</button>
       <input ref="file" type="file" id="import-file" accept="application/json,.json" hidden @change="importFile" />
     </div>
     <p class="hint" :class="note.kind && `msg--${note.kind}`" id="backup-msg" role="status">{{ note.text }}</p>
-  </section>
+  </SettingsSection>
 </template>

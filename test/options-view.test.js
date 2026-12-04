@@ -1,8 +1,8 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { DEFAULT_SETTINGS, withDefaults } from "../lib/settings.js";
+import { DEFAULT_SETTINGS, defaultPrompts, withDefaults } from "../lib/settings.js";
 import {
-  EXACT_REPO_NEEDED,
+  OPTIONS_TABS,
   TOKEN_URL,
   accessCheckRepos,
   accessResults,
@@ -11,16 +11,23 @@ import {
   exactRepos,
   formSettings,
   hiddenPrRows,
+  openingTab,
+  promptsIn,
+  readOptionsTab,
   removeRepoValue,
   repoRows,
   reviewStateRepos,
+  saveOptionsTab,
   setRepoValue,
   settingsForm,
+  tabFromHash,
+  tabsToSetUp,
   uniqueRepos,
 } from "../lib/options-view.js";
 
 const stored = {
   token: "t",
+  language: "en",
   repos: ["o/r", "o/*"],
   intervalMin: 5,
   ignoreBots: false,
@@ -88,8 +95,8 @@ test("repo rows: sources first and fixed, then other values removable, matched r
 
 test("adding a repo row needs an exact owner/name and never duplicates", () => {
   assert.equal(addRepoRow({}, [], "  "), null);
-  assert.deepEqual(addRepoRow({}, [], "nope"), { error: EXACT_REPO_NEEDED });
-  assert.deepEqual(addRepoRow({}, [], "o/*"), { error: EXACT_REPO_NEEDED });
+  assert.deepEqual(addRepoRow({}, [], "nope"), { error: "Нужно точное имя репозитория: owner/name" });
+  assert.deepEqual(addRepoRow({}, [], "o/*"), { error: "Нужно точное имя репозитория: owner/name" });
   assert.deepEqual(addRepoRow({ "a/b": "1" }, [], "https://github.com/o/r"), { repo: "o/r", values: { "a/b": "1", "o/r": "" } });
   const values = { "a/b": "1" };
   assert.equal(addRepoRow(values, ["O/R"], "o/r").values, values, "a source repo gets no extra value");
@@ -130,4 +137,67 @@ test("the token link asks GitHub for a read-only token", () => {
   assert.equal(url.searchParams.get("pull_requests"), "read");
   assert.equal(url.searchParams.get("statuses"), "read");
   assert.equal(url.searchParams.get("expires_in"), "366");
+});
+
+test("default prompts show in the page's language, edited ones as typed, and empty ones save as that language's default", () => {
+  const [ru, en] = [defaultPrompts("ru"), defaultPrompts("en")];
+  const claude = { reviewPrompt: ru.review, rereviewPrompt: "rr {url}", ownPrompt: en.own, folders: {} };
+  assert.deepEqual(promptsIn(claude, "en"), { ...claude, reviewPrompt: en.review });
+  assert.deepEqual(promptsIn(claude, "ru"), { ...claude, ownPrompt: ru.own });
+  assert.equal(promptsIn(claude, "en").folders, claude.folders);
+
+  const form = settingsForm(withDefaults({ claude }), "en");
+  assert.deepEqual([form.claude.reviewPrompt, form.claude.rereviewPrompt, form.claude.ownPrompt], [en.review, "rr {url}", en.own]);
+  assert.equal(formSettings(form, "en").claude.reviewPrompt, en.review, "a shown default is stored as it is");
+  form.claude.reviewPrompt = " ";
+  assert.equal(formSettings(form, "en").claude.reviewPrompt, en.review);
+  assert.equal(formSettings(form, "ru").claude.reviewPrompt, ru.review);
+});
+
+test("the settings tabs go General, My PRs, Review, Claude; a URL hash names one", () => {
+  assert.deepEqual(OPTIONS_TABS, ["general", "mine", "review", "claude"]);
+  assert.equal(tabFromHash("#review"), "review");
+  assert.equal(tabFromHash("claude"), "claude");
+  assert.equal(tabFromHash("#Review"), null);
+  assert.equal(tabFromHash("#nope"), null);
+  assert.equal(tabFromHash(""), null);
+  assert.equal(tabFromHash(undefined), null);
+});
+
+test("the page opens on the tab the URL names, on General without a token, otherwise on the last one used", () => {
+  assert.equal(openingTab({ hash: "#review", stored: "claude", token: "" }), "review");
+  assert.equal(openingTab({ hash: "#mine", stored: "claude", token: "t" }), "mine");
+  assert.equal(openingTab({ hash: "", stored: "claude", token: "" }), "general");
+  assert.equal(openingTab({ hash: "", stored: "claude", token: "t" }), "claude");
+  assert.equal(openingTab({ hash: "#bad", stored: "review", token: "t" }), "review");
+  assert.equal(openingTab({ hash: "", stored: null, token: "t" }), "general");
+  assert.equal(openingTab({ hash: "", stored: "garbage", token: "t" }), "general");
+});
+
+test("the last tab used is kept in localStorage under its own key; a broken storage is ignored", () => {
+  const data = new Map();
+  const storage = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) };
+  assert.equal(readOptionsTab(storage), null);
+  saveOptionsTab("review", storage);
+  assert.deepEqual([...data], [["optionsTab", "review"]]);
+  assert.equal(readOptionsTab(storage), "review");
+  const broken = {
+    getItem() {
+      throw new Error("denied");
+    },
+    setItem() {
+      throw new Error("denied");
+    },
+  };
+  assert.equal(readOptionsTab(broken), null);
+  assert.doesNotThrow(() => saveOptionsTab("mine", broken));
+});
+
+test("a tab needs setting up: General without a token, My PRs and Review without repositories", () => {
+  const form = settingsForm(withDefaults(stored));
+  assert.deepEqual(tabsToSetUp(form), { general: false, mine: false, review: false, claude: false });
+  form.token = "  ";
+  form.repos = [];
+  form.review.repos = [];
+  assert.deepEqual(tabsToSetUp(form), { general: true, mine: true, review: true, claude: false });
 });

@@ -1,0 +1,58 @@
+{
+  "toolbar": {
+    "markAllRead": "Marcar tudo como lido",
+    "refresh": "Verificar agora",
+    "settings": "Definições"
+  },
+  "tabs": {
+    "label": "Secções",
+    "mine": "Os meus PR",
+    "review": "Para rever",
+    "unread": "Não lidos",
+    "queued": "À espera da sua revisão"
+  },
+  "search": {
+    "label": "Pesquisar PR",
+    "placeholder": "Pesquisar por número, título, repositório ou autor",
+    "clear": "Limpar",
+    "nothingFound": "Nada encontrado",
+    "matches": "Encontrados"
+  },
+  "links": {
+    "openSettings": "Abrir definições",
+    "openOnGithub": "Abrir no GitHub",
+    "openInClaude": "Abrir no Claude",
+    "openNumberInClaude": "Abrir #{number} no Claude"
+  },
+  "emptyState": {
+    "loading": "A carregar…",
+    "mineSetup": "Adicione um token do GitHub e os repositórios a acompanhar.",
+    "mineNone": "Não tem PR abertos nos repositórios acompanhados.",
+    "reviewNoToken": "Adicione um token do GitHub nas definições.",
+    "reviewDone": "Nenhum PR está à espera da sua revisão"
+  },
+  "mineTab": {
+    "quiet": "Sem PR abertos:",
+    "ciFailed": "CI falhou em {n} PR",
+    "openPrs": "PR abertos"
+  },
+  "reviewTab": {
+    "hide": "Ocultar",
+    "hideNumber": "Ocultar #{number}",
+    "hideAuthor": "Ocultar todos os PR de {author}",
+    "hidden": "Oculto",
+    "authorHidden": "PR de {login} ocultos",
+    "waiting": "À espera do autor",
+    "waitingHint": "Já os reviu, agora é a vez do autor.",
+    "hiddenSection": "Ocultos",
+    "unhideAll": "Mostrar todos",
+    "unhide": "Mostrar",
+    "allPrsBy": "todos os PR de"
+  },
+  "sortPicker": {
+    "label": "Ordenar"
+  },
+  "undoToast": {
+    "undo": "Anular"
+  }
+}

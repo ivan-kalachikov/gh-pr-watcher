@@ -20,6 +20,7 @@ export default defineConfig({
           name: "components",
           include: ["test/components/**/*.test.ts"],
           environment: "happy-dom",
+          setupFiles: ["test/components/setup.ts"],
         },
       },
     ],

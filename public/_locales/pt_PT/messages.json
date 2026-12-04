@@ -1,0 +1,5 @@
+{
+  "description": {
+    "message": "Avisa de comentários novos, aprovações e do estado da CI nos seus pull requests."
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "time": {
+    "never": "なし",
+    "justNow": "1 分以内",
+    "minutesAgo": "{n} 分前",
+    "hoursAgo": "{n} 時間前",
+    "daysAgo": "{n} 日前",
+    "monthsAgo": "{n}+ か月前",
+    "yearsAgo": "{n}+ 年前"
+  },
+  "wait": {
+    "hours": "{n} 時間",
+    "days": "{n} 日",
+    "months": "{n}+ か月",
+    "years": "{n}+ 年"
+  },
+  "prStatus": {
+    "approvedBy": "承認: {authors}",
+    "changesRequestedBy": "変更リクエスト: {authors}",
+    "awaitingReview": "レビュー待ち",
+    "awaitingReviewApprovedBy": "レビュー待ち (承認: {authors})"
+  },
+  "ci": {
+    "success": "CI 成功",
+    "failure": "CI 失敗",
+    "error": "CI エラー",
+    "pending": "CI 実行中",
+    "expected": "CI 開始待ち"
+  },
+  "notification": {
+    "newComments": "新しいコメント {n} 件: {authors}",
+    "reviewRequested": "レビューを依頼されました",
+    "reviewRerequested": "再レビューを依頼されました"
+  },
+  "badge": {
+    "error": "エラー: {message}",
+    "unread": "新着 {n} 件"
+  },
+  "setup": {
+    "token": "設定でトークンを追加してください",
+    "mine": "設定でリポジトリを追加してください",
+    "review": "設定でレビューするリポジトリを選んでください"
+  },
+  "githubError": {
+    "network": "ネットワークに接続できません: {error}",
+    "auth": "GitHub がトークンを拒否しました (401)",
+    "rateLimit": "GitHub のレート制限に達しました",
+    "rateLimitReset": "GitHub のレート制限に達しました。{time} にリセットされます",
+    "status": "GitHub が {status} を返しました"
+  },
+  "backupError": {
+    "notJson": "設定ファイルではありません: JSON を読み込めませんでした",
+    "notBackup": "GitHub PR Watcher の設定ファイルではありません",
+    "unknownVersion": "不明な設定ファイルのバージョン: {version}"
+  },
+  "mineSort": {
+    "need": "緊急度順",
+    "updated": "更新が新しい順",
+    "newest": "新しい順",
+    "oldest": "古い順"
+  },
+  "reviewSort": {
+    "need": "緊急度順",
+    "oldest": "待ち時間が長い順",
+    "newest": "新しい順",
+    "unreviewed": "未レビュー優先",
+    "smallest": "小さい順"
+  },
+  "minePr": {
+    "newComments": "新しいコメント",
+    "newApprovals": "新しい承認",
+    "newChanges": "新しい変更リクエスト",
+    "draft": "ドラフト",
+    "updated": "{time}に更新"
+  },
+  "reviewPr": {
+    "threads": "スレッド: {total} 件中 {resolved} 件解決済み、作者の返信なし {unanswered} 件",
+    "files": "{n} ファイル",
+    "rerequested": "{time}に再依頼",
+    "pushedAfterReview": "あなたのレビュー後の新しいコミット: {time}",
+    "lastReview": "前回のレビュー: {time}",
+    "rerequest": "再レビュー",
+    "waiting": "{time}待ち",
+    "waitingForYou": "あなたのレビュー待ち",
+    "youRequestedChanges": "{time}に変更をリクエスト",
+    "youCommented": "{time}にコメント",
+    "yourReview": "{time}にレビュー",
+    "newCommits": "新しいコミット",
+    "enoughApprovals": "承認数が十分",
+    "changesRequested": "変更リクエストあり",
+    "changesRequestedHint": "変更がリクエストされ、作者がまだ返信していません",
+    "hiddenPrsHint": "再びレビューを依頼されると、PR は自動的に戻ります。",
+    "hiddenAuthorsHint": "作者は再表示するまで非表示のままです。",
+    "authorPrs": "PR {n} 件",
+    "authorNoPrs": "オープンな PR なし"
+  },
+  "statusLine": {
+    "checked": "{time}に確認",
+    "neverChecked": "未確認",
+    "every": "{n} 分ごと",
+    "apiLeft": "残りの API リクエスト: {n}"
+  },
+  "repoTag": {
+    "allRepos": "すべてのリポジトリ",
+    "manual": "手動で追加",
+    "archived": "アーカイブ済み",
+    "private": "プライベート",
+    "openPrs": "オープンな PR {n} 件",
+    "mineOfTotal": "自分 {n} / 全 {total} 件",
+    "mine": "自分 {n} 件",
+    "reviewOfTotal": "レビュー対象 {n} / 全 {total} 件",
+    "review": "レビュー対象 {n} 件"
+  },
+  "repoRow": {
+    "exactNeeded": "正確なリポジトリ名を入力してください: owner/name"
+  },
+  "accessCheck": {
+    "tokenAccepted": "トークン有効、ユーザー {login}",
+    "repoUnavailable": "{repo} — 見つからないかアクセス権がありません",
+    "unavailable": "アクセスできないリポジトリ: {n}",
+    "allAvailable": "すべてアクセス可能"
+  },
+  "errors": {
+    "invalidLink": "無効なリンク"
+  }
+}

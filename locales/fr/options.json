@@ -1,0 +1,128 @@
+{
+  "optionsPage": {
+    "title": "Paramètres · GitHub PR Watcher",
+    "lead": "Suit vos pull requests ouvertes et vous informe des nouveaux commentaires, des approbations et de l’état de la CI.",
+    "unsaved": "Modifications non enregistrées",
+    "saved": "Enregistré. La première vérification mémorise l’état actuel ; vous serez notifié de ce qui arrive ensuite.",
+    "save": "Enregistrer",
+    "check": "Vérifier l’accès",
+    "checking": "Vérification…",
+    "tokenFirst": "Collez d’abord un token"
+  },
+  "optionsTabs": {
+    "label": "Sections des paramètres",
+    "general": "Général",
+    "mine": "Mes PR",
+    "review": "Revue",
+    "claude": "Claude",
+    "needsSetup": "À configurer"
+  },
+  "languageSetting": {
+    "label": "Langue / Language",
+    "auto": "Comme le navigateur / Browser default",
+    "hint": "La langue du pop-up, des notifications et de cette page."
+  },
+  "intervalSetting": {
+    "title": "Vérification de GitHub",
+    "hint": "À quelle fréquence l’extension interroge GitHub."
+  },
+  "tokenCard": {
+    "title": "Token GitHub",
+    "show": "Afficher le token",
+    "hide": "Masquer le token",
+    "create": "Créer un token fine-grained",
+    "hint": "Le token n’a besoin que d’un accès en lecture. {link}. Pour les dépôts publics, choisissez {public} sous « Repository access » : aucune permission à choisir, un tel token lit déjà tous les dépôts publics. Pour les dépôts privés, choisissez « Only select repositories » et donnez à {pullRequests} et {commitStatuses} l’accès Read-only ; l’organisation doit autoriser les tokens fine-grained. Un token classic fonctionne aussi : aucun scope pour les dépôts publics, {repo} pour les privés.",
+    "storage": "Le token est stocké uniquement dans ce profil Chrome ({storage}) et n’est envoyé qu’à {host}.",
+    "howTo": "Comment créer un token"
+  },
+  "repos": {
+    "title": "Dépôts",
+    "reviewTitle": "Dépôts à relire",
+    "reviewHint": "Où chercher les pull requests qui attendent votre revue, pour l’onglet « À relire ».",
+    "includeTeams": "Inclure les demandes adressées à mes équipes",
+    "showApproved": "Afficher les PR qui ont déjà assez d’approbations",
+    "hint": "Où suivre vos pull requests. owner/* inclut tous les dépôts du propriétaire."
+  },
+  "reviewList": {
+    "title": "Dans la liste",
+    "hint": "Quelles pull requests l’onglet « À relire » affiche."
+  },
+  "notifySettings": {
+    "title": "Notifications",
+    "comments": "Nouveaux commentaires",
+    "approvals": "Approbations",
+    "changesRequested": "Demandes de modifications",
+    "ciFailure": "Échecs de la CI",
+    "ciSuccess": "CI réussie",
+    "ignoreBots": "Ignorer les commentaires des bots (SonarCloud, Dependabot…)",
+    "interval": "Vérifier toutes les",
+    "minutes": "{n} min",
+    "hint": "Les changements dans vos pull requests à vous signaler."
+  },
+  "approvalsSetting": {
+    "title": "Approbations requises",
+    "hint": "Vide : selon les règles du dépôt sur GitHub, ou une approbation s’il n’en a pas.",
+    "inputLabel": "Approbations requises pour",
+    "placeholder": "comme sur GitHub"
+  },
+  "reviewNotify": {
+    "title": "Notifications",
+    "requested": "Nouvelles demandes de revue",
+    "rerequested": "Demandes de nouvelle revue",
+    "hint": "Les demandes de revue à vous signaler."
+  },
+  "claudeSettings": {
+    "reviewPrompt": "Prompt pour relire la PR de quelqu’un d’autre",
+    "rereviewPrompt": "Prompt pour une nouvelle revue",
+    "rereviewHint": "Pour les PR déjà relues : nouvelles revues et « En attente de l’auteur ».",
+    "ownPrompt": "Prompt pour votre propre PR",
+    "placeholders": "Variables : {url}, {title}, {repo}, {number}, {author}.",
+    "foldersTitle": "Dossiers des dépôts",
+    "foldersHint": "Facultatif. Avec un chemin, Claude Desktop ouvre la session dans ce dossier (après vous avoir demandé de le confirmer). Utilisez un chemin absolu, comme {example}.",
+    "folderLabel": "Dossier pour",
+    "folderPlaceholder": "Aucun dossier",
+    "foldersEmpty": "Choisissez des dépôts dans l’onglet Mes PR ou Revue, ou ajoutez un dépôt manuellement.",
+    "noFolder": "Sans dossier, Claude Code ouvre la session dans son dossier par défaut ; le lien de la PR est dans le prompt, la revue fonctionne donc quand même via gh.",
+    "chromeAsks": "La première fois, Chrome demande « Ouvrir Claude ? » : cochez « Toujours autoriser ».",
+    "promptsTitle": "Prompts",
+    "promptsHint": "« Ouvrir dans Claude » colle le prompt dans la zone de saisie de Claude sans l’envoyer."
+  },
+  "hiddenPrs": {
+    "title": "PR masquées",
+    "unhideAll": "Tout réafficher",
+    "unhide": "Réafficher",
+    "hint": "Les pull requests que vous avez masquées dans l’onglet « À relire »."
+  },
+  "backup": {
+    "title": "Transférer les paramètres",
+    "hint": "Un fichier avec tous les paramètres, les PR masquées et l’état du pop-up, pour les transférer vers une autre installation de l’extension.",
+    "withToken": "Inclure le token",
+    "tokenHint": "Conservez un fichier contenant le token comme un mot de passe et supprimez-le après l’import. Sans token, l’import garde celui déjà saisi.",
+    "export": "Exporter…",
+    "import": "Importer…",
+    "savedWithToken": "Fichier enregistré, avec le token.",
+    "savedWithoutToken": "Fichier enregistré, sans le token.",
+    "confirmImport": "L’import remplace tous les paramètres actuels, les PR masquées et l’état du pop-up. Continuer ?"
+  },
+  "picker": {
+    "noToken": "Collez un token pour voir les dépôts où vous avez des PR. Sans token, vous pouvez saisir un owner/name exact.",
+    "loading": "Chargement des dépôts où vous avez des PR…",
+    "reviewNoToken": "Collez un token pour voir les dépôts où votre revue a été demandée. Sans token, vous pouvez saisir un owner/name exact.",
+    "reviewLoading": "Chargement des dépôts où votre revue a été demandée ou faite…",
+    "nothingSelected": "Rien de sélectionné : choisissez des dépôts dans la liste ci-dessous",
+    "searchPlaceholder": "Chercher un dépôt : vc-frontend, VirtoCommerce/…",
+    "githubResults": "Recherche GitHub",
+    "searching": "Recherche sur GitHub…",
+    "notFound": "Aucun résultat",
+    "loadFailed": "Impossible de charger la liste : {error}",
+    "searchFailed": "Échec de la recherche : {error}",
+    "allRepos": "tous",
+    "alreadySelected": "{repo} est déjà sélectionné",
+    "alreadyCovered": "{repo} fait déjà partie de {by}"
+  },
+  "repoEdit": {
+    "remove": "Retirer {repo}",
+    "addLabel": "Ajouter un dépôt manuellement",
+    "add": "Ajouter"
+  }
+}

@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { nextTick, useTemplateRef } from "vue";
+import { useI18n } from "vue-i18n";
 import { TABS } from "../../lib/popup-ui.js";
 
 type Tab = "mine" | "review";
 
-const props = defineProps<{ tab: Tab; unread: number; queued: number }>();
+/** matches: PRs each tab finds while a search is on; the counters show them instead. */
+const props = defineProps<{ tab: Tab; unread: number; queued: number; matches: Record<Tab, number> | null }>();
 const emit = defineEmits<{ select: [tab: Tab] }>();
+
+const { t } = useI18n();
 
 const tabs = { mine: useTemplateRef<HTMLButtonElement>("mine"), review: useTemplateRef<HTMLButtonElement>("review") };
 const badge = (n: number) => (n > 99 ? "99+" : String(n));
@@ -30,7 +34,7 @@ async function onKeydown(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="tabs" role="tablist" aria-label="Разделы" @keydown="onKeydown">
+  <div class="tabs" role="tablist" :aria-label="t('tabs.label')" @keydown="onKeydown">
     <button
       ref="mine"
       class="tab"
@@ -42,7 +46,7 @@ async function onKeydown(e: KeyboardEvent) {
       :tabindex="tab === 'mine' ? 0 : -1"
       @click="emit('select', 'mine')"
     >
-      <span class="tab__inner">Мои PR<span class="bar__count" id="count" title="Непрочитанное" :hidden="!unread">{{ badge(unread) }}</span></span>
+      <span class="tab__inner">{{ t("tabs.mine") }}<span v-if="matches" class="tab__n" id="count" :title="t('search.matches')">{{ badge(matches.mine) }}</span><span v-else class="bar__count" id="count" :title="t('tabs.unread')" :hidden="!unread">{{ badge(unread) }}</span></span>
     </button>
     <button
       ref="review"
@@ -55,7 +59,7 @@ async function onKeydown(e: KeyboardEvent) {
       :tabindex="tab === 'review' ? 0 : -1"
       @click="emit('select', 'review')"
     >
-      <span class="tab__inner">На ревью<span class="tab__n" id="review-count" title="Ждут вашего ревью" :hidden="!queued">{{ badge(queued) }}</span></span>
+      <span class="tab__inner">{{ t("tabs.review") }}<span v-if="matches" class="tab__n" id="review-count" :title="t('search.matches')">{{ badge(matches.review) }}</span><span v-else class="tab__n" id="review-count" :title="t('tabs.queued')" :hidden="!queued">{{ badge(queued) }}</span></span>
     </button>
   </div>
 </template>

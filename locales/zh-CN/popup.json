@@ -1,0 +1,58 @@
+{
+  "toolbar": {
+    "markAllRead": "全部标为已读",
+    "refresh": "立即检查",
+    "settings": "设置"
+  },
+  "tabs": {
+    "label": "分区",
+    "mine": "我的 PR",
+    "review": "待审查",
+    "unread": "未读",
+    "queued": "等待你审查"
+  },
+  "search": {
+    "label": "搜索 PR",
+    "placeholder": "按编号、标题、仓库或作者搜索",
+    "clear": "清除",
+    "nothingFound": "未找到结果",
+    "matches": "找到"
+  },
+  "links": {
+    "openSettings": "打开设置",
+    "openOnGithub": "在 GitHub 上打开",
+    "openInClaude": "在 Claude 中打开",
+    "openNumberInClaude": "在 Claude 中打开 #{number}"
+  },
+  "emptyState": {
+    "loading": "加载中…",
+    "mineSetup": "请添加 GitHub 令牌和要关注的仓库。",
+    "mineNone": "关注的仓库中没有你打开的 PR。",
+    "reviewNoToken": "请在设置中添加 GitHub 令牌。",
+    "reviewDone": "没有等待你审查的 PR"
+  },
+  "mineTab": {
+    "quiet": "没有打开的 PR：",
+    "ciFailed": "{n} 个 PR 的 CI 失败",
+    "openPrs": "打开的 PR"
+  },
+  "reviewTab": {
+    "hide": "隐藏",
+    "hideNumber": "隐藏 #{number}",
+    "hideAuthor": "隐藏 {author} 的所有 PR",
+    "hidden": "已隐藏",
+    "authorHidden": "已隐藏 {login} 的 PR",
+    "waiting": "等待作者",
+    "waitingHint": "你已审查过，现在轮到作者了。",
+    "hiddenSection": "已隐藏",
+    "unhideAll": "全部恢复",
+    "unhide": "恢复",
+    "allPrsBy": "该作者的所有 PR："
+  },
+  "sortPicker": {
+    "label": "排序"
+  },
+  "undoToast": {
+    "undo": "撤销"
+  }
+}

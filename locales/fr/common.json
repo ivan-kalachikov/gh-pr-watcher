@@ -1,0 +1,126 @@
+{
+  "time": {
+    "never": "jamais",
+    "justNow": "à l’instant",
+    "minutesAgo": "il y a {n} min",
+    "hoursAgo": "il y a {n} h",
+    "daysAgo": "il y a {n} jour | il y a {n} jours",
+    "monthsAgo": "il y a {n}+ mois",
+    "yearsAgo": "il y a {n}+ an | il y a {n}+ ans"
+  },
+  "wait": {
+    "hours": "{n} h",
+    "days": "{n} j",
+    "months": "{n}+ mois",
+    "years": "{n}+ an"
+  },
+  "prStatus": {
+    "approvedBy": "Approuvée : {authors}",
+    "changesRequestedBy": "Modifications demandées : {authors}",
+    "awaitingReview": "En attente de revue",
+    "awaitingReviewApprovedBy": "En attente de revue (approuvée : {authors})"
+  },
+  "ci": {
+    "success": "CI réussie",
+    "failure": "CI en échec",
+    "error": "Erreur de CI",
+    "pending": "CI en cours",
+    "expected": "CI en attente de lancement"
+  },
+  "notification": {
+    "newComments": "{n} nouveau commentaire : {authors} | {n} nouveaux commentaires : {authors}",
+    "reviewRequested": "Votre revue est demandée",
+    "reviewRerequested": "Nouvelle revue demandée"
+  },
+  "badge": {
+    "error": "erreur : {message}",
+    "unread": "nouveaux : {n}"
+  },
+  "setup": {
+    "token": "Ajoutez un token dans les paramètres",
+    "mine": "Ajoutez des dépôts dans les paramètres",
+    "review": "Choisissez les dépôts à relire dans les paramètres"
+  },
+  "githubError": {
+    "network": "Réseau indisponible : {error}",
+    "auth": "GitHub a refusé le token (401)",
+    "rateLimit": "Limite de requêtes GitHub atteinte",
+    "rateLimitReset": "Limite de requêtes GitHub atteinte, réinitialisation à {time}",
+    "status": "GitHub a répondu {status}"
+  },
+  "backupError": {
+    "notJson": "Ce n’est pas un fichier de paramètres : impossible de lire le JSON",
+    "notBackup": "Ce n’est pas un fichier de paramètres de GitHub PR Watcher",
+    "unknownVersion": "Version de fichier de paramètres inconnue : {version}"
+  },
+  "mineSort": {
+    "need": "Les plus urgentes",
+    "updated": "Mises à jour récemment",
+    "newest": "Plus récentes",
+    "oldest": "Plus anciennes"
+  },
+  "reviewSort": {
+    "need": "Les plus urgentes",
+    "oldest": "Attente la plus longue",
+    "newest": "Plus récentes",
+    "unreviewed": "Pas encore relues",
+    "smallest": "Plus petites d’abord"
+  },
+  "minePr": {
+    "newComments": "Nouveaux commentaires",
+    "newApprovals": "Nouvelles approbations",
+    "newChanges": "Nouvelles demandes de modifications",
+    "draft": "brouillon",
+    "updated": "mise à jour {time}"
+  },
+  "reviewPr": {
+    "threads": "Fils : {resolved} sur {total} résolus, {unanswered} sans réponse de l’auteur",
+    "files": "{n} fichier | {n} fichiers",
+    "rerequested": "Redemandée {time}",
+    "pushedAfterReview": "Nouveaux commits après votre revue : {time}",
+    "lastReview": "votre dernière revue {time}",
+    "rerequest": "nouvelle revue",
+    "waiting": "attend depuis {time}",
+    "waitingForYou": "Attend votre revue",
+    "youRequestedChanges": "modifications demandées {time}",
+    "youCommented": "vous avez commenté {time}",
+    "yourReview": "votre revue {time}",
+    "newCommits": "nouveaux commits",
+    "enoughApprovals": "Assez d’approbations",
+    "changesRequested": "Modifications demandées",
+    "changesRequestedHint": "Quelqu’un a demandé des modifications, l’auteur n’a pas encore répondu",
+    "hiddenPrsHint": "Les PR reviennent d’elles-mêmes si une revue est de nouveau demandée.",
+    "hiddenAuthorsHint": "Les auteurs restent masqués jusqu’à ce que vous les réaffichiez.",
+    "authorPrs": "{n} PR",
+    "authorNoPrs": "aucune PR ouverte"
+  },
+  "statusLine": {
+    "checked": "Vérifié {time}",
+    "neverChecked": "Jamais vérifié",
+    "every": "toutes les {n} min",
+    "apiLeft": "Requêtes API restantes : {n}"
+  },
+  "repoTag": {
+    "allRepos": "tous les dépôts",
+    "manual": "ajouter manuellement",
+    "archived": "archivé",
+    "private": "Privé",
+    "openPrs": "{n} PR ouverte | {n} PR ouvertes",
+    "mineOfTotal": "{n} à moi sur {total}",
+    "mine": "{n} à moi",
+    "reviewOfTotal": "{n} à relire sur {total}",
+    "review": "{n} à relire"
+  },
+  "repoRow": {
+    "exactNeeded": "Saisissez le nom exact du dépôt : owner/name"
+  },
+  "accessCheck": {
+    "tokenAccepted": "token accepté, utilisateur {login}",
+    "repoUnavailable": "{repo} — introuvable ou sans accès",
+    "unavailable": "Dépôts inaccessibles : {n}",
+    "allAvailable": "Tout est accessible"
+  },
+  "errors": {
+    "invalidLink": "Lien non valide"
+  }
+}

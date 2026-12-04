@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
+import { useI18n } from "vue-i18n";
 import AppIcon from "../AppIcon.vue";
 import ReviewSide from "./ReviewSide.vue";
 import { repoRef, type MetaPart, type ReviewPr } from "../../lib/review-view.js";
@@ -8,6 +9,7 @@ import { linkHandlers, usePopupLinks } from "../../composables/usePopupLinks";
 const props = defineProps<{ pr: ReviewPr; meta: MetaPart[]; showOwner: boolean }>();
 const emit = defineEmits<{ claude: [pr: ReviewPr]; hide: [pr: ReviewPr, e: MouseEvent]; hideAuthor: [pr: ReviewPr, e: MouseEvent] }>();
 
+const { t } = useI18n();
 const links = usePopupLinks();
 // An empty link covers the whole row, so the author button and the buttons on the right sit above it,
 // not inside a link. The right side and «ре-ревью» sit above it for their tooltips and open the PR too.
@@ -23,7 +25,7 @@ defineExpose({
 
 <template>
   <li class="rv" :data-key="pr.key">
-    <a ref="cover" class="rv__cover" :href="pr.url" title="Открыть на GitHub" :aria-label="pr.title" v-on="open"></a>
+    <a ref="cover" class="rv__cover" :href="pr.url" :title="t('links.openOnGithub')" :aria-label="pr.title" v-on="open"></a>
     <div class="rv__link">
       <span class="rv__head">
         <span class="rv__title">{{ pr.title }}</span>
@@ -37,8 +39,8 @@ defineExpose({
               ref="author"
               class="author"
               type="button"
-              :title="`Скрыть все PR от ${pr.author}`"
-              :aria-label="`Скрыть все PR от ${pr.author}`"
+              :title="t('reviewTab.hideAuthor', { author: pr.author })"
+              :aria-label="t('reviewTab.hideAuthor', { author: pr.author })"
               @click="emit('hideAuthor', pr, $event)"
             >
               <span class="trunc">{{ pr.author }}</span>
@@ -55,10 +57,10 @@ defineExpose({
       </span>
     </div>
     <span class="row-actions">
-      <button class="act" type="button" title="Открыть в Claude" :aria-label="`Открыть #${pr.number} в Claude`" @click="emit('claude', pr)">
+      <button class="act" type="button" :title="t('links.openInClaude')" :aria-label="t('links.openNumberInClaude', { number: pr.number })" @click="emit('claude', pr)">
         <AppIcon name="claude" />
       </button>
-      <button class="act" type="button" title="Скрыть" :aria-label="`Скрыть #${pr.number}`" @click="emit('hide', pr, $event)">
+      <button class="act" type="button" :title="t('reviewTab.hide')" :aria-label="t('reviewTab.hideNumber', { number: pr.number })" @click="emit('hide', pr, $event)">
         <AppIcon name="eyeOff" />
       </button>
     </span>

@@ -24,8 +24,10 @@ export function usePopupLinks() {
       send({ type: "openClaude", url });
       close();
     },
-    openSettings() {
-      void open.settings().catch(() => undefined);
+    /** The settings page, on `section` when given; the background opens a section so it survives the popup closing. */
+    openSettings(section?: string | null) {
+      if (section) send({ type: "openSettings", section });
+      else void open.settings().catch(() => undefined);
       close();
     },
   };

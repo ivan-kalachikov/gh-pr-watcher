@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import BackupCard from "../../components/options/BackupCard.vue";
 import { platformStub } from "./platform-stub";
+import { setLanguage } from "../../lib/i18n.js";
 
 let wrapper: VueWrapper | null = null;
 let blobs: Blob[] = [];
@@ -110,4 +111,17 @@ test("import replaces storage in one write, keeps the token when the file has no
   assert.equal(localStorage.getItem("stale"), null);
   assert.equal(localStorage.getItem("collapsedRepos"), '["x/y"]');
   assert.equal(w.emitted("imported")?.length, 1);
+});
+
+test("in English, the import question and the export note are in English", async () => {
+  setLanguage("en");
+  const confirm = vi.fn(() => false);
+  window.confirm = confirm;
+  const { w } = mountCard();
+  assert.equal(w.find("h2").text(), "Move settings");
+  await chooseFile(w, JSON.stringify({ app: "gh-pr-watcher", version: 1, storage: {}, localStorage: {} }));
+  assert.deepEqual(confirm.mock.calls[0], ["Importing replaces all current settings, hidden PRs and the popup state. Continue?"]);
+  await w.find("#export").trigger("click");
+  await flushPromises();
+  assert.equal(w.find("#backup-msg").text(), "File saved, without the token.");
 });

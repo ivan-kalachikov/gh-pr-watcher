@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import AppIcon from "../AppIcon.vue";
 import RepoName from "./RepoName.vue";
 import { addRepoRow, removeRepoValue, repoRows, setRepoValue } from "../../lib/options-view.js";
@@ -28,6 +29,7 @@ const props = defineProps<{
 /** The value of each row by repo, as typed; an empty value means "not set". */
 const values = defineModel<Record<string, string>>({ required: true });
 
+const { t } = useI18n();
 const rows = computed(() => repoRows(props.sources, values.value));
 const typed = ref("");
 const error = ref("");
@@ -62,7 +64,7 @@ async function add() {
 </script>
 
 <template>
-  <ul :class="listClass" :id="ids.list">
+  <ul :class="listClass" :id="ids.list" :hidden="!rows.length">
     <li v-for="row in rows" :key="row.repo.toLowerCase()">
       <span class="folders__repo" :title="row.repo"><RepoName :owner="row.owner" :name="row.name" /></span>
       <input
@@ -72,7 +74,7 @@ async function add() {
         :aria-label="`${inputLabel} ${row.repo}`"
         @input="update(row.repo, $event)"
       />
-      <button v-if="row.removable" type="button" class="chip__remove" :aria-label="`Убрать ${row.repo}`" @click="remove(row.repo)">
+      <button v-if="row.removable" type="button" class="chip__remove" :aria-label="t('repoEdit.remove', { repo: row.repo })" @click="remove(row.repo)">
         <AppIcon name="x" />
       </button>
     </li>
@@ -86,11 +88,11 @@ async function add() {
       autocomplete="off"
       spellcheck="false"
       placeholder="owner/name"
-      aria-label="Добавить репозиторий вручную"
+      :aria-label="t('repoEdit.addLabel')"
       @keydown.enter.prevent="add"
       @input="error = ''"
     />
-    <button type="button" class="button" :id="ids.add" @click="add">Добавить</button>
+    <button type="button" class="button" :id="ids.add" @click="add">{{ t("repoEdit.add") }}</button>
   </div>
   <p class="hint" :id="ids.error" role="alert" :hidden="!error">{{ error }}</p>
 </template>
