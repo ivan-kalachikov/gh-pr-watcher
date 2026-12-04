@@ -25,18 +25,20 @@ const pills = computed(() => unreadPills(props.pr.unread));
       <span class="pr__state"><AppIcon name="pr" /></span>
       <span class="pr__main">
         <span class="pr__title">{{ pr.title }}</span>
-        <span class="pr__meta">{{ prMeta(pr) }}</span>
-      </span>
-      <span class="pr__side">
-        <span class="pr__status"><StatusIcon v-if="review" v-bind="review" /><StatusIcon v-if="ci" v-bind="ci" /></span>
-        <span v-if="pills.length" class="pr__pills"><UnreadPills :pills="pills" /></span>
+        <span class="pr__foot">
+          <span class="pr__meta">{{ prMeta(pr) }}</span>
+          <span v-if="pills.length" class="pr__pills"><UnreadPills :pills="pills" /></span>
+        </span>
       </span>
     </a>
-    <span class="row-actions row-actions--mine">
-      <CopyLinkButton :url="pr.url" :number="pr.number" />
-      <button class="act" type="button" :title="t('links.openInClaude')" :aria-label="t('links.openNumberInClaude', { number: pr.number })" @click="emit('claude', pr)">
-        <AppIcon name="claude" />
-      </button>
+    <span class="row-anchor">
+      <span class="row-actions row-actions--mine">
+        <CopyLinkButton :url="pr.url" :number="pr.number" />
+        <button class="act" type="button" :title="t('links.openInClaude')" :aria-label="t('links.openNumberInClaude', { number: pr.number })" @click="emit('claude', pr)">
+          <AppIcon name="claude" />
+        </button>
+      </span>
     </span>
+    <a class="pr__status" :href="pr.url" tabindex="-1" aria-hidden="true" v-on="open"><StatusIcon v-if="review" v-bind="review" /><StatusIcon v-if="ci" v-bind="ci" /></a>
   </li>
 </template>

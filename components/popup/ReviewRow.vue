@@ -30,6 +30,17 @@ defineExpose({
     <div class="rv__link">
       <span class="rv__head">
         <span class="rv__title">{{ pr.title }}</span>
+        <span class="row-anchor">
+          <span class="row-actions">
+            <CopyLinkButton :url="pr.url" :number="pr.number" />
+            <button class="act" type="button" :title="t('links.openInClaude')" :aria-label="t('links.openNumberInClaude', { number: pr.number })" @click="emit('claude', pr)">
+              <AppIcon name="claude" />
+            </button>
+            <button class="act" type="button" :title="t('reviewTab.hide')" :aria-label="t('reviewTab.hideNumber', { number: pr.number })" @click="emit('hide', pr, $event)">
+              <AppIcon name="eyeOff" />
+            </button>
+          </span>
+        </span>
         <ReviewSide :pr="pr" v-on="open" />
       </span>
       <span class="rv__meta">
@@ -57,14 +68,5 @@ defineExpose({
         </span>
       </span>
     </div>
-    <span class="row-actions">
-      <CopyLinkButton :url="pr.url" :number="pr.number" />
-      <button class="act" type="button" :title="t('links.openInClaude')" :aria-label="t('links.openNumberInClaude', { number: pr.number })" @click="emit('claude', pr)">
-        <AppIcon name="claude" />
-      </button>
-      <button class="act" type="button" :title="t('reviewTab.hide')" :aria-label="t('reviewTab.hideNumber', { number: pr.number })" @click="emit('hide', pr, $event)">
-        <AppIcon name="eyeOff" />
-      </button>
-    </span>
   </li>
 </template>

@@ -112,7 +112,7 @@ test("a queue row is two lines: title with the right side, then repo, author and
   const head = w.find(".rv__head").element;
   assert.deepEqual(
     [...head.children].map((el) => el.className),
-    ["rv__title", "rv__side"],
+    ["rv__title", "row-anchor", "rv__side"],
   );
   const meta = w.find(".rv__meta");
   assert.match(meta.text(), /r #\d+/);

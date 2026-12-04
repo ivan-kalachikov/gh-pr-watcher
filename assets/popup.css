@@ -407,24 +407,22 @@ body {
 .pr__link {
   position: relative;
   display: flex;
+  flex: 1;
   align-items: flex-start;
   gap: 8px;
-  padding: 7px 8px;
-  border-radius: var(--radius);
+  min-width: 0;
+  padding: 7px 4px 7px 8px;
   color: inherit;
   text-decoration: none;
 }
 
 .pr {
   position: relative;
+  display: flex;
+  border-radius: var(--radius);
 }
 
-/* Room for the «Открыть в Claude» button that appears on hover. */
-.pr .pr__link {
-  padding-right: 64px;
-}
-
-.pr:hover > .pr__link {
+.pr:hover {
   background: var(--bg-hover);
 }
 
@@ -465,24 +463,31 @@ body {
   font-weight: 600;
 }
 
-.pr__meta {
-  display: block;
+.pr__foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin-top: 1px;
+}
+
+.pr__meta {
+  min-width: 0;
+  overflow: hidden;
   color: var(--fg-muted);
   font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.pr__side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  flex: none;
-}
-
+/* A second link to the PR, outside the main one so the row actions can sit next to it. */
 .pr__status {
   display: flex;
+  flex: none;
+  align-items: flex-start;
   gap: 4px;
+  padding: 7px 8px 7px 4px;
+  color: inherit;
+  text-decoration: none;
 }
 
 .st {
@@ -514,6 +519,7 @@ body {
 .pr__pills {
   display: flex;
   gap: 4px;
+  flex: none;
 }
 
 .pill {
@@ -571,22 +577,47 @@ body {
 
 /* ---------- row actions (both tabs) ---------- */
 
-.row-actions {
-  position: absolute;
-  right: 6px;
-  bottom: 3px;
-  display: flex;
-  gap: 2px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.12s;
+/*
+ * A zero-width spot right before the status icons; on hover the buttons open from it to the left,
+ * over the end of the title, so the title keeps the full width the rest of the time.
+ */
+.row-anchor {
+  position: relative;
+  flex: none;
+  width: 0;
+  height: 18px;
 }
 
-.row-actions--mine {
-  top: 0;
-  bottom: 0;
-  right: 4px;
-  align-items: center;
+.pr > .row-anchor {
+  margin-top: 7px;
+}
+
+.rv__head > .row-anchor {
+  margin-left: -8px;
+}
+
+.pr,
+.rv {
+  --row-bg: var(--bg);
+}
+
+.pr:hover,
+.rv:hover {
+  --row-bg: var(--bg-hover);
+}
+
+.row-actions {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: flex;
+  gap: 2px;
+  padding-left: 16px;
+  background: linear-gradient(to right, transparent, var(--row-bg) 14px);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity 0.12s;
 }
 
 .pr:hover .row-actions,
@@ -601,8 +632,8 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: var(--radius);
@@ -775,13 +806,12 @@ body {
 }
 
 /*
- * One line, kept clear of the action buttons. Every part starts with a "·" that hangs 14px to the
+ * One line. Every part starts with a "·" that hangs 14px to the
  * left; the outer box clips it, so the line never begins with a separator.
  */
 .rv__meta {
   display: block;
   margin-top: 1px;
-  padding-right: 60px;
   overflow: hidden;
   color: var(--fg-muted);
   font-size: 12px;
