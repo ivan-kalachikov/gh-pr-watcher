@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildSuggestions, buildRepoSearch, pickerItems, toggleRepo, coveringWildcard } from "../lib/repos.js";
+import { buildSuggestions, buildRepoSearch, pickerItems, toggleRepo, coveringWildcard, prCountTag } from "../lib/repos.js";
 import { searchRepositories } from "../lib/github.js";
 
 const r = (nameWithOwner, extra = {}) => ({ nameWithOwner, isArchived: false, isPrivate: false, description: null, ...extra });
 
 const { items: suggestions, owners } = buildSuggestions({
   viewer: "ivan",
-  openRepos: [r("VC/front"), r("VC/front"), r("VC/cms"), r("ivan/pet")],
+  openRepos: [r("VC/front", { openPullRequests: { totalCount: 9 } }), r("VC/front"), r("VC/cms"), r("ivan/pet")],
   recentRepos: [r("VC/front"), r("VC/deploy", { isArchived: true }), r("Other/lib")],
 });
 
@@ -97,4 +97,23 @@ test("searchRepositories sends only the present parts and dedupes", async () => 
   assert.deepEqual(Object.keys(body.variables), ["scoped", "global"]);
   assert.deepEqual(out.map((x) => x.nameWithOwner), ["VC/front", "X/y"]);
   assert.deepEqual(await searchRepositories("t", { scoped: null, global: null }, fetchImpl), []);
+});
+
+test("suggestions carry the repo's total of open PRs; wildcards have none", () => {
+  assert.equal(suggestions.find((i) => i.id === "VC/front").totalPrs, 9);
+  assert.equal(suggestions.find((i) => i.id === "VC/cms").totalPrs, null);
+  assert.equal(suggestions.find((i) => i.id === "VC/*").totalPrs, undefined);
+});
+
+test("PR-count tag shows yours out of all, or all open when none is yours", () => {
+  const mine = ["мой", "моих", "моих"];
+  assert.deepEqual(prCountTag({ openPrs: 1, totalPrs: 9 }, mine), { accent: true, text: "1 мой из 9 PR" });
+  assert.deepEqual(prCountTag({ openPrs: 3, totalPrs: 44 }, mine), { accent: true, text: "3 моих из 44 PR" });
+  assert.deepEqual(prCountTag({ openPrs: 2, totalPrs: null }, mine), { accent: true, text: "2 моих PR" });
+  assert.deepEqual(prCountTag({ openPrs: 0, totalPrs: 5 }, mine), { accent: false, text: "5 открытых PR" });
+  assert.deepEqual(prCountTag({ openPrs: 0, totalPrs: 1 }, mine), { accent: false, text: "1 открытый PR" });
+  assert.equal(prCountTag({ openPrs: 0, totalPrs: 0 }, mine), null);
+  assert.equal(prCountTag({ id: "VC/*", wildcard: true, openPrs: 0 }, mine), null);
+  const review = ["на ревью", "на ревью", "на ревью"];
+  assert.equal(prCountTag({ openPrs: 2, totalPrs: 7 }, review).text, "2 на ревью из 7 PR");
 });

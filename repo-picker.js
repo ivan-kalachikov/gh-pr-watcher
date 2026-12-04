@@ -1,7 +1,6 @@
 import { icons } from "./lib/icons.js";
 import { searchRepositories } from "./lib/github.js";
-import { buildSuggestions, buildRepoSearch, pickerItems, toggleRepo, repoItem } from "./lib/repos.js";
-import { plural } from "./lib/format.js";
+import { buildSuggestions, buildRepoSearch, pickerItems, toggleRepo, repoItem, prCountTag } from "./lib/repos.js";
 
 const SEARCH_DEBOUNCE_MS = 350;
 
@@ -12,14 +11,12 @@ function repoLabel(owner, name) {
   return `<span class="repo-owner">${esc(owner)}/</span><span class="repo-name">${esc(name)}</span>`;
 }
 
-function rowMeta(item) {
+function rowMeta(item, mineForms) {
   if (item.coveredBy) return `<span class="tag">входит в ${esc(item.coveredBy)}</span>`;
   const tags = [];
   if (item.wildcard) tags.push(`<span class="tag">все репозитории</span>`);
-  if (item.openPrs) {
-    const n = item.openPrs;
-    tags.push(`<span class="tag tag--accent">${n} ${plural(n, ["открытый PR", "открытых PR", "открытых PR"])}</span>`);
-  }
+  const count = prCountTag(item, mineForms);
+  if (count) tags.push(`<span class="tag${count.accent ? " tag--accent" : ""}">${count.text}</span>`);
   if (item.manual) tags.push(`<span class="tag">добавить вручную</span>`);
   if (item.archived) tags.push(`<span class="tag">архив</span>`);
   if (item.isPrivate) tags.push(`<span class="tag" title="Приватный">${icons.lock}</span>`);
@@ -45,6 +42,7 @@ export function createRepoPicker({
   const t = {
     noToken: "Вставьте токен, чтобы увидеть репозитории, где у вас есть PR. Точное имя owner/name можно ввести и без него.",
     loading: "Загружаю репозитории, где у вас есть PR…",
+    mine: ["мой", "моих", "моих"],
     ...texts,
   };
   const picker = {
@@ -85,7 +83,7 @@ export function createRepoPicker({
             <span class="picker__name">${name}</span>
             ${item.description ? `<span class="picker__desc">${esc(item.description)}</span>` : ""}
           </span>
-          <span class="picker__meta">${rowMeta(item)}</span>
+          <span class="picker__meta">${rowMeta(item, t.mine)}</span>
         </label>
       </li>`;
       })
