@@ -101,6 +101,7 @@ test("a first install shows the defaults and asks for a token", async () => {
 test("saving stores the settings in the shape the service worker reads", async () => {
   const { w, stub } = await mountPage();
   await w.find("#token").setValue("  t2 ");
+  await w.find("#theme").setValue("light");
   await w.find("#interval").setValue("10");
   await w.find("input[name=ciSuccess]").setValue(true);
   await w.find("#prompt-own").setValue("   ");
@@ -111,6 +112,7 @@ test("saving stores the settings in the shape the service worker reads", async (
   assert.deepEqual(stub.data.settings, {
     token: "t2",
     language: "auto",
+    theme: "light",
     repos: ["o/mine", "o/*"],
     intervalMin: 10,
     ignoreBots: false,

@@ -124,5 +124,12 @@
     "remove": "移除 {repo}",
     "addLabel": "手动添加仓库",
     "add": "添加"
+  },
+  "themeSetting": {
+    "title": "主题",
+    "hint": "弹出窗口和本页面的颜色。",
+    "auto": "跟随系统",
+    "light": "浅色",
+    "dark": "深色"
   }
 }

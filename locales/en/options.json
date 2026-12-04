@@ -124,5 +124,12 @@
     "remove": "Remove {repo}",
     "addLabel": "Add a repository manually",
     "add": "Add"
+  },
+  "themeSetting": {
+    "title": "Theme",
+    "hint": "Colors of the popup and this page.",
+    "auto": "System default",
+    "light": "Light",
+    "dark": "Dark"
   }
 }

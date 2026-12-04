@@ -124,5 +124,12 @@
     "remove": "Retirer {repo}",
     "addLabel": "Ajouter un dépôt manuellement",
     "add": "Ajouter"
+  },
+  "themeSetting": {
+    "title": "Thème",
+    "hint": "Couleurs du pop-up et de cette page.",
+    "auto": "Comme le système",
+    "light": "Clair",
+    "dark": "Sombre"
   }
 }

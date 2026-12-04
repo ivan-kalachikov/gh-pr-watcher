@@ -69,7 +69,7 @@ The token stays in `chrome.storage.local` of this Chrome profile and is sent onl
 
 ## How it works
 
-- The UI follows the browser language, or the language picked in the settings.
+- The UI follows the browser language and the system light or dark theme, or the ones picked in the settings.
 
 - Repositories are picked from a searchable list: repositories where you have open or recent PRs, "all repositories" of each owner among them, and GitHub repository search as you type (your owners first). An exact `owner/name` or GitHub URL can be added even if search does not find it.
 - One GraphQL request per poll (`search` for `is:pr is:open author:<you>`, split into chunks under the 256-character search limit).

@@ -28,6 +28,7 @@ import {
 const stored = {
   token: "t",
   language: "en",
+  theme: "dark",
   repos: ["o/r", "o/*"],
   intervalMin: 5,
   ignoreBots: false,

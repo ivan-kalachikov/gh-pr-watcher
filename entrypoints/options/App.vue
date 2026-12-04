@@ -27,6 +27,7 @@ import {
   tabsToSetUp,
 } from "../../lib/options-view.js";
 import { LANGUAGE_NAMES } from "../../locales/index.js";
+import { THEME_SETTINGS } from "../../lib/settings.js";
 
 type Tab = (typeof OPTIONS_TABS)[number];
 
@@ -149,6 +150,12 @@ const reloadPage = () => window.location.reload();
           <select id="language" v-model="form.language">
             <option value="auto">{{ t("languageSetting.auto") }}</option>
             <option v-for="(name, code) in LANGUAGE_NAMES" :key="code" :value="code">{{ name }}</option>
+          </select>
+        </SettingsSection>
+
+        <SettingsSection :title="t('themeSetting.title')" :hint="t('themeSetting.hint')" for="theme">
+          <select id="theme" v-model="form.theme">
+            <option v-for="theme in THEME_SETTINGS" :key="theme" :value="theme">{{ t(`themeSetting.${theme}`) }}</option>
           </select>
         </SettingsSection>
 

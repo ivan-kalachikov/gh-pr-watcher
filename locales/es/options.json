@@ -124,5 +124,12 @@
     "remove": "Quitar {repo}",
     "addLabel": "Añadir un repositorio manualmente",
     "add": "Añadir"
+  },
+  "themeSetting": {
+    "title": "Tema",
+    "hint": "Colores de la ventana emergente y de esta página.",
+    "auto": "Como en el sistema",
+    "light": "Claro",
+    "dark": "Oscuro"
   }
 }

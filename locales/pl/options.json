@@ -124,5 +124,12 @@
     "remove": "Usuń {repo}",
     "addLabel": "Dodaj repozytorium ręcznie",
     "add": "Dodaj"
+  },
+  "themeSetting": {
+    "title": "Motyw",
+    "hint": "Kolory okienka rozszerzenia i tej strony.",
+    "auto": "Jak w systemie",
+    "light": "Jasny",
+    "dark": "Ciemny"
   }
 }
