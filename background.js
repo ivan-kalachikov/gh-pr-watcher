@@ -1,4 +1,5 @@
 import { withDefaults } from "./lib/settings.js";
+import { tokenChangeResets } from "./lib/backup.js";
 import { fetchViewer, fetchPullRequests, fetchReviewList, fetchReviewDetails } from "./lib/github.js";
 import { diffPullRequests, markRead, markAllRead, totalUnread } from "./lib/diff.js";
 import { describeChange, describeReviewRequest } from "./lib/format.js";
@@ -335,7 +336,7 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
   if (area !== "local" || !changes.settings) return;
   const before = withDefaults(changes.settings.oldValue);
   const after = withDefaults(changes.settings.newValue);
-  if (before.token !== after.token) {
+  if (tokenChangeResets(changes)) {
     // Another account's PRs must be baselined again, not reported as new.
     await serial(async () => {
       await setState({ ...EMPTY_STATE });

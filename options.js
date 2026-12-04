@@ -2,6 +2,7 @@ import { icons } from "./lib/icons.js";
 import { withDefaults, normalizeRepo, normalizeApprovals, DEFAULT_SETTINGS } from "./lib/settings.js";
 import { fetchViewer, checkRepos, fetchRepoSuggestions, fetchReviewRepoSuggestions } from "./lib/github.js";
 import { createRepoPicker } from "./repo-picker.js";
+import { buildBackup, parseBackup, importPlan, backupFileName } from "./lib/backup.js";
 
 const NOTIFY_KEYS = ["comments", "approvals", "changesRequested", "ciFailure", "ciSuccess"];
 
@@ -319,3 +320,58 @@ $("toggle-token").addEventListener("click", () => {
 });
 
 fill();
+
+// ---------- settings file ----------
+
+function readLocalStorage() {
+  const out = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      out[key] = localStorage.getItem(key);
+    }
+  } catch {
+    // Without localStorage the file simply carries no popup state.
+  }
+  return out;
+}
+
+function backupMessage(text, kind = "") {
+  $("backup-msg").textContent = text;
+  $("backup-msg").className = `hint${kind ? ` msg--${kind}` : ""}`;
+}
+
+$("export").addEventListener("click", async () => {
+  const backup = buildBackup(await chrome.storage.local.get(null), readLocalStorage(), { withToken: $("backup-token").checked });
+  const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: backupFileName() });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  backupMessage(backup.storage.settings?.token ? "Файл сохранён, в нём есть токен." : "Файл сохранён, без токена.");
+});
+
+$("import").addEventListener("click", () => $("import-file").click());
+
+$("import-file").addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = "";
+  if (!file) return;
+  let backup;
+  try {
+    backup = parseBackup(await file.text());
+  } catch (err) {
+    backupMessage(err.message, "error");
+    return;
+  }
+  if (!confirm("Импорт заменит все текущие настройки, скрытые PR и состояние попапа. Продолжить?")) return;
+  const { set, remove } = importPlan(await chrome.storage.local.get(null), backup);
+  if (remove.length) await chrome.storage.local.remove(remove);
+  await chrome.storage.local.set(set);
+  try {
+    localStorage.clear();
+    for (const [key, value] of Object.entries(backup.localStorage)) localStorage.setItem(key, value);
+  } catch {
+    // Popup state is a convenience; settings are already in place.
+  }
+  location.reload();
+});

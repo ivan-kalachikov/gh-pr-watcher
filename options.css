@@ -490,3 +490,9 @@ input[type="checkbox"] {
     width: 100%;
   }
 }
+
+.backup {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}

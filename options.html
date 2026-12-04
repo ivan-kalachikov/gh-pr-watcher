@@ -156,6 +156,19 @@
           <p class="hint">При первом открытии Chrome спросит «Открыть Claude?» — отметьте «Всегда разрешать».</p>
         </section>
 
+        <section class="card">
+          <h2>Перенос настроек</h2>
+          <p class="hint">Файл со всеми настройками, скрытыми PR и состоянием попапа, чтобы перенести их в другую установку расширения.</p>
+          <label class="single single--spaced"><input type="checkbox" id="backup-token" /> Включить токен</label>
+          <p class="hint">Файл с токеном храните как пароль и удалите после импорта. Без токена импорт оставит тот, что уже введён.</p>
+          <div class="backup">
+            <button type="button" class="button" id="export">Экспорт…</button>
+            <button type="button" class="button" id="import">Импорт…</button>
+            <input type="file" id="import-file" accept="application/json,.json" hidden />
+          </div>
+          <p class="hint" id="backup-msg" role="status"></p>
+        </section>
+
         <div class="actions">
           <button type="submit" class="button button--primary" id="save">Сохранить</button>
           <button type="button" class="button" id="check">Проверить доступ</button>
