@@ -3,6 +3,7 @@ import { withDefaults, prMatchesRepo } from "./lib/settings.js";
 import { unreadTotal, totalUnread } from "./lib/diff.js";
 import { timeAgo } from "./lib/format.js";
 import { EMPTY_REVIEW_STATE } from "./lib/review-state.js";
+import { MINE_SORTS, isMineSort, sortMine } from "./lib/mine-sort.js";
 import {
   esc,
   renderReview,
@@ -13,6 +14,7 @@ import {
   effectiveHiddenAuthors,
   ownClaudeLink,
   reviewStatusSource,
+  sortPickerHtml,
 } from "./popup-review.js";
 
 const AUTO_REFRESH_AFTER_MS = 60_000;
@@ -38,7 +40,7 @@ async function load() {
   };
 }
 
-function groupByRepo(repos, prs) {
+function groupByRepo(repos, prs, sort) {
   const list = Object.values(prs);
   const groups = new Map();
   const add = (repo) => {
@@ -57,9 +59,7 @@ function groupByRepo(repos, prs) {
   }
   for (const pr of list) groups.get(pr.repo.toLowerCase())?.prs.push(pr);
 
-  const byAttention = (a, b) =>
-    Number(unreadTotal(b.unread) > 0) - Number(unreadTotal(a.unread) > 0) || b.updatedAt.localeCompare(a.updatedAt);
-  for (const g of groups.values()) g.prs.sort(byAttention);
+  for (const g of groups.values()) g.prs = sortMine(g.prs, sort);
 
   const all = [...groups.values()];
   return { active: all.filter((g) => g.prs.length), quiet: all.filter((g) => !g.prs.length) };
@@ -179,7 +179,8 @@ function renderGroup({ repo, prs }, collapsed) {
   </details>`;
 }
 
-function renderStatus(settings, { lastError: error, lastCheck, rateLimit, viewer } = {}) {
+/** tail is extra markup on the right of a healthy status line (the sort picker). */
+function renderStatus(settings, { lastError: error, lastCheck, rateLimit, viewer } = {}, tail = "") {
   const el = $("status");
   el.title = "";
   if (error) {
@@ -191,21 +192,35 @@ function renderStatus(settings, { lastError: error, lastCheck, rateLimit, viewer
   el.className = "status";
   el.title = rateLimit ? `Осталось запросов к API: ${rateLimit.remaining}` : "";
   const who = viewer ? ` · ${esc(viewer)}` : "";
-  el.innerHTML = `Проверено ${esc(timeAgo(lastCheck))}${who} · каждые ${settings.intervalMin} мин`;
+  el.innerHTML = `<span class="status__text">Проверено ${esc(timeAgo(lastCheck))}${who} · каждые ${settings.intervalMin} мин</span>${tail}`;
 }
 
+const MINE_SORT_KEY = "mineSort";
+
+function readMineSort() {
+  try {
+    const sort = localStorage.getItem(MINE_SORT_KEY);
+    return isMineSort(sort) ? sort : "need";
+  } catch {
+    return "need";
+  }
+}
+
+let mineSort = readMineSort();
+
 function renderMine({ settings, state }) {
-  renderStatus(settings, state);
   $("mark-all").hidden = !totalUnread(state.prs);
 
   const list = $("list");
   if (!settings.token || !settings.repos.length) {
+    renderStatus(settings, state);
     list.innerHTML = `<div class="empty"><p>Добавьте токен GitHub и репозитории, за которыми следить.</p>
       <button class="button button--primary" data-open-options>Открыть настройки</button></div>`;
     return;
   }
 
-  const { active, quiet } = groupByRepo(settings.repos, state.prs);
+  const { active, quiet } = groupByRepo(settings.repos, state.prs, mineSort);
+  renderStatus(settings, state, active.length ? sortPickerHtml(MINE_SORTS, mineSort, 'data-mine-sort data-focus="mine-sort"') : "");
   if (!active.length && !state.lastCheck) {
     list.innerHTML = state.lastError ? "" : `<div class="empty"><p>Загружаю…</p></div>`;
     return;
@@ -376,6 +391,16 @@ $("list").addEventListener(
   true,
 );
 
+$("status").addEventListener("change", (e) => {
+  if (!e.target.matches("[data-mine-sort]")) return;
+  mineSort = isMineSort(e.target.value) ? e.target.value : "need";
+  try {
+    localStorage.setItem(MINE_SORT_KEY, mineSort);
+  } catch {
+    // Without storage the choice lasts until the popup closes.
+  }
+  render();
+});
 $("refresh").addEventListener("click", refresh);
 $("settings").addEventListener("click", () => {
   chrome.runtime.openOptionsPage();

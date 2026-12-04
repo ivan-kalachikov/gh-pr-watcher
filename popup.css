@@ -126,11 +126,28 @@ body {
 }
 
 .status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 6px 12px;
   border-bottom: 1px solid var(--border);
   background: var(--bg-subtle);
   color: var(--fg-muted);
   font-size: 12px;
+}
+
+.status__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status .sort {
+  flex: none;
+  height: 18px;
+  margin: -2px -6px -2px 0;
 }
 
 .status--error {

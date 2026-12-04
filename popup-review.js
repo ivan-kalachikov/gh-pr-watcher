@@ -350,14 +350,17 @@ export function reviewToolbarHtml(view) {
     const cls = ["chip", !n && "chip--zero"].filter(Boolean).join(" ");
     return `<button class="${cls}" type="button" data-filter="${id}" data-focus="filter:${id}" aria-pressed="${view.filter === id}">${label}<span class="chip__n">${n}</span></button>`;
   }).join("");
-  const current = SORTS.find(([id]) => id === view.sort)?.[1] ?? SORTS[0][1];
-  const options = SORTS.map(
-    ([id, label]) => `<option value="${id}"${id === view.sort ? " selected" : ""}>${label}</option>`,
-  ).join("");
   return `<div class="chips" role="group" aria-label="Фильтр">${chips}</div>
-    <label class="sort" title="Сортировка">
+    ${sortPickerHtml(SORTS, view.sort, 'data-sort data-focus="sort"')}`;
+}
+
+/** The compact sort dropdown of both tabs; attrs are the select's data attributes. */
+export function sortPickerHtml(sorts, value, attrs) {
+  const current = sorts.find(([id]) => id === value)?.[1] ?? sorts[0][1];
+  const options = sorts.map(([id, label]) => `<option value="${id}"${id === value ? " selected" : ""}>${label}</option>`).join("");
+  return `<label class="sort" title="Сортировка">
       <span class="sort__label">${current}</span>${icons.chevron}
-      <select class="sort__select" data-sort data-focus="sort" aria-label="Сортировка">${options}</select>
+      <select class="sort__select" ${attrs} aria-label="Сортировка">${options}</select>
     </label>`;
 }
 
