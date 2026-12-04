@@ -7,7 +7,16 @@ import {
   reposKey,
   pruneIgnored,
   assembleReviewLists,
+  authorHidden,
 } from "../lib/review-state.js";
+
+test("authorHidden matches logins case-insensitively and tolerates missing data", () => {
+  const hidden = { bob: { login: "Bob", hiddenAt: "2026-12-01T00:00:00Z" } };
+  assert.equal(authorHidden({ author: "BOB" }, hidden), true);
+  assert.equal(authorHidden({ author: "alice" }, hidden), false);
+  assert.equal(authorHidden({ author: null }, hidden), false);
+  assert.equal(authorHidden({ author: "bob" }, undefined), false);
+});
 
 const pr = (key, over = {}) => ({ key, requestedAt: "2026-11-01T10:00:00Z", myLastReviewAt: null, ...over });
 const queueOf = (...prs) => Object.fromEntries(prs.map((p) => [p.key, p]));
@@ -135,4 +144,12 @@ test("assembleReviewLists trusts current review requests over a stale search ind
   assert.deepEqual(Object.keys(queue), ["a/b#1", "a/b#7"]);
   assert.deepEqual(Object.keys(waiting), ["a/b#2", "a/b#5"]);
   assert.equal(queue["a/b#1"], details["a/b#1"].pr);
+});
+
+test("approved PRs do not notify unless showApproved is on", () => {
+  const next = queueOf(pr("a/b#1", { reviewDecision: "APPROVED" }));
+  const prev = state({});
+  assert.deepEqual(diffReviewQueue(prev, next, settings(true, true)).changes, []);
+  const shown = { review: { ...settings(true, true).review, showApproved: true } };
+  assert.equal(diffReviewQueue(prev, next, shown).changes.length, 1);
 });

@@ -298,3 +298,12 @@ test("waitAge and formatWait use the documented thresholds", () => {
   assert.equal(formatWait(24), "1 д");
   assert.equal(formatWait(100), "4 д");
 });
+
+test("formatWait switches to months and years for long waits", () => {
+  assert.equal(formatWait(30 * 24), "30 д");
+  assert.equal(formatWait(31 * 24), "1+ мес");
+  assert.equal(formatWait(300 * 24), "9+ мес");
+  assert.equal(formatWait(364 * 24), "11+ мес");
+  assert.equal(formatWait(365 * 24), "1+ г");
+  assert.equal(formatWait(800 * 24), "2+ г");
+});

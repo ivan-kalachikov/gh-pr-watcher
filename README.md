@@ -35,7 +35,7 @@ The token stays in `chrome.storage.local` of this Chrome profile and is sent onl
 
 ### Review queue
 
-- **На ревью** tab: open, non-draft PRs in the repositories listed under «Репозитории для ревью» in settings, where your review is requested. Team requests count only with «Учитывать запросы на мои команды» on.
+- **На ревью** tab: open, non-draft PRs in the repositories listed under «Репозитории для ревью» in settings, where your review is requested. Team requests count only with «Учитывать запросы на мои команды» on. PRs that already have enough approvals are left out unless «Показывать PR, где уже хватает апрувов» is on.
 - Default sort «Нужнее всего»: tier 1 (your move) is always above tier 2 (approved, or changes requested with no commits since). Within a tier: hours waiting, plus bonuses for a re-review (+24 h), nobody having reviewed yet (+12 h) and XS/S size (+8 h). Under this sort a grey reason line appears only when it adds something the row does not already show: why a PR is in tier 2, or «маленький». Other sorts: longest waiting, newest, nobody reviewed, smallest first. Filters: all, first review, re-review.
 - Row: size (XS–XL by changed lines), waiting time, approvals and changes requested by others, threads resolved/total, unanswered and answered open threads. Zero values are hidden.
 - «Ждут автора» (collapsed): PRs you already reviewed where your review is no longer requested. Approved-by-you PRs are not shown.
@@ -45,7 +45,7 @@ The token stays in `chrome.storage.local` of this Chrome profile and is sent onl
 ### Open in Claude
 
 - Button on both tabs. Opens a new Claude Code session in Claude Desktop via `claude://code/new?q=…`. The prompt is pasted into the input, not sent.
-- Two prompts in settings: one for others' PRs (default `Сделай ревью pull request {url}`), one for your own PRs. Placeholders: `{url}`, `{title}`, `{repo}`, `{number}`, `{author}`; unknown ones stay as written.
+- Three prompts in settings: one for others' PRs (default `Сделай ревью pull request {url}`), one for PRs you already reviewed (re-review and «Ждут автора»), and one for your own PRs. Placeholders: `{url}`, `{title}`, `{repo}`, `{number}`, `{author}`; unknown ones stay as written.
 - Optional folder per repository (absolute path). It adds `folder=` to the link, and Claude Desktop asks to confirm it. Without a folder the parameter is omitted.
 - Chrome asks once to allow opening Claude (tick "always allow"). The link opens in the current tab, so no blank tab is left behind.
 

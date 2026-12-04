@@ -3,7 +3,7 @@
 import { icons } from "./lib/icons.js";
 import { rankQueue, sizeOf, reviewKind, waitAge, formatWait } from "./lib/review.js";
 import { fillTemplate, claudeLink, folderFor } from "./lib/claude.js";
-import { EMPTY_REVIEW_STATE } from "./lib/review-state.js";
+import { EMPTY_REVIEW_STATE, hidesApproved, authorHidden } from "./lib/review-state.js";
 import { plural, timeAgo } from "./lib/format.js";
 
 export const esc = (s) =>
@@ -79,14 +79,33 @@ export function effectiveIgnored(ignored, overrides, reviewState) {
   return out;
 }
 
-/** Number on the «На ревью» tab: PRs in the queue that are not hidden. */
-export function reviewTabCount(reviewState, ignored) {
-  return Object.keys(reviewState?.queue ?? {}).filter((key) => !ignored?.[key]).length;
+/**
+ * Stored hidden authors with not-yet-confirmed changes applied on top.
+ * overrides: Map of lower-case login → { hidden, login }.
+ */
+export function effectiveHiddenAuthors(stored, overrides) {
+  const out = { ...(stored ?? {}) };
+  for (const [key, { hidden, login }] of overrides ?? []) {
+    if (!hidden) delete out[key];
+    else if (!out[key]) out[key] = { login, hiddenAt: null };
+  }
+  return out;
 }
 
-/** Link that opens a new Claude Code session for the PR; kind "review" for others' PRs, "own" for mine. */
+/** Number on the «На ревью» tab: PRs in the queue that are neither hidden nor left out as approved. */
+export function reviewTabCount(reviewState, ignored, settings, hiddenAuthors) {
+  return Object.values(reviewState?.queue ?? {}).filter(
+    (pr) => !ignored?.[pr.key] && !hidesApproved(pr, settings) && !authorHidden(pr, hiddenAuthors),
+  ).length;
+}
+
+/**
+ * Link that opens a new Claude Code session for the PR; kind "review" for others' PRs, "own" for mine.
+ * A PR I already reviewed gets the re-review prompt.
+ */
 export function claudeLinkFor(settings, pr, kind = "review") {
-  const template = kind === "own" ? settings.claude.ownPrompt : settings.claude.reviewPrompt;
+  const { ownPrompt, reviewPrompt, rereviewPrompt } = settings.claude;
+  const template = kind === "own" ? ownPrompt : reviewKind(pr) === "rerequest" ? rereviewPrompt : reviewPrompt;
   return claudeLink({ prompt: fillTemplate(template, pr), folder: folderFor(settings.claude.folders, pr.repo) });
 }
 
@@ -113,20 +132,27 @@ const tsOr = (iso, fallback) => {
 
 /**
  * View model of the tab. status: "no-token" | "no-repos" | "loading" | "error" | "ready".
- * ui = { filter, sort, openSections, overrides? }.
+ * ui = { filter, sort, openSections, overrides?, authorOverrides? }.
  */
-export function reviewView({ settings, reviewState, ignored, ui, now = Date.now() }) {
+export function reviewView({ settings, reviewState, ignored, hiddenAuthors, ui, now = Date.now() }) {
   const rs = { ...EMPTY_REVIEW_STATE, ...reviewState };
   const base = { filter: ui.filter, sort: ui.sort, openSections: ui.openSections };
   if (!settings.token) return { ...base, status: "no-token" };
   if (!settings.review.repos.length) return { ...base, status: "no-repos" };
 
   const hidden = effectiveIgnored(ignored, ui.overrides, rs);
-  const active = Object.values(rs.queue).filter((pr) => !hidden[pr.key]);
-  const waitingPrs = Object.values(rs.waiting).filter((pr) => !hidden[pr.key] && !rs.queue[pr.key]);
+  const authors = effectiveHiddenAuthors(hiddenAuthors, ui.authorOverrides);
+  const shown = (pr) => !hidden[pr.key] && !authorHidden(pr, authors);
+  const active = Object.values(rs.queue).filter((pr) => shown(pr) && !hidesApproved(pr, settings));
+  const waitingPrs = Object.values(rs.waiting).filter((pr) => shown(pr) && !rs.queue[pr.key]);
   const hiddenList = Object.entries(hidden)
     .map(([key, entry]) => ({ key, ...entry }))
     .sort((a, b) => tsOr(b.ignoredAt, Infinity) - tsOr(a.ignoredAt, Infinity) || (a.key < b.key ? -1 : 1));
+
+  const openPrs = [...Object.values(rs.queue), ...Object.values(rs.waiting).filter((pr) => !rs.queue[pr.key])];
+  const hiddenAuthorList = Object.entries(authors)
+    .map(([key, entry]) => ({ key, ...entry, count: openPrs.filter((pr) => pr.author?.toLowerCase() === key).length }))
+    .sort((a, b) => tsOr(b.hiddenAt, Infinity) - tsOr(a.hiddenAt, Infinity) || (a.key < b.key ? -1 : 1));
 
   if (!rs.lastCheck && !active.length && !waitingPrs.length) return { ...base, status: rs.lastError ? "error" : "loading" };
 
@@ -151,6 +177,7 @@ export function reviewView({ settings, reviewState, ignored, ui, now = Date.now(
     items,
     waiting,
     hidden: hiddenList,
+    hiddenAuthors: hiddenAuthorList,
     showOwner: owners.size > 1,
     now,
   };
@@ -235,15 +262,23 @@ function actionsHtml(pr) {
     </span>`;
 }
 
+function authorHtml(pr) {
+  if (!pr.author) return "";
+  const what = `Скрыть все PR от ${pr.author}`;
+  return `<span class="rv__author"><button class="author" type="button" data-action="hide-author" data-author="${esc(pr.author)}" data-focus="author:${esc(pr.key)}" title="${esc(what)}" aria-label="${esc(what)}"><span class="trunc">${esc(pr.author)}</span>${icons.eyeOff}</button></span>`;
+}
+
+// The empty link covers the whole row, so the author button can sit on top of it instead of inside a link.
 function rowHtml(pr, { metaTail, sub, badges, reason }, view) {
   return `<li class="rv" data-key="${esc(pr.key)}">
-    <a class="rv__link" href="${esc(pr.url)}" data-review-url data-focus="open:${esc(pr.key)}" title="Открыть на GitHub">
+    <a class="rv__cover" href="${esc(pr.url)}" data-review-url data-focus="open:${esc(pr.key)}" title="Открыть на GitHub" aria-label="${esc(pr.title)}"></a>
+    <div class="rv__link">
       <span class="rv__head"><span class="rv__title">${esc(pr.title)}</span>${sizeBadge(pr)}</span>
-      <span class="rv__meta"><span class="rv__parts">${repoRef(pr.repo, pr.number, view.showOwner)}${pr.author ? `<span class="trunc">${esc(pr.author)}</span>` : ""}${metaTail ?? ""}</span></span>
+      <span class="rv__meta"><span class="rv__parts">${repoRef(pr.repo, pr.number, view.showOwner)}${authorHtml(pr)}${metaTail ?? ""}</span></span>
       ${sub ? `<span class="rv__sub">${sub}</span>` : ""}
       ${badges ? `<span class="rv__badges">${badges}</span>` : ""}
       ${reason ? `<span class="rv__reason">${esc(reason)}</span>` : ""}
-    </a>
+    </div>
     ${actionsHtml(pr)}
   </li>`;
 }
@@ -277,6 +312,14 @@ function hiddenRowHtml(entry, view) {
       <span class="hid__title">${esc(entry.title)}</span>
     </a>
     <button class="text-button" type="button" data-action="unhide" data-key="${esc(entry.key)}" data-focus="unhide:${esc(entry.key)}">Вернуть</button>
+  </li>`;
+}
+
+function hiddenAuthorRowHtml(entry) {
+  const n = entry.count ? `${entry.count} PR` : "нет открытых PR";
+  return `<li class="hid">
+    <span class="hid__link"><span class="hid__ref">все PR от</span><span class="hid__title">${esc(entry.login)}</span><span class="hid__n">${n}</span></span>
+    <button class="text-button" type="button" data-action="unhide-author" data-author="${esc(entry.login)}" data-focus="unhide-author:${esc(entry.key)}">Вернуть</button>
   </li>`;
 }
 
@@ -369,17 +412,22 @@ export function reviewListHtml(view) {
       view,
     );
   }
-  if (view.hidden.length) {
+  const hiddenCount = view.hiddenAuthors.length + view.hidden.length;
+  if (hiddenCount) {
     const all =
-      view.hidden.length > 1
+      hiddenCount > 1
         ? `<button class="text-button" type="button" data-action="unhide-all" data-focus="unhide-all">Вернуть все</button>`
         : "";
+    const hints = [
+      view.hidden.length && "PR вернутся сами, если ревью запросят снова.",
+      view.hiddenAuthors.length && "Авторы скрыты, пока вы их не вернёте.",
+    ].filter(Boolean);
     sections += sectionHtml(
       "hidden",
       "Скрытые",
-      view.hidden.length,
-      `<span>Вернутся сами, если ревью запросят снова.</span>${all}`,
-      view.hidden.map((entry) => hiddenRowHtml(entry, view)).join(""),
+      hiddenCount,
+      `<span>${hints.join(" ")}</span>${all}`,
+      view.hiddenAuthors.map(hiddenAuthorRowHtml).join("") + view.hidden.map((entry) => hiddenRowHtml(entry, view)).join(""),
       view,
     );
   }
@@ -429,6 +477,18 @@ export function bindReview(listEl, getContext, { toolbar, toast, render, reload 
     await reload();
   }
 
+  async function setAuthorHidden(login, hidden, focusId) {
+    const { ui } = getContext();
+    const key = login.toLowerCase();
+    const override = { hidden, login };
+    ui.authorOverrides.set(key, override);
+    render();
+    focusAfterRender(focusId);
+    await send({ type: hidden ? "hideAuthor" : "unhideAuthor", author: login });
+    if (ui.authorOverrides.get(key) === override) ui.authorOverrides.delete(key);
+    await reload();
+  }
+
   // ---- toast ----
   let toastTimer = null;
   let toastLeft = 0;
@@ -450,9 +510,9 @@ export function bindReview(listEl, getContext, { toolbar, toast, render, reload 
     toastStarted = Date.now();
     toastTimer = setTimeout(hideToast, ms);
   };
-  const showToast = (onUndo) => {
+  const showToast = (onUndo, text = "Скрыто") => {
     toastUndo = onUndo;
-    toast.innerHTML = `<span>Скрыто</span><span class="toast__sep" aria-hidden="true">·</span><button class="toast__undo" type="button" title="Ctrl+Z" aria-keyshortcuts="Control+Z Meta+Z">${icons.undo}Отменить</button>`;
+    toast.innerHTML = `<span class="toast__text">${esc(text)}</span><span class="toast__sep" aria-hidden="true">·</span><button class="toast__undo" type="button" title="Ctrl+Z" aria-keyshortcuts="Control+Z Meta+Z">${icons.undo}Отменить</button>`;
     toast.classList.add("is-visible");
     startToastTimer(TOAST_MS);
   };
@@ -486,11 +546,12 @@ export function bindReview(listEl, getContext, { toolbar, toast, render, reload 
   toast.addEventListener("focusout", resume);
 
   // ---- actions ----
-  function nextFocusAfter(row) {
+  function nextFocusAfter(row, accept = () => true) {
     for (const dir of ["nextElementSibling", "previousElementSibling"]) {
       let el = row[dir];
-      while (el && !el.matches(".rv, .hid")) el = el[dir];
-      const target = el?.querySelector("[data-review-url]");
+      while (el && !(el.matches(".rv, .hid") && accept(el))) el = el[dir];
+      // A hidden author row has no link; its «Вернуть» takes the focus instead.
+      const target = el?.querySelector("[data-review-url]") ?? el?.querySelector("[data-action]");
       if (target) return target.dataset.focus;
     }
     return null;
@@ -514,20 +575,38 @@ export function bindReview(listEl, getContext, { toolbar, toast, render, reload 
         showToast(() => setHidden(key, false, `open:${key}`));
         return;
       }
+      case "hide-author": {
+        const login = button.dataset.author;
+        const row = button.closest(".rv");
+        // The author's other rows go away too, so focus moves to a row by someone else.
+        const byOthers = (el) => el.querySelector("[data-author]")?.dataset.author.toLowerCase() !== login.toLowerCase();
+        const focusId = viaKeyboard && row ? nextFocusAfter(row, byOthers) : null;
+        setAuthorHidden(login, true, focusId);
+        showToast(() => setAuthorHidden(login, false, `author:${row?.dataset.key}`), `Скрыты PR от ${login}`);
+        return;
+      }
       case "unhide": {
         const row = button.closest(".hid");
         const focusId = viaKeyboard && row ? nextFocusAfter(row) : null;
         setHidden(key, false, focusId);
         return;
       }
+      case "unhide-author": {
+        const row = button.closest(".hid");
+        const focusId = viaKeyboard && row ? nextFocusAfter(row) : null;
+        setAuthorHidden(button.dataset.author, false, focusId);
+        return;
+      }
       case "unhide-all": {
-        const { ignored } = getContext();
-        for (const k of Object.keys(effectiveIgnored(ignored, ui.overrides, getContext().reviewState))) {
-          ui.overrides.set(k, false);
+        const { ignored, hiddenAuthors, reviewState } = getContext();
+        for (const k of Object.keys(effectiveIgnored(ignored, ui.overrides, reviewState))) ui.overrides.set(k, false);
+        for (const [k, { login }] of Object.entries(effectiveHiddenAuthors(hiddenAuthors, ui.authorOverrides))) {
+          ui.authorOverrides.set(k, { hidden: false, login });
         }
         render();
         send({ type: "unignoreAll" }).then(async () => {
           for (const [k, v] of ui.overrides) if (v === false) ui.overrides.delete(k);
+          for (const [k, v] of ui.authorOverrides) if (!v.hidden) ui.authorOverrides.delete(k);
           await reload();
         });
         return;

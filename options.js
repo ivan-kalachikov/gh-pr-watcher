@@ -74,10 +74,12 @@ function readForm() {
     review: {
       repos: reviewPicker.getSelected(),
       includeTeams: $("review-teams").checked,
+      showApproved: $("review-approved").checked,
       notify: { requested: $("review-notify-requested").checked, rerequested: $("review-notify-rerequested").checked },
     },
     claude: {
       reviewPrompt: $("prompt-review").value.trim() || DEFAULT_SETTINGS.claude.reviewPrompt,
+      rereviewPrompt: $("prompt-rereview").value.trim() || DEFAULT_SETTINGS.claude.rereviewPrompt,
       ownPrompt: $("prompt-own").value.trim() || DEFAULT_SETTINGS.claude.ownPrompt,
       folders,
     },
@@ -209,9 +211,11 @@ async function fill() {
   myPicker.setSelected(s.repos);
   reviewPicker.setSelected(s.review.repos);
   $("review-teams").checked = s.review.includeTeams;
+  $("review-approved").checked = s.review.showApproved;
   $("review-notify-requested").checked = s.review.notify.requested;
   $("review-notify-rerequested").checked = s.review.notify.rerequested;
   $("prompt-review").value = s.claude.reviewPrompt;
+  $("prompt-rereview").value = s.claude.rereviewPrompt;
   $("prompt-own").value = s.claude.ownPrompt;
   folderState = { ...s.claude.folders };
   renderFolders();

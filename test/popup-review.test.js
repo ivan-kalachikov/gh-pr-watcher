@@ -6,6 +6,7 @@ import {
   readReviewUi,
   saveReviewUi,
   effectiveIgnored,
+  effectiveHiddenAuthors,
   reviewTabCount,
   claudeLinkFor,
   ownClaudeLink,
@@ -57,11 +58,12 @@ function pr(o = {}) {
 const byKey = (...prs) => Object.fromEntries(prs.map((p) => [p.key, p]));
 const settings = (o = {}) => withDefaults({ token: "t", review: { repos: ["o/r"] }, ...o });
 const ui = (o = {}) => ({ filter: "all", sort: "need", openSections: new Set(), overrides: new Map(), ...o });
-const view = ({ queue = [], waiting = [], ignored = {}, s = settings(), u = ui(), state = {} } = {}) =>
+const view = ({ queue = [], waiting = [], ignored = {}, hiddenAuthors = {}, s = settings(), u = ui(), state = {} } = {}) =>
   reviewView({
     settings: s,
     reviewState: { queue: byKey(...queue), waiting: byKey(...waiting), lastCheck: hoursAgo(0), ...state },
     ignored,
+    hiddenAuthors,
     ui: u,
     now: NOW,
   });
@@ -126,6 +128,19 @@ test("effectiveIgnored applies pending hides and un-hides", () => {
   assert.deepEqual(effectiveIgnored({}, new Map([["x#1", true]]), { queue: {}, waiting: {} }), {});
 });
 
+test("approved PRs are left out of the queue and the tab count unless showApproved is on", () => {
+  const ok = pr({ reviewDecision: "APPROVED" });
+  const open = pr();
+  const hiddenView = view({ queue: [ok, open] });
+  assert.deepEqual(hiddenView.items.map((i) => i.pr.key), [open.key]);
+  assert.equal(hiddenView.counts.all, 1);
+  assert.equal(reviewTabCount({ queue: byKey(ok, open) }, {}, settings()), 1);
+
+  const shown = settings({ review: { repos: ["o/r"], showApproved: true } });
+  assert.equal(view({ queue: [ok, open], s: shown }).counts.all, 2);
+  assert.equal(reviewTabCount({ queue: byKey(ok, open) }, {}, shown), 2);
+});
+
 test("reviewTabCount counts queued PRs that are not hidden", () => {
   const a = pr();
   const b = pr();
@@ -145,6 +160,13 @@ test("claudeLinkFor uses the review or own prompt and the repo folder", () => {
   );
   assert.equal(claudeLinkFor(s, p, "own"), `claude://code/new?q=${encodeURIComponent("O 7")}&folder=%2Fsrc%2Fr`);
   assert.equal(claudeLinkFor(settings(), pr({ repo: "x/y" })).includes("folder="), false);
+});
+
+test("claudeLinkFor uses the re-review prompt for PRs I already reviewed", () => {
+  const s = settings({ claude: { reviewPrompt: "R {url}", rereviewPrompt: "RR {number}" } });
+  const again = pr({ number: 9, myLastReviewAt: "2026-11-01T00:00:00Z", myLastReviewState: "CHANGES_REQUESTED" });
+  assert.equal(claudeLinkFor(s, again), `claude://code/new?q=${encodeURIComponent("RR 9")}`);
+  assert.equal(claudeLinkFor(s, pr({ number: 9 })), `claude://code/new?q=${encodeURIComponent(`R ${pr({ number: 9 }).url}`)}`);
 });
 
 test("ownClaudeLink fills {author} with the viewer", () => {
@@ -193,6 +215,60 @@ test("hidden PRs leave the queue and «Ждут автора» and show up only 
   assert.equal(v.waiting.length, 0);
   assert.deepEqual(v.hidden.map((h) => h.key), [w.key, q.key]); // newest hide first
   assert.equal(v.counts.all, 1);
+});
+
+test("PRs of a hidden author leave the queue, «Ждут автора» and the tab count", () => {
+  const bob1 = pr({ author: "Bob" });
+  const bob2 = pr({ author: "bob", myLastReviewAt: hoursAgo(30), myLastReviewState: "COMMENTED" });
+  const keep = pr();
+  const hiddenAuthors = { bob: { login: "Bob", hiddenAt: hoursAgo(1) } };
+  const v = view({ queue: [bob1, keep], waiting: [bob2], hiddenAuthors });
+  assert.deepEqual(v.items.map((i) => i.pr.key), [keep.key]);
+  assert.equal(v.waiting.length, 0);
+  assert.equal(v.counts.all, 1);
+  assert.deepEqual(v.hiddenAuthors, [{ key: "bob", login: "Bob", hiddenAt: hoursAgo(1), count: 2 }]);
+  assert.equal(reviewTabCount({ queue: byKey(bob1, keep) }, {}, settings(), hiddenAuthors), 1);
+});
+
+test("effectiveHiddenAuthors applies pending hides and un-hides", () => {
+  const stored = { bob: { login: "bob", hiddenAt: hoursAgo(1) } };
+  const overrides = new Map([
+    ["carol", { hidden: true, login: "Carol" }],
+    ["bob", { hidden: false, login: "bob" }],
+  ]);
+  assert.deepEqual(effectiveHiddenAuthors(stored, overrides), { carol: { login: "Carol", hiddenAt: null } });
+  assert.deepEqual(effectiveHiddenAuthors(undefined, undefined), {});
+});
+
+test("the author in a row is a button that hides all their PRs, outside the GitHub link", () => {
+  const html = reviewListHtml(view({ queue: [pr({ author: "a&b" })] }));
+  assert.match(html, /data-action="hide-author" data-author="a&amp;b"/);
+  assert.match(html, /title="Скрыть все PR от a&amp;b"/);
+  assert.match(html, /<a class="rv__cover"[^>]*><\/a>/, "the link that covers the row holds no controls");
+  assert.doesNotMatch(html, /<a class="rv__link"/);
+  assert.doesNotMatch(reviewListHtml(view({ queue: [pr({ author: null })] })), /hide-author/);
+});
+
+test("hidden authors are listed under «Скрытые» with «Вернуть»", () => {
+  const bob = pr({ author: "bob" });
+  const one = reviewListHtml(view({ queue: [bob], hiddenAuthors: { bob: { login: "bob", hiddenAt: hoursAgo(1) } } }));
+  assert.match(one, /Скрытые<\/span>[\s\S]*?class="repo__n">1</);
+  assert.match(one, /data-action="unhide-author" data-author="bob"/);
+  assert.match(one, /bob<\/span><span class="hid__n">1 PR</);
+  assert.match(one, /пока вы их не вернёте/);
+  assert.doesNotMatch(one, /вернутся сами/);
+  assert.doesNotMatch(one, /unhide-all/);
+
+  const h = pr();
+  const ignored = { [h.key]: { ignoredAt: hoursAgo(2), title: h.title, url: h.url, repo: h.repo, number: h.number } };
+  const both = reviewListHtml(
+    view({ queue: [h], ignored, hiddenAuthors: { carol: { login: "carol", hiddenAt: hoursAgo(1) } } }),
+  );
+  assert.match(both, /Скрытые<\/span>[\s\S]*?class="repo__n">2</);
+  assert.match(both, /carol<\/span><span class="hid__n">нет открытых PR</);
+  assert.match(both, /PR вернутся сами/);
+  assert.match(both, /data-action="unhide-all"/);
+  assert.ok(both.indexOf('data-author="carol"') < both.indexOf(`data-key="${h.key}"`), "authors come first");
 });
 
 test("reviewView counts kinds and filters the queue", () => {
@@ -309,12 +385,12 @@ test("the reason line appears only with the «need» sort", () => {
 
 test("a divider separates «ход не за вами» under the «need» sort", () => {
   const mine = pr();
-  const approved = pr({ reviewDecision: "APPROVED" });
-  const html = reviewListHtml(view({ queue: [approved, mine] }));
+  const blocked = pr({ changesRequestedBy: ["erin"], changesPendingAuthor: true });
+  const html = reviewListHtml(view({ queue: [blocked, mine] }));
   const divider = html.indexOf('class="divider"');
   assert.ok(divider > html.indexOf(`data-key="${mine.key}"`));
-  assert.ok(divider < html.indexOf(`data-key="${approved.key}"`));
-  assert.doesNotMatch(reviewListHtml(view({ queue: [approved, mine], u: ui({ sort: "oldest" }) })), /class="divider"/);
+  assert.ok(divider < html.indexOf(`data-key="${blocked.key}"`));
+  assert.doesNotMatch(reviewListHtml(view({ queue: [blocked, mine], u: ui({ sort: "oldest" }) })), /class="divider"/);
 });
 
 test("empty states use the spec texts", () => {

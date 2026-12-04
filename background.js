@@ -10,6 +10,7 @@ import {
   reposKey,
   pruneIgnored,
   assembleReviewLists,
+  authorHidden,
 } from "./lib/review-state.js";
 
 const ALARM = "poll";
@@ -36,6 +37,11 @@ async function getReviewState() {
 async function getReviewIgnored() {
   const { reviewIgnored } = await chrome.storage.local.get("reviewIgnored");
   return reviewIgnored ?? {};
+}
+
+async function getHiddenAuthors() {
+  const { reviewHiddenAuthors } = await chrome.storage.local.get("reviewHiddenAuthors");
+  return reviewHiddenAuthors ?? {};
 }
 
 async function setState(state) {
@@ -171,7 +177,10 @@ async function pollReview(settings, viewer, prev) {
         lastError: null,
       },
     });
-    for (const change of changes) if (!ignored[change.pr.key]) await notifyReview(change);
+    const hiddenAuthors = await getHiddenAuthors();
+    for (const change of changes) {
+      if (!ignored[change.pr.key] && !authorHidden(change.pr, hiddenAuthors)) await notifyReview(change);
+    }
   } catch (e) {
     await chrome.storage.local.set({ reviewState: { ...prev, lastError: { kind: e.kind ?? "api", message: e.message } } });
   }
@@ -266,6 +275,28 @@ function unignoreReview(key) {
   });
 }
 
+function setHiddenAuthors(mutate) {
+  return serial(async () => {
+    await chrome.storage.local.set({ reviewHiddenAuthors: mutate(await getHiddenAuthors()) });
+  });
+}
+
+function hideAuthor(login) {
+  if (typeof login !== "string" || !login) return Promise.resolve();
+  const key = login.toLowerCase();
+  return setHiddenAuthors((hidden) =>
+    hidden[key] ? hidden : { ...hidden, [key]: { login, hiddenAt: new Date().toISOString() } },
+  );
+}
+
+function unhideAuthor(login) {
+  if (typeof login !== "string") return Promise.resolve();
+  return setHiddenAuthors((hidden) => {
+    const { [login.toLowerCase()]: _removed, ...rest } = hidden;
+    return rest;
+  });
+}
+
 async function openReview(url, active = true) {
   if (typeof url !== "string" || !url.startsWith("https://github.com/")) throw new Error("Недопустимая ссылка");
   await chrome.tabs.create({ url, active });
@@ -331,7 +362,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     markAllRead: () => updateState(markAllRead),
     ignore: () => ignoreReview(msg.key),
     unignore: () => unignoreReview(msg.key),
-    unignoreAll: () => setIgnored(() => ({})),
+    unignoreAll: async () => {
+      await setIgnored(() => ({}));
+      await setHiddenAuthors(() => ({}));
+    },
+    hideAuthor: () => hideAuthor(msg.author),
+    unhideAuthor: () => unhideAuthor(msg.author),
     openReview: () => openReview(msg.url, msg.active !== false),
     openClaude: () => openClaude(msg.url),
   };

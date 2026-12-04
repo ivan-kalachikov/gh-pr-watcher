@@ -90,6 +90,7 @@
           <ul class="picker" id="review-list" aria-label="Репозитории для ревью"></ul>
           <p class="hint" id="review-status"></p>
           <label class="single single--spaced"><input type="checkbox" id="review-teams" /> Учитывать запросы на мои команды</label>
+          <label class="single"><input type="checkbox" id="review-approved" /> Показывать PR, где уже хватает апрувов</label>
         </section>
 
         <section class="card">
@@ -113,6 +114,11 @@
           <label class="field">
             <span class="field__label">Промпт для ревью чужого PR</span>
             <textarea id="prompt-review" rows="3" spellcheck="false"></textarea>
+          </label>
+          <label class="field">
+            <span class="field__label">Промпт для ре-ревью</span>
+            <textarea id="prompt-rereview" rows="3" spellcheck="false"></textarea>
+            <span class="hint">Для PR, которые вы уже ревьюили: ре-ревью и «Ждут автора».</span>
           </label>
           <label class="field">
             <span class="field__label">Промпт для своего PR</span>

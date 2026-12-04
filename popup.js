@@ -10,6 +10,7 @@ import {
   readReviewUi,
   reviewTabCount,
   effectiveIgnored,
+  effectiveHiddenAuthors,
   ownClaudeLink,
   reviewStatusSource,
 } from "./popup-review.js";
@@ -21,17 +22,19 @@ const $ = (id) => document.getElementById(id);
 for (const el of document.querySelectorAll("[data-icon]")) el.innerHTML = icons[el.dataset.icon];
 
 async function load() {
-  const { settings, state, reviewState, reviewIgnored } = await chrome.storage.local.get([
+  const { settings, state, reviewState, reviewIgnored, reviewHiddenAuthors } = await chrome.storage.local.get([
     "settings",
     "state",
     "reviewState",
     "reviewIgnored",
+    "reviewHiddenAuthors",
   ]);
   return {
     settings: withDefaults(settings),
     state: { prs: {}, ...state },
     reviewState: { ...EMPTY_REVIEW_STATE, ...reviewState },
     ignored: reviewIgnored ?? {},
+    hiddenAuthors: reviewHiddenAuthors ?? {},
   };
 }
 
@@ -243,12 +246,13 @@ let data;
 let tab = readTab();
 let renderedTab = null;
 const scrollByTab = { mine: 0, review: 0 };
-const reviewUi = { ...readReviewUi(), overrides: new Map() };
+const reviewUi = { ...readReviewUi(), overrides: new Map(), authorOverrides: new Map() };
 
 const reviewContext = () => ({
   settings: data.settings,
   reviewState: data.reviewState,
   ignored: data.ignored,
+  hiddenAuthors: data.hiddenAuthors,
   ui: reviewUi,
   toolbar: $("toolbar"),
 });
@@ -259,7 +263,12 @@ function renderTabs() {
   $("count").textContent = total > 99 ? "99+" : total;
 
   const queued = data.settings.review.repos.length
-    ? reviewTabCount(data.reviewState, effectiveIgnored(data.ignored, reviewUi.overrides, data.reviewState))
+    ? reviewTabCount(
+        data.reviewState,
+        effectiveIgnored(data.ignored, reviewUi.overrides, data.reviewState),
+        data.settings,
+        effectiveHiddenAuthors(data.hiddenAuthors, reviewUi.authorOverrides),
+      )
     : 0;
   $("review-count").hidden = !queued;
   $("review-count").textContent = queued > 99 ? "99+" : queued;

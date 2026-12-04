@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalizeRepo, prMatchesRepo, withDefaults } from "../lib/settings.js";
-import { describeChange, describeReviewRequest, plural } from "../lib/format.js";
+import { describeChange, describeReviewRequest, plural, timeAgo } from "../lib/format.js";
 
 test("repos normalize from names, URLs and wildcards", () => {
   assert.equal(normalizeRepo(" VirtoCommerce/vc-frontend "), "VirtoCommerce/vc-frontend");
@@ -53,8 +53,17 @@ test("notification groups a PR's events and links the single comment", () => {
 
 test("review and claude settings get defaults and merge partially", () => {
   const d = withDefaults({});
-  assert.deepEqual(d.review, { repos: [], includeTeams: false, notify: { requested: false, rerequested: false } });
+  assert.deepEqual(d.review, {
+    repos: [],
+    includeTeams: false,
+    showApproved: false,
+    notify: { requested: false, rerequested: false },
+  });
   assert.equal(d.claude.reviewPrompt, "Сделай ревью pull request {url}");
+  assert.equal(
+    d.claude.rereviewPrompt,
+    "Сделай повторное ревью pull request {url}: проверь, как учтены мои прошлые замечания, и посмотри изменения после моего последнего ревью",
+  );
   assert.equal(d.claude.ownPrompt, "Разбери комментарии ревьюеров в моём pull request {url} и предложи, что исправить");
   assert.deepEqual(d.claude.folders, {});
 
@@ -84,4 +93,15 @@ test("review request notification titles like describeChange and names the kind"
 test("review request notification names a deleted author ghost", () => {
   const pr = { repo: "o/r", number: 1, title: "t", url: "u", author: null };
   assert.equal(describeReviewRequest({ pr, kind: "requested" }).message, "Ваше ревью запрошено · ghost");
+});
+
+test("timeAgo switches to months and years for old dates", () => {
+  const now = Date.parse("2026-11-12T12:00:00Z");
+  const daysAgo = (d) => new Date(now - d * 86_400_000).toISOString();
+  assert.equal(timeAgo(daysAgo(2), now), "2 дня назад");
+  assert.equal(timeAgo(daysAgo(30), now), "30 дней назад");
+  assert.equal(timeAgo(daysAgo(31), now), "1+ месяц назад");
+  assert.equal(timeAgo(daysAgo(300), now), "9+ месяцев назад");
+  assert.equal(timeAgo(daysAgo(365), now), "1+ год назад");
+  assert.equal(timeAgo(daysAgo(800), now), "2+ года назад");
 });
