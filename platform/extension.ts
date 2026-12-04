@@ -99,4 +99,10 @@ export const platform: Platform = {
         return true;
       }),
   },
+
+  clipboard: {
+    async writeText(text) {
+      await navigator.clipboard.writeText(text);
+    },
+  },
 };

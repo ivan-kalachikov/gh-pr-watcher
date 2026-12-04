@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import AppIcon from "../AppIcon.vue";
+import CopyLinkButton from "./CopyLinkButton.vue";
 import StatusIcon from "./StatusIcon.vue";
 import UnreadPills from "./UnreadPills.vue";
 import { ciStatus, isUnread, prMeta, reviewStatus, unreadPills, type MinePr } from "../../lib/mine-view.js";
@@ -32,6 +33,7 @@ const pills = computed(() => unreadPills(props.pr.unread));
       </span>
     </a>
     <span class="row-actions row-actions--mine">
+      <CopyLinkButton :url="pr.url" :number="pr.number" />
       <button class="act" type="button" :title="t('links.openInClaude')" :aria-label="t('links.openNumberInClaude', { number: pr.number })" @click="emit('claude', pr)">
         <AppIcon name="claude" />
       </button>

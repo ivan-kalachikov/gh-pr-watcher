@@ -22,7 +22,11 @@
     "openSettings": "打开设置",
     "openOnGithub": "在 GitHub 上打开",
     "openInClaude": "在 Claude 中打开",
-    "openNumberInClaude": "在 Claude 中打开 #{number}"
+    "openNumberInClaude": "在 Claude 中打开 #{number}",
+    "copyLink": "复制链接",
+    "copyLinkNumber": "复制 #{number} 的链接",
+    "linkCopied": "链接已复制",
+    "copyFailed": "无法复制链接"
   },
   "emptyState": {
     "loading": "加载中…",

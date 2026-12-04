@@ -82,6 +82,7 @@ export function platformStub(initial: Data = {}) {
       }),
       onMessage: vi.fn(() => () => {}),
     },
+    clipboard: { writeText: vi.fn(async () => {}) },
   };
 
   return {

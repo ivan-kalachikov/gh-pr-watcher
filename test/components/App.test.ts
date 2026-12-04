@@ -277,7 +277,7 @@ test("a review row opens from anywhere on it, including the right side and «р�
 test("the Claude buttons hand claude:// links to the background and close the popup", async () => {
   const { w, stub } = await mountPopup();
   const settings = withDefaults(stored().settings);
-  await w.find(".row-actions--mine .act").trigger("click");
+  await w.find(".row-actions--mine .act:not(.act--copy)").trigger("click");
   assert.deepEqual(stub.sent.at(-1), { type: "openClaude", url: ownClaudeLink(settings, mine(1), "ivan") });
 
   await w.find("#tab-review").trigger("click");

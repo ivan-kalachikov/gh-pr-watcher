@@ -22,7 +22,11 @@
     "openSettings": "Відкрити налаштування",
     "openOnGithub": "Відкрити на GitHub",
     "openInClaude": "Відкрити в Claude",
-    "openNumberInClaude": "Відкрити #{number} в Claude"
+    "openNumberInClaude": "Відкрити #{number} в Claude",
+    "copyLink": "Скопіювати посилання",
+    "copyLinkNumber": "Скопіювати посилання на #{number}",
+    "linkCopied": "Посилання скопійовано",
+    "copyFailed": "Не вдалося скопіювати посилання"
   },
   "emptyState": {
     "loading": "Завантаження…",

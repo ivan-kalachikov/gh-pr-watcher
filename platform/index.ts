@@ -65,6 +65,10 @@ export interface Messaging {
   onMessage(handler: (message: any) => Promise<unknown> | undefined): Unsubscribe;
 }
 
+export interface Clipboard {
+  writeText(text: string): Promise<void>;
+}
+
 export interface Platform {
   storage: { local: KeyValueStore; session: KeyValueStore };
   timer: RepeatingTimer;
@@ -73,6 +77,7 @@ export interface Platform {
   indicator: Indicator;
   lifecycle: Lifecycle;
   messaging: Messaging;
+  clipboard: Clipboard;
 }
 
 export { platform } from "./extension";

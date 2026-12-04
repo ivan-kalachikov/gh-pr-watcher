@@ -102,7 +102,7 @@ test("a row marks unread changes with pills and shows review and CI state", () =
   assert.equal(fail.attributes("title"), "Упал CI в 1 PR");
   assert.equal(fail.text(), "1");
   assert.equal(w.find(".repo__summary .pill--comment").text(), "2");
-  assert.equal(row.find(".row-actions--mine .act").attributes("aria-label"), "Открыть #1 в Claude");
+  assert.equal(row.find(".row-actions--mine .act:not(.act--copy)").attributes("aria-label"), "Открыть #1 в Claude");
 
   const calm = mountTab({ prs: byKey(mine("acme/app", 3)) });
   assert.equal(calm.find(".pr__pills").exists(), false);

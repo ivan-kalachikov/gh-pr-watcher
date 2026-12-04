@@ -22,7 +22,11 @@
     "openSettings": "Abrir definições",
     "openOnGithub": "Abrir no GitHub",
     "openInClaude": "Abrir no Claude",
-    "openNumberInClaude": "Abrir #{number} no Claude"
+    "openNumberInClaude": "Abrir #{number} no Claude",
+    "copyLink": "Copiar ligação",
+    "copyLinkNumber": "Copiar ligação para #{number}",
+    "linkCopied": "Ligação copiada",
+    "copyFailed": "Não foi possível copiar a ligação"
   },
   "emptyState": {
     "loading": "A carregar…",

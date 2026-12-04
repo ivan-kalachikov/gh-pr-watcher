@@ -179,6 +179,7 @@ test("rows show GitHub data as text and carry size, wait and the hover actions",
   assert.deepEqual(
     actions.map((a) => [a.attributes("title"), a.attributes("aria-label")]),
     [
+      ["Скопировать ссылку", `Скопировать ссылку на #${p.number}`],
       ["Открыть в Claude", `Открыть #${p.number} в Claude`],
       ["Скрыть", `Скрыть #${p.number}`],
     ],
@@ -311,6 +312,7 @@ test("in English, rows, tooltips and empty states read in English", () => {
   assert.deepEqual(
     w.findAll(".row-actions .act").map((a) => [a.attributes("title"), a.attributes("aria-label")]),
     [
+      ["Copy link", "Copy link to #7"],
       ["Open in Claude", "Open #7 in Claude"],
       ["Hide", "Hide #7"],
     ],

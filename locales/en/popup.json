@@ -22,7 +22,11 @@
     "openSettings": "Open settings",
     "openOnGithub": "Open on GitHub",
     "openInClaude": "Open in Claude",
-    "openNumberInClaude": "Open #{number} in Claude"
+    "openNumberInClaude": "Open #{number} in Claude",
+    "copyLink": "Copy link",
+    "copyLinkNumber": "Copy link to #{number}",
+    "linkCopied": "Link copied",
+    "copyFailed": "Couldn't copy the link"
   },
   "emptyState": {
     "loading": "Loading…",

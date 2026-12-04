@@ -2,6 +2,7 @@
 import { useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 import AppIcon from "../AppIcon.vue";
+import CopyLinkButton from "./CopyLinkButton.vue";
 import ReviewSide from "./ReviewSide.vue";
 import { repoRef, type MetaPart, type ReviewPr } from "../../lib/review-view.js";
 import { linkHandlers, usePopupLinks } from "../../composables/usePopupLinks";
@@ -57,6 +58,7 @@ defineExpose({
       </span>
     </div>
     <span class="row-actions">
+      <CopyLinkButton :url="pr.url" :number="pr.number" />
       <button class="act" type="button" :title="t('links.openInClaude')" :aria-label="t('links.openNumberInClaude', { number: pr.number })" @click="emit('claude', pr)">
         <AppIcon name="claude" />
       </button>
