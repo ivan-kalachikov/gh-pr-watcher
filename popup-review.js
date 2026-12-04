@@ -9,12 +9,6 @@ import { plural, timeAgo } from "./lib/format.js";
 export const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-export const FILTERS = [
-  ["all", "Все"],
-  ["first", "Первичные"],
-  ["rerequest", "Ре-ревью"],
-];
-
 export const SORTS = [
   ["need", "Нужнее всего"],
   ["oldest", "Дольше всех ждут"],
@@ -25,11 +19,10 @@ export const SORTS = [
 
 export const SECTIONS = ["waiting", "hidden"];
 
-const UI_KEYS = { filter: "reviewFilter", sort: "reviewSort", sections: "reviewSections" };
-const isFilter = (v) => FILTERS.some(([id]) => id === v);
+const UI_KEYS = { sort: "reviewSort", sections: "reviewSections" };
 const isSort = (v) => SORTS.some(([id]) => id === v);
 
-/** Filter, sort and open sections remembered between popup openings; bad or missing values fall back to defaults. */
+/** Sort and open sections remembered between popup openings; bad or missing values fall back to defaults. */
 export function readReviewUi(storage = globalThis.localStorage) {
   const get = (key) => {
     try {
@@ -45,10 +38,8 @@ export function readReviewUi(storage = globalThis.localStorage) {
   } catch {
     // A corrupted value just means every section starts collapsed.
   }
-  const filter = get(UI_KEYS.filter);
   const sort = get(UI_KEYS.sort);
   return {
-    filter: isFilter(filter) ? filter : "all",
     sort: isSort(sort) ? sort : "need",
     openSections: new Set(sections),
   };
@@ -56,7 +47,6 @@ export function readReviewUi(storage = globalThis.localStorage) {
 
 export function saveReviewUi(ui, storage = globalThis.localStorage) {
   try {
-    storage.setItem(UI_KEYS.filter, ui.filter);
     storage.setItem(UI_KEYS.sort, ui.sort);
     storage.setItem(UI_KEYS.sections, JSON.stringify([...ui.openSections]));
   } catch {
@@ -132,11 +122,11 @@ const tsOr = (iso, fallback) => {
 
 /**
  * View model of the tab. status: "no-token" | "no-repos" | "loading" | "error" | "ready".
- * ui = { filter, sort, openSections, overrides?, authorOverrides? }.
+ * ui = { sort, openSections, overrides?, authorOverrides? }.
  */
 export function reviewView({ settings, reviewState, ignored, hiddenAuthors, ui, now = Date.now() }) {
   const rs = { ...EMPTY_REVIEW_STATE, ...reviewState };
-  const base = { filter: ui.filter, sort: ui.sort, openSections: ui.openSections };
+  const base = { sort: ui.sort, openSections: ui.openSections };
   if (!settings.token) return { ...base, status: "no-token" };
   if (!settings.review.repos.length) return { ...base, status: "no-repos" };
 
@@ -156,11 +146,7 @@ export function reviewView({ settings, reviewState, ignored, hiddenAuthors, ui, 
 
   if (!rs.lastCheck && !active.length && !waitingPrs.length) return { ...base, status: rs.lastError ? "error" : "loading" };
 
-  const counts = { all: active.length, first: 0, rerequest: 0 };
-  for (const pr of active) counts[reviewKind(pr)]++;
-
-  const filtered = ui.filter === "all" ? active : active.filter((pr) => reviewKind(pr) === ui.filter);
-  const items = rankQueue(filtered, ui.sort, now).map((item) => ({ ...item, kind: reviewKind(item.pr) }));
+  const items = rankQueue(active, ui.sort, now, settings);
 
   // PRs with commits after my review are the ones worth a look first.
   const waiting = waitingPrs.sort(
@@ -173,7 +159,6 @@ export function reviewView({ settings, reviewState, ignored, hiddenAuthors, ui, 
   return {
     ...base,
     status: "ready",
-    counts,
     items,
     waiting,
     hidden: hiddenList,
@@ -192,8 +177,6 @@ function repoRef(repo, number, showOwner) {
   return `<span class="trunc" title="${esc(repo)}">${esc(name)} #${esc(number)}</span>`;
 }
 
-const pill = (cls, content, title) => `<span class="pill pill--${cls}"${attr("title", title)}>${content}</span>`;
-
 const CI_DOT = {
   FAILURE: ["red", "CI упал"],
   ERROR: ["red", "CI: ошибка"],
@@ -201,57 +184,27 @@ const CI_DOT = {
   EXPECTED: ["yellow", "CI ожидает запуска"],
 };
 
-/** Badges of a row; zero values are never shown. lead is "kind" for the queue, "commits" for «Ждут автора». */
-export function badgesHtml(pr, lead) {
-  const out = [];
-  if (lead === "commits") {
-    if (pr.firstCommitAfterMyReview) {
-      out.push(pill("comment", "новые коммиты", `Первый коммит после вашего ревью: ${timeAgo(pr.firstCommitAfterMyReview)}`));
-    }
-  } else if (reviewKind(pr) === "rerequest") {
-    out.push(pill("comment", "ре-ревью", "Вы уже ревьюили, автор ждёт вас снова"));
-  } else if (!pr.reviewedByOthers) {
-    out.push(pill("muted", "никто не смотрел", "Кроме вас, ревью пока никто не оставил"));
-  }
-  const approved = pr.approvedBy ?? [];
-  if (approved.length) out.push(pill("approve", `${icons.check}${approved.length}`, `Апрув: ${approved.join(", ")}`));
-  const changes = pr.changesRequestedBy ?? [];
-  if (changes.length) out.push(pill("changes", `${icons.x}${changes.length}`, `Просят изменения: ${changes.join(", ")}`));
-  const t = pr.threads ?? {};
-  const total = (t.resolved ?? 0) + (t.unresolved ?? 0);
-  if (total) out.push(pill("muted", `${icons.comment}${t.resolved ?? 0}/${total}`, `Треды: решено ${t.resolved ?? 0} из ${total}`));
-  if (t.unanswered) out.push(pill("warn", `${t.unanswered} без ответа`, "Нерешённые треды, где автор PR ещё не ответил"));
-  if (t.answered) out.push(pill("comment", `${t.answered} с ответом`, "Нерешённые треды, где последним ответил автор PR"));
-  const ci = CI_DOT[pr.ci];
-  if (ci) out.push(`<span class="st st--${ci[0]}" title="${ci[1]}">${icons.dot}</span>`);
-  return out.join("");
-}
+const statusIcon = (color, icon, title) => `<span class="st st--${color}" title="${esc(title)}">${icon}</span>`;
 
-const TIER2_REASONS = ["уже хватает апрувов", "ждёт автора после запроса изменений"];
-const SMALL_REASON = "маленький";
-
-/**
- * Grey line explaining a row's place under «Нужнее всего». It names only what the row does not
- * already show: «ре-ревью» / «никто не смотрел» are badges and «ждёт …» is in the meta line.
- */
-export function reasonText(item) {
-  const reasons = item.reasons ?? [];
-  const parts = [];
-  if (item.tier === 2) {
-    const why = reasons.find((r) => TIER2_REASONS.includes(r));
-    if (why) parts.push(why);
-  }
-  const small = item.pr ? ["XS", "S"].includes(sizeOf(item.pr)) : reasons.includes(SMALL_REASON);
-  if (small) parts.push(SMALL_REASON);
-  if (!parts.length) return "";
-  return `${item.tier === 2 ? "↓" : "↑"} ${parts.join(" · ")}`;
-}
-
-function sizeBadge(pr) {
+/** Right side of a row: size, then ✕ or ✓, unanswered threads and a red or yellow CI dot. */
+export function sideHtml(pr) {
   const size = sizeOf(pr);
   const files = pr.changedFiles ?? 0;
-  const title = `+${pr.additions} −${pr.deletions}, ${files} ${plural(files, ["файл", "файла", "файлов"])}`;
-  return `<span class="size size--${size}" title="${esc(title)}">${size}</span>`;
+  const sizeTitle = `+${pr.additions} −${pr.deletions}, ${files} ${plural(files, ["файл", "файла", "файлов"])}`;
+  const out = [`<span class="size" title="${esc(sizeTitle)}">${size}</span>`];
+  const changes = pr.changesRequestedBy ?? [];
+  const approved = pr.approvedBy ?? [];
+  if (changes.length) out.push(statusIcon("red", icons.x, `Просят изменения: ${changes.join(", ")}`));
+  else if (approved.length) out.push(statusIcon("green", icons.check, `Апрув: ${approved.join(", ")}`));
+  const t = pr.threads ?? {};
+  if (t.unanswered > 0) {
+    const resolved = t.resolved ?? 0;
+    const title = `Треды: решено ${resolved} из ${resolved + (t.unresolved ?? 0)}, без ответа автора ${t.unanswered}`;
+    out.push(`<span class="rv__threads" title="${esc(title)}">${icons.comment}${t.unanswered}</span>`);
+  }
+  const ci = CI_DOT[pr.ci];
+  if (ci) out.push(statusIcon(ci[0], icons.dot, ci[1]));
+  return `<span class="rv__side">${out.join("")}</span>`;
 }
 
 function actionsHtml(pr) {
@@ -268,29 +221,35 @@ function authorHtml(pr) {
   return `<span class="rv__author"><button class="author" type="button" data-action="hide-author" data-author="${esc(pr.author)}" data-focus="author:${esc(pr.key)}" title="${esc(what)}" aria-label="${esc(what)}"><span class="trunc">${esc(pr.author)}</span>${icons.eyeOff}</button></span>`;
 }
 
-// The empty link covers the whole row, so the author button can sit on top of it instead of inside a link.
-function rowHtml(pr, { metaTail, sub, badges, reason }, view) {
+// The empty link covers the whole row, so the author button and the right side sit on top of it, not inside a link.
+function rowHtml(pr, tail, view) {
   return `<li class="rv" data-key="${esc(pr.key)}">
     <a class="rv__cover" href="${esc(pr.url)}" data-review-url data-focus="open:${esc(pr.key)}" title="Открыть на GitHub" aria-label="${esc(pr.title)}"></a>
     <div class="rv__link">
-      <span class="rv__head"><span class="rv__title">${esc(pr.title)}</span>${sizeBadge(pr)}</span>
-      <span class="rv__meta"><span class="rv__parts">${repoRef(pr.repo, pr.number, view.showOwner)}${authorHtml(pr)}${metaTail ?? ""}</span></span>
-      ${sub ? `<span class="rv__sub">${sub}</span>` : ""}
-      ${badges ? `<span class="rv__badges">${badges}</span>` : ""}
-      ${reason ? `<span class="rv__reason">${esc(reason)}</span>` : ""}
+      <span class="rv__head"><span class="rv__title">${esc(pr.title)}</span>${sideHtml(pr)}</span>
+      <span class="rv__meta"><span class="rv__parts">${repoRef(pr.repo, pr.number, view.showOwner)}${authorHtml(pr)}${tail}</span></span>
     </div>
     ${actionsHtml(pr)}
   </li>`;
 }
 
+/** When the review was asked again (or the author pushed after your review), and your last review. */
+function rerequestTitle(pr, now) {
+  const asked = pr.requestedAt && Date.parse(pr.requestedAt) > Date.parse(pr.myLastReviewAt);
+  const parts = [];
+  if (asked) parts.push(`Перезапросили ${timeAgo(pr.requestedAt, now)}`);
+  else if (pr.firstCommitAfterMyReview) parts.push(`Новые коммиты после вашего ревью: ${timeAgo(pr.firstCommitAfterMyReview, now)}`);
+  parts.push(`ваше прошлое ревью ${timeAgo(pr.myLastReviewAt, now)}`);
+  return parts.join(" · ");
+}
+
 function queueRowHtml(item, view) {
-  const age = waitAge(item.hours);
-  const wait = `<span class="wait wait--${age}" title="Ждёт вашего ревью">ждёт ${esc(formatWait(item.hours))}</span>`;
-  return rowHtml(
-    item.pr,
-    { metaTail: wait, badges: badgesHtml(item.pr, "kind"), reason: view.sort === "need" ? reasonText(item) : "" },
-    view,
-  );
+  const again =
+    reviewKind(item.pr) === "rerequest"
+      ? `<span class="rv__tip" title="${esc(rerequestTitle(item.pr, view.now))}">ре-ревью</span>`
+      : "";
+  const wait = `<span class="wait wait--${waitAge(item.hours)}" title="Ждёт вашего ревью">ждёт ${esc(formatWait(item.hours))}</span>`;
+  return rowHtml(item.pr, again + wait, view);
 }
 
 const MY_REVIEW = {
@@ -300,9 +259,9 @@ const MY_REVIEW = {
 
 function waitingRowHtml(pr, view) {
   const what = MY_REVIEW[pr.myLastReviewState] ?? "ваше ревью";
-  // On its own line, so repo, number and author never get cut off.
-  const sub = `${esc(what)} ${esc(timeAgo(pr.myLastReviewAt, view.now))}`;
-  return rowHtml(pr, { sub, badges: badgesHtml(pr, "commits"), reason: "" }, view);
+  const mine = `<span>${esc(what)} ${esc(timeAgo(pr.myLastReviewAt, view.now))}</span>`;
+  const pushed = pr.firstCommitAfterMyReview ? `<span class="rv__new">новые коммиты</span>` : "";
+  return rowHtml(pr, mine + pushed, view);
 }
 
 function hiddenRowHtml(entry, view) {
@@ -342,18 +301,6 @@ function emptyHtml(text, extra = "") {
 
 const settingsButton = `<button class="button button--primary" data-open-options>Открыть настройки</button>`;
 
-/** Filter chips and the sort picker; empty when there is nothing to filter. */
-export function reviewToolbarHtml(view) {
-  if (view.status !== "ready" || !view.counts.all) return "";
-  const chips = FILTERS.map(([id, label]) => {
-    const n = view.counts[id];
-    const cls = ["chip", !n && "chip--zero"].filter(Boolean).join(" ");
-    return `<button class="${cls}" type="button" data-filter="${id}" data-focus="filter:${id}" aria-pressed="${view.filter === id}">${label}<span class="chip__n">${n}</span></button>`;
-  }).join("");
-  return `<div class="chips" role="group" aria-label="Фильтр">${chips}</div>
-    ${sortPickerHtml(SORTS, view.sort, 'data-sort data-focus="sort"')}`;
-}
-
 /** The compact sort dropdown of both tabs; attrs are the select's data attributes. */
 export function sortPickerHtml(sorts, value, attrs) {
   const current = sorts.find(([id]) => id === value)?.[1] ?? sorts[0][1];
@@ -364,9 +311,10 @@ export function sortPickerHtml(sorts, value, attrs) {
     </label>`;
 }
 
-const FILTER_EMPTY = {
-  first: "Нет PR на первичное ревью",
-  rerequest: "Нет PR на ре-ревью",
+// Groups of «Нужнее всего» that open with a divider: [label, tooltip].
+const DIVIDERS = {
+  approved: ["Хватает апрувов", ""],
+  changes: ["Запрошены изменения", "Кто-то попросил изменения, автор ещё не ответил"],
 };
 
 /** Markup of the list area of the tab. */
@@ -383,21 +331,18 @@ export function reviewListHtml(view) {
   }
 
   let main;
-  if (!view.counts.all) {
+  if (!view.items.length) {
     main = `<div class="empty empty--done">${icons.check}<p>Нет PR, где ждут вашего ревью</p></div>`;
-  } else if (!view.items.length) {
-    main = emptyHtml(
-      esc(FILTER_EMPTY[view.filter] ?? "Нет PR"),
-      `<button class="button" type="button" data-filter="all" data-focus="filter-reset">Показать все</button>`,
-    );
   } else {
-    let dividerShown = false;
+    const opened = new Set();
     const rows = view.items.map((item) => {
       let html = "";
-      if (view.sort === "need" && item.tier === 2 && !dividerShown) {
-        dividerShown = true;
-        const n = view.items.filter((i) => i.tier === 2).length;
-        html += `<li class="divider" title="Уже хватает апрувов или ждут ответа автора на запрос изменений">Ход не за вами<span class="divider__n">${n}</span></li>`;
+      const divider = view.sort === "need" ? DIVIDERS[item.group] : null;
+      if (divider && !opened.has(item.group)) {
+        opened.add(item.group);
+        const [label, title] = divider;
+        const n = view.items.filter((i) => i.group === item.group).length;
+        html += `<li class="divider"${attr("title", title)}>${label}<span class="divider__n">${n}</span></li>`;
       }
       return html + queueRowHtml(item, view);
     });
@@ -439,24 +384,20 @@ export function reviewListHtml(view) {
 
 // ---------- DOM ----------
 
-/** ctx = { settings, reviewState, ignored, ui, toolbar? } — toolbar is the element above the list. */
+/** ctx = { settings, reviewState, ignored, ui }. Returns the view, so the caller can fill the status line. */
 export function renderReview(listEl, ctx) {
   const view = reviewView(ctx);
   listEl.innerHTML = reviewListHtml(view);
-  if (ctx.toolbar) {
-    const html = reviewToolbarHtml(view);
-    ctx.toolbar.innerHTML = html;
-    ctx.toolbar.hidden = !html;
-  }
+  return view;
 }
 
 const TOAST_MS = 5000;
 
 /**
  * Event handlers of the tab. getContext() returns the same ctx as renderReview.
- * opts = { toolbar, toast, render: () => void, reload: () => Promise<void> }.
+ * opts = { status, toast, render: () => void, reload: () => Promise<void> } — status holds the sort picker.
  */
-export function bindReview(listEl, getContext, { toolbar, toast, render, reload }) {
+export function bindReview(listEl, getContext, { status, toast, render, reload }) {
   const send = (msg) => chrome.runtime.sendMessage(msg).catch(() => ({ ok: false }));
   const prOf = (key) => {
     const { reviewState } = getContext();
@@ -617,18 +558,13 @@ export function bindReview(listEl, getContext, { toolbar, toast, render, reload 
     }
   }
 
-  function setFilter(filter) {
-    const { ui } = getContext();
-    if (!isFilter(filter) || ui.filter === filter) return;
-    ui.filter = filter;
-    saveReviewUi(ui);
-    render();
-  }
-
   const openLink = (link, active) => {
     chrome.runtime.sendMessage({ type: "openReview", url: link.href, active });
     if (active) window.close();
   };
+  // The right side and «ре-ревью» sit above the row's link for their tooltips, so a click on them opens the PR here.
+  const linkAt = (target) =>
+    target.closest("[data-review-url]") ?? target.closest(".rv__side, .rv__tip")?.closest(".rv")?.querySelector("[data-review-url]");
 
   listEl.addEventListener("click", (e) => {
     const action = e.target.closest("[data-action]");
@@ -639,20 +575,14 @@ export function bindReview(listEl, getContext, { toolbar, toast, render, reload 
       onAction(action, e.detail === 0);
       return;
     }
-    const reset = e.target.closest("[data-filter]");
-    if (reset && listEl.contains(reset)) {
-      setFilter(reset.dataset.filter);
-      toolbar?.querySelector('[data-filter="all"]')?.focus();
-      return;
-    }
-    const link = e.target.closest("[data-review-url]");
+    const link = linkAt(e.target);
     if (!link) return;
     e.preventDefault();
     openLink(link, !(e.ctrlKey || e.metaKey)); // same rule as «Мои PR»
   });
 
   listEl.addEventListener("auxclick", (e) => {
-    const link = e.target.closest("[data-review-url]");
+    const link = linkAt(e.target);
     if (link && e.button === 1) {
       e.preventDefault();
       openLink(link, false);
@@ -672,12 +602,7 @@ export function bindReview(listEl, getContext, { toolbar, toast, render, reload 
     true,
   );
 
-  toolbar?.addEventListener("click", (e) => {
-    const chip = e.target.closest("[data-filter]");
-    if (chip) setFilter(chip.dataset.filter);
-  });
-
-  toolbar?.addEventListener("change", (e) => {
+  status?.addEventListener("change", (e) => {
     if (!e.target.matches("[data-sort]")) return;
     const { ui } = getContext();
     if (!isSort(e.target.value)) return;

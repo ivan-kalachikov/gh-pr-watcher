@@ -8,6 +8,7 @@ import {
   pruneIgnored,
   assembleReviewLists,
   authorHidden,
+  hidesApproved,
 } from "../lib/review-state.js";
 
 test("authorHidden matches logins case-insensitively and tolerates missing data", () => {
@@ -152,4 +153,23 @@ test("approved PRs do not notify unless showApproved is on", () => {
   assert.deepEqual(diffReviewQueue(prev, next, settings(true, true)).changes, []);
   const shown = { review: { ...settings(true, true).review, showApproved: true } };
   assert.equal(diffReviewQueue(prev, next, shown).changes.length, 1);
+});
+
+test("hidesApproved follows the approval rule and showApproved", () => {
+  const s = (o = {}) => ({ review: { showApproved: false, approvals: {}, ...o } });
+  const one = { repo: "o/r", reviewDecision: null, approvedBy: ["bob"] };
+  assert.equal(hidesApproved(one, s()), true);
+  assert.equal(hidesApproved(one, s({ showApproved: true })), false);
+  assert.equal(hidesApproved({ ...one, approvedBy: [] }, s()), false);
+  assert.equal(hidesApproved({ ...one, reviewDecision: "APPROVED" }, s({ approvals: { "O/R": 2 } })), false);
+  const two = { ...one, approvedBy: ["bob", "carol"], reviewDecision: "REVIEW_REQUIRED" };
+  assert.equal(hidesApproved(two, s({ approvals: { "o/r": 2 } })), true);
+  assert.equal(hidesApproved(null, s()), false);
+});
+
+test("one approval in a repo without a rule does not notify, unless the repo needs more", () => {
+  const next = queueOf(pr("a/b#1", { repo: "a/b", reviewDecision: null, approvedBy: ["bob"] }));
+  assert.deepEqual(diffReviewQueue(state({}), next, settings(true, true)).changes, []);
+  const needsTwo = { review: { ...settings(true, true).review, approvals: { "A/B": 2 } } };
+  assert.equal(diffReviewQueue(state({}), next, needsTwo).changes.length, 1);
 });

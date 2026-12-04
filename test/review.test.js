@@ -9,8 +9,10 @@ import {
   rankQueue,
   waitAge,
   formatWait,
-  WEIGHTS,
+  requiredApprovals,
+  hasEnoughApprovals,
 } from "../lib/review.js";
+import * as reviewLib from "../lib/review.js";
 
 const ME = "ivan";
 const NOW = Date.parse("2026-11-12T12:00:00Z");
@@ -58,6 +60,8 @@ const norm = (o, opts = {}) => normalizeReviewPr(node(o), ME, opts);
 // pr with a fixed wait so hours are predictable
 const waiting = (h, o = {}) => norm({ timelineItems: { nodes: [request(hoursAgo(h))] }, ...o });
 const othersReviewed = { reviews: { nodes: [review("bob", "APPROVED", "2026-11-02T00:00:00Z")] } };
+const othersCommented = { reviews: { nodes: [review("bob", "COMMENTED", "2026-11-02T00:00:00Z", { body: "hm" })] } };
+const withApprovals = (approvals) => ({ review: { approvals } });
 
 test("didReview follows the specification", () => {
   assert.equal(didReview(review(ME, "CHANGES_REQUESTED", "2026-11-01"), ME), true);
@@ -96,7 +100,7 @@ test("waiting falls back to createdAt without a request event", () => {
   assert.equal(pr.requestedAt, null);
   assert.equal(waitingSince(pr), pr.createdAt);
   const [item] = rankQueue([pr], "need", NOW);
-  assert.ok(Number.isFinite(item.score));
+  assert.ok(Number.isFinite(item.hours));
 });
 
 test("the latest request to me wins and requests to others are ignored", () => {
@@ -218,56 +222,98 @@ test("sizes follow the thresholds", () => {
   assert.equal(sizeOf({ additions: 600, deletions: 401 }), "XL");
 });
 
-test("tier 2 always ranks below tier 1", () => {
-  const a = waiting(300, { reviewDecision: "APPROVED" });
-  const b = waiting(1);
-  const ranked = rankQueue([a, b], "need", NOW);
-  assert.equal(ranked[0].pr.key, b.key);
-  assert.equal(ranked[1].tier, 2);
-  assert.equal(ranked[1].reasons[0], "уже хватает апрувов");
+test("requiredApprovals finds the repo's number case-insensitively", () => {
+  const s = withApprovals({ "VirtoCommerce/vc-frontend": 2 });
+  assert.equal(requiredApprovals("virtocommerce/VC-Frontend", s), 2);
+  assert.equal(requiredApprovals("VirtoCommerce/vc-module-x", s), null);
+  assert.equal(requiredApprovals("o/r", { review: {} }), null);
+  assert.equal(requiredApprovals("o/r", undefined), null);
 });
 
-test("changes pending on the author is tier 2", () => {
-  const pr = waiting(5, { reviews: { nodes: [review("bob", "CHANGES_REQUESTED", "2026-11-02T00:00:00Z")] } });
-  const [item] = rankQueue([pr], "need", NOW);
-  assert.equal(item.tier, 2);
-  assert.equal(item.reasons[0], "ждёт автора после запроса изменений");
+test("enough approvals: the repo's number, else GitHub's rule, else one approval", () => {
+  const pr = (n, o = {}) => ({ repo: "o/r", reviewDecision: null, approvedBy: Array.from({ length: n }, (_, i) => `u${i}`), ...o });
+  const two = withApprovals({ "o/r": 2 });
+  assert.equal(hasEnoughApprovals(pr(1, { reviewDecision: "APPROVED" }), two), false);
+  assert.equal(hasEnoughApprovals(pr(2, { reviewDecision: "REVIEW_REQUIRED" }), two), true);
+  assert.equal(hasEnoughApprovals(pr(1, { reviewDecision: "REVIEW_REQUIRED" }), {}), false);
+  assert.equal(hasEnoughApprovals(pr(0, { reviewDecision: "APPROVED" }), {}), true);
+  assert.equal(hasEnoughApprovals(pr(1, { reviewDecision: "CHANGES_REQUESTED" }), {}), false);
+  assert.equal(hasEnoughApprovals(pr(0), {}), false);
+  assert.equal(hasEnoughApprovals(pr(1), undefined), true);
+  assert.equal(hasEnoughApprovals({ repo: "o/r", reviewDecision: null }, undefined), false);
 });
 
-test("re-review outranks an equally old first review", () => {
-  const big = { additions: 150, deletions: 150 };
-  const first = waiting(10, { ...big, ...othersReviewed });
-  const again = waiting(10, {
-    ...big,
-    reviews: { nodes: [review(ME, "APPROVED", "2026-11-01T00:00:00Z"), review("bob", "APPROVED", "2026-11-02T00:00:00Z")] },
+test("an open change request outweighs approvals when counting", () => {
+  const pr = (o) => ({ repo: "o/r", reviewDecision: null, approvedBy: ["a", "b"], changesRequestedBy: ["c"], ...o });
+  assert.equal(hasEnoughApprovals(pr(), undefined), false, "no repo rule");
+  assert.equal(hasEnoughApprovals(pr(), withApprovals({ "o/r": 2 })), false, "the repo's number");
+  assert.equal(hasEnoughApprovals(pr({ changesRequestedBy: [] }), withApprovals({ "o/r": 2 })), true);
+});
+
+test("a PR without a repo rule and without approvals is never «enough approvals»", () => {
+  const nobody = waiting(5);
+  const seen = waiting(5, othersCommented);
+  assert.equal(nobody.reviewDecision, null);
+  assert.equal(rankQueue([nobody], "need", NOW)[0].group, "unreviewed");
+  assert.equal(rankQueue([seen], "need", NOW)[0].group, "rest");
+});
+
+test("an override of 2 with one approval keeps the PR in play even when GitHub says APPROVED", () => {
+  const pr = waiting(5, { ...othersReviewed, reviewDecision: "APPROVED" });
+  assert.equal(rankQueue([pr], "need", NOW, withApprovals({ "o/r": 2 }))[0].group, "rest");
+  assert.equal(rankQueue([pr], "need", NOW)[0].group, "approved");
+});
+
+test("an override hits repo names that differ only in case", () => {
+  const pr = waiting(5, { ...othersReviewed, repository: { nameWithOwner: "virtocommerce/VC-Frontend" } });
+  assert.equal(rankQueue([pr], "need", NOW, withApprovals({ "VirtoCommerce/vc-frontend": 2 }))[0].group, "rest");
+  assert.equal(rankQueue([pr], "need", NOW, withApprovals({ "VirtoCommerce/vc-frontend": 1 }))[0].group, "approved");
+});
+
+test("an approval plus pending changes goes under «Запрошены изменения», not «Хватает апрувов»", () => {
+  const pr = waiting(5, {
+    reviews: {
+      nodes: [review("bob", "APPROVED", "2026-11-02T00:00:00Z"), review("carol", "CHANGES_REQUESTED", "2026-11-02T00:00:00Z")],
+    },
   });
-  const ranked = rankQueue([first, again], "need", NOW);
-  assert.equal(ranked[0].pr.key, again.key);
-  assert.equal(ranked[0].score, 10 + WEIGHTS.rerequest);
-  assert.equal(ranked[0].score, 34);
-  assert.ok(Math.abs(ranked[1].score - 10) < 1e-9);
+  assert.equal(hasEnoughApprovals(pr, {}), false);
+  assert.equal(pr.changesPendingAuthor, true);
+  assert.equal(rankQueue([pr], "need", NOW)[0].group, "changes");
 });
 
-test("failed CI does not lower the rank", () => {
+test("«need» orders by group, then by the longest wait", () => {
+  const required = { reviewDecision: "REVIEW_REQUIRED" };
+  const rerequest = waiting(1, { ...required, reviews: { nodes: [review(ME, "COMMENTED", "2026-11-01T00:00:00Z", { body: "x" })] } });
+  const unreviewed = waiting(50, required);
+  const restOld = waiting(100, { ...required, ...othersCommented });
+  const restNew = waiting(20, { ...required, ...othersCommented });
+  const approved = waiting(300, { reviewDecision: "APPROVED" });
+  const changes = waiting(400, { reviews: { nodes: [review("carol", "CHANGES_REQUESTED", "2026-11-02T00:00:00Z")] } });
+  const ranked = rankQueue([changes, approved, restNew, restOld, unreviewed, rerequest], "need", NOW);
+  assert.deepEqual(
+    ranked.map((i) => i.pr.key),
+    [rerequest, unreviewed, restOld, restNew, approved, changes].map((p) => p.key),
+  );
+  assert.deepEqual(ranked.map((i) => i.group), ["rerequest", "unreviewed", "rest", "rest", "approved", "changes"]);
+});
+
+test("size and CI do not move a PR inside its group", () => {
+  const small = waiting(10, { additions: 1, deletions: 1 });
+  const big = waiting(12, { additions: 900, deletions: 0 });
+  assert.deepEqual(rankQueue([small, big], "need", NOW).map((i) => i.pr.key), [big.key, small.key]);
   const mk = (state) => waiting(7, { commits: { nodes: [commit("2026-11-01T00:00:00Z", state)] } });
   const [bad] = rankQueue([mk("FAILURE")], "need", NOW);
   const [good] = rankQueue([mk("SUCCESS")], "need", NOW);
-  assert.equal(bad.score, good.score);
+  assert.equal(bad.group, good.group);
+  assert.equal(bad.hours, good.hours);
 });
 
-test("reasons are capped at three", () => {
-  const pr = waiting(30, { reviewDecision: "APPROVED", additions: 1, deletions: 1 });
-  const [item] = rankQueue([pr], "need", NOW);
-  assert.equal(item.reasons.length, 3);
-  assert.deepEqual(item.reasons, ["уже хватает апрувов", "никто не смотрел", "маленький"]);
-});
-
-test("reasons for tier 1 list factors by weight, then the wait", () => {
-  const pr = waiting(50, { additions: 1, deletions: 1 });
-  const [item] = rankQueue([pr], "need", NOW);
-  assert.deepEqual(item.reasons, ["никто не смотрел", "маленький", "ждёт 2 д"]);
-  const [young] = rankQueue([waiting(6, { additions: 300, deletions: 0, ...othersReviewed })], "need", NOW);
-  assert.deepEqual(young.reasons, ["ждёт 6 ч"]);
+test("ranked items carry only pr, group and hours", () => {
+  for (const sort of ["need", "smallest"]) {
+    const [item] = rankQueue([waiting(3)], sort, NOW);
+    assert.deepEqual(Object.keys(item).sort(), ["group", "hours", "pr"]);
+  }
+  assert.equal(reviewLib.WEIGHTS, undefined);
 });
 
 test("other sorts order as described", () => {
@@ -279,7 +325,8 @@ test("other sorts order as described", () => {
   assert.deepEqual(keys("newest"), [b.key, a.key, c.key]);
   assert.deepEqual(keys("unreviewed"), [c.key, b.key, a.key]);
   assert.deepEqual(keys("smallest"), [b.key, c.key, a.key]);
-  assert.deepEqual(rankQueue([a], "oldest", NOW)[0].reasons, []);
+  // the group is there under every sort: one approval and no repo rule
+  assert.equal(rankQueue([a], "oldest", NOW)[0].group, "approved");
 });
 
 test("ties break by key", () => {

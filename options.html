@@ -91,6 +91,15 @@
           <p class="hint" id="review-status"></p>
           <label class="single single--spaced"><input type="checkbox" id="review-teams" /> Учитывать запросы на мои команды</label>
           <label class="single"><input type="checkbox" id="review-approved" /> Показывать PR, где уже хватает апрувов</label>
+
+          <h3 class="subhead">Сколько апрувов нужно</h3>
+          <p class="hint hint--top">Пусто — по правилам репозитория на GitHub, а если их нет — один апрув.</p>
+          <ul class="folders folders--approvals" id="approvals"></ul>
+          <div class="folder-add">
+            <input id="approvals-repo" type="text" autocomplete="off" spellcheck="false" placeholder="owner/name" aria-label="Добавить репозиторий вручную" />
+            <button type="button" class="button" id="approvals-add">Добавить</button>
+          </div>
+          <p class="hint" id="approvals-error" role="alert" hidden></p>
         </section>
 
         <section class="card">

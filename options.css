@@ -47,6 +47,7 @@ h1 .icon {
 input[type="password"],
 input[type="text"],
 input[type="search"],
+input[type="number"],
 textarea,
 select {
   width: 100%;
@@ -459,6 +460,11 @@ input[type="checkbox"] {
 
 .folders .chip__remove {
   flex: none;
+}
+
+.folders--approvals input {
+  flex: none;
+  width: 150px;
 }
 
 .folder-add {

@@ -57,6 +57,7 @@ test("review and claude settings get defaults and merge partially", () => {
     repos: [],
     includeTeams: false,
     showApproved: false,
+    approvals: {},
     notify: { requested: false, rerequested: false },
   });
   assert.equal(d.claude.reviewPrompt, "Сделай ревью pull request {url}");
@@ -73,6 +74,28 @@ test("review and claude settings get defaults and merge partially", () => {
   });
   assert.deepEqual(withDefaults({ review: { repos: "x" } }).review.repos, []);
   assert.deepEqual(withDefaults({ claude: { folders: ["x"] } }).claude.folders, {});
+});
+
+test("approvals keep only owner/name keys with an integer from 1 to 10", () => {
+  const approvals = {
+    "o/r": 2,
+    "O/one": 1,
+    "o/ten": 10,
+    "o/zero": 0,
+    "o/str": "2",
+    "o/big": 11,
+    "o/neg": -1,
+    "o/frac": 1.5,
+    "o/nan": NaN,
+    "o/null": null,
+    "o/*": 3,
+    "not a repo": 2,
+    "https://github.com/o/x": 2,
+  };
+  assert.deepEqual(withDefaults({ review: { approvals } }).review.approvals, { "o/r": 2, "O/one": 1, "o/ten": 10 });
+  assert.deepEqual(withDefaults({ review: { approvals: [3] } }).review.approvals, {});
+  assert.deepEqual(withDefaults({ review: { approvals: "o/r" } }).review.approvals, {});
+  assert.notEqual(withDefaults({ review: { approvals } }).review.approvals, approvals);
 });
 
 test("review request notification titles like describeChange and names the kind", () => {

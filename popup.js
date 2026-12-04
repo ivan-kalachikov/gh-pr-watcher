@@ -15,6 +15,7 @@ import {
   ownClaudeLink,
   reviewStatusSource,
   sortPickerHtml,
+  SORTS,
 } from "./popup-review.js";
 
 const AUTO_REFRESH_AFTER_MS = 60_000;
@@ -269,7 +270,6 @@ const reviewContext = () => ({
   ignored: data.ignored,
   hiddenAuthors: data.hiddenAuthors,
   ui: reviewUi,
-  toolbar: $("toolbar"),
 });
 
 function renderTabs() {
@@ -306,10 +306,11 @@ function render() {
   renderTabs();
   if (tab === "review") {
     $("mark-all").hidden = true;
-    renderStatus(data.settings, reviewStatusSource(data.settings, data.reviewState));
-    renderReview(list, reviewContext());
+    const view = renderReview(list, reviewContext());
+    const sort =
+      view.status === "ready" && view.items.length ? sortPickerHtml(SORTS, reviewUi.sort, 'data-sort data-focus="sort"') : "";
+    renderStatus(data.settings, reviewStatusSource(data.settings, data.reviewState), sort);
   } else {
-    $("toolbar").hidden = true;
     renderMine(data);
   }
   renderedTab = tab;
@@ -321,9 +322,26 @@ function render() {
   }
 }
 
+// A click needs press and release on the same node, so a storage update waits until the button is up.
+let pressed = false;
+let renderPending = false;
+
+function release() {
+  pressed = false;
+  if (!renderPending) return;
+  renderPending = false;
+  setTimeout(render);
+}
+
+document.addEventListener("pointerdown", () => (pressed = true), true);
+document.addEventListener("pointerup", release, true);
+document.addEventListener("pointercancel", release, true);
+window.addEventListener("blur", release);
+
 async function reload() {
   data = await load();
-  render();
+  if (pressed) renderPending = true;
+  else render();
 }
 
 function selectTab(next, { focus = false } = {}) {
@@ -422,7 +440,7 @@ tablist.addEventListener("keydown", (e) => {
   selectTab(next, { focus: true });
 });
 
-bindReview($("list"), reviewContext, { toolbar: $("toolbar"), toast: $("toast"), render, reload });
+bindReview($("list"), reviewContext, { status: $("status"), toast: $("toast"), render, reload });
 
 chrome.storage.onChanged.addListener((_changes, area) => {
   if (area === "local") reload();
