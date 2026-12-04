@@ -1,6 +1,6 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { buildSuggestions, buildRepoSearch, pickerItems, toggleRepo, coveringWildcard, prCountTag } from "../lib/repos.js";
+import { buildSuggestions, buildRepoSearch, pickerItems, toggleRepo, coveringWildcard, prCountTag, pickerTags } from "../lib/repos.js";
 import { searchRepositories } from "../lib/github.js";
 
 const r = (nameWithOwner, extra = {}) => ({ nameWithOwner, isArchived: false, isPrivate: false, description: null, ...extra });
@@ -116,4 +116,16 @@ test("PR-count tag shows yours out of all, or all open when none is yours", () =
   assert.equal(prCountTag({ id: "VC/*", wildcard: true, openPrs: 0 }, mine), null);
   const review = ["на ревью", "на ревью", "на ревью"];
   assert.equal(prCountTag({ openPrs: 2, totalPrs: 7 }, review).text, "2 на ревью из 7 PR");
+});
+
+test("picker tags: what covers the row, or its kind, count, origin, archive and privacy", () => {
+  const forms = ["мой", "моих", "моих"];
+  assert.deepEqual(pickerTags({ id: "VC/front", coveredBy: "VC/*", openPrs: 2, isPrivate: true }, forms), [{ text: "входит в VC/*" }]);
+  assert.deepEqual(pickerTags({ id: "VC/*", wildcard: true, openPrs: 0 }, forms), [{ text: "все репозитории" }]);
+  assert.deepEqual(pickerTags({ id: "a/b", openPrs: 2, totalPrs: 9, archived: true, isPrivate: true }, forms), [
+    { accent: true, text: "2 моих из 9 PR" },
+    { text: "архив" },
+    { text: "", icon: "lock", title: "Приватный" },
+  ]);
+  assert.deepEqual(pickerTags({ id: "a/b", openPrs: 0, manual: true }, forms), [{ text: "добавить вручную" }]);
 });

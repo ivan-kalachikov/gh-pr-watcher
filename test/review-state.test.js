@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
   EMPTY_REVIEW_STATE,
@@ -9,7 +9,14 @@ import {
   assembleReviewLists,
   authorHidden,
   hidesApproved,
+  reviewItems,
+  mergeDetails,
+  addIgnored,
+  removeIgnored,
+  addHiddenAuthor,
+  removeHiddenAuthor,
 } from "../lib/review-state.js";
+import { normalizeReviewPr } from "../lib/review.js";
 
 test("authorHidden matches logins case-insensitively and tolerates missing data", () => {
   const hidden = { bob: { login: "Bob", hiddenAt: "2026-12-01T00:00:00Z" } };
@@ -172,4 +179,68 @@ test("one approval in a repo without a rule does not notify, unless the repo nee
   assert.deepEqual(diffReviewQueue(state({}), next, settings(true, true)).changes, []);
   const needsTwo = { review: { ...settings(true, true).review, approvals: { "A/B": 2 } } };
   assert.equal(diffReviewQueue(state({}), next, needsTwo).changes.length, 1);
+});
+
+test("reviewItems lists every PR of both search lists once", () => {
+  const item = (key, id = key) => ({ key, id, updatedAt: "2026-11-01T00:00:00Z" });
+  const items = reviewItems({ queue: [item("a/b#1"), item("a/b#2")], waiting: [item("a/b#2", "other"), item("a/b#3")] });
+  assert.deepEqual(
+    items.map((i) => [i.key, i.id]),
+    [
+      ["a/b#1", "a/b#1"],
+      ["a/b#2", "other"],
+      ["a/b#3", "a/b#3"],
+    ],
+  );
+});
+
+test("mergeDetails normalizes fetched nodes, keeps cached ones and drops PRs no longer listed", () => {
+  const node = (id, number, over = {}) => ({
+    id,
+    number,
+    title: `PR ${number}`,
+    url: `https://github.com/a/b/pull/${number}`,
+    updatedAt: "2026-11-10T00:00:00Z",
+    createdAt: "2026-11-01T00:00:00Z",
+    repository: { nameWithOwner: "a/b" },
+    author: { __typename: "User", login: "alice" },
+    timelineItems: { nodes: [{ createdAt: "2026-11-02T00:00:00Z", requestedReviewer: { slug: "core" } }] },
+    ...over,
+  });
+  const cached = { pr: { key: "a/b#2" }, fetchedAt: 1 };
+  const cache = { "a/b#2": cached, "a/b#9": { pr: { key: "a/b#9" }, fetchedAt: 1 } };
+  const items = [
+    { key: "a/b#1", id: "PR_1" },
+    { key: "a/b#2", id: "PR_2" },
+    { key: "a/b#3", id: "PR_3" },
+  ];
+  const fresh = node("PR_1", 1);
+  const details = mergeDetails(items, [fresh], cache, { viewer: "ivan", includeTeams: true, now: 500 });
+  assert.deepEqual(Object.keys(details), ["a/b#1", "a/b#2"]);
+  assert.deepEqual(details["a/b#1"], { pr: normalizeReviewPr(fresh, "ivan", { includeTeams: true }), fetchedAt: 500 });
+  assert.equal(details["a/b#1"].pr.requestedAt, "2026-11-02T00:00:00Z");
+  assert.equal(details["a/b#2"], cached);
+  const noTeams = mergeDetails(items, [fresh], {}, { viewer: "ivan", includeTeams: false, now: 500 });
+  assert.equal(noTeams["a/b#1"].pr.requestedAt, null);
+});
+
+test("addIgnored records a listed PR with what the settings page shows, removeIgnored returns it", () => {
+  const listed = { title: "Fix", url: "https://github.com/a/b/pull/1", repo: "a/b", number: 1, author: "bob" };
+  const review = { queue: { "a/b#1": listed }, waiting: { "a/b#2": { ...listed, number: 2 } } };
+  const now = "2026-12-01T00:00:00Z";
+  const ignored = addIgnored({}, review, "a/b#1", now);
+  assert.deepEqual(ignored, {
+    "a/b#1": { ignoredAt: now, title: "Fix", url: "https://github.com/a/b/pull/1", repo: "a/b", number: 1 },
+  });
+  assert.equal(addIgnored({}, review, "a/b#2", now)["a/b#2"].number, 2);
+  const before = { "x/y#1": { ignoredAt: now } };
+  assert.equal(addIgnored(before, review, "a/b#7", now), before);
+  assert.deepEqual(removeIgnored({ ...ignored, ...before }, "a/b#1"), before);
+});
+
+test("hidden authors are keyed by lower-case login and added once", () => {
+  const hidden = addHiddenAuthor({}, "Bob", "2026-12-01T00:00:00Z");
+  assert.deepEqual(hidden, { bob: { login: "Bob", hiddenAt: "2026-12-01T00:00:00Z" } });
+  assert.equal(addHiddenAuthor(hidden, "BOB", "2026-12-02T00:00:00Z"), hidden);
+  assert.deepEqual(removeHiddenAuthor({ ...hidden, carol: { login: "carol" } }, "bOb"), { carol: { login: "carol" } });
 });

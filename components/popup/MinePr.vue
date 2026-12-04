@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import AppIcon from "../AppIcon.vue";
+import StatusIcon from "./StatusIcon.vue";
+import UnreadPills from "./UnreadPills.vue";
+import { ciStatus, isUnread, prMeta, reviewStatus, unreadPills, type MinePr } from "../../lib/mine-view.js";
+import { linkHandlers, usePopupLinks } from "../../composables/usePopupLinks";
+
+const props = defineProps<{ pr: MinePr }>();
+const emit = defineEmits<{ claude: [pr: MinePr] }>();
+
+const links = usePopupLinks();
+const open = linkHandlers((active) => links.openPr(props.pr, active));
+const review = computed(() => reviewStatus(props.pr));
+const ci = computed(() => ciStatus(props.pr));
+const pills = computed(() => unreadPills(props.pr.unread));
+</script>
+
+<template>
+  <li class="pr" :class="{ 'pr--unread': isUnread(pr), 'pr--draft': pr.isDraft }">
+    <a class="pr__link" :href="pr.url" title="Открыть на GitHub" v-on="open">
+      <span class="pr__state"><AppIcon name="pr" /></span>
+      <span class="pr__main">
+        <span class="pr__title">{{ pr.title }}</span>
+        <span class="pr__meta">{{ prMeta(pr) }}</span>
+      </span>
+      <span class="pr__side">
+        <span class="pr__status"><StatusIcon v-if="review" v-bind="review" /><StatusIcon v-if="ci" v-bind="ci" /></span>
+        <span v-if="pills.length" class="pr__pills"><UnreadPills :pills="pills" /></span>
+      </span>
+    </a>
+    <span class="row-actions row-actions--mine">
+      <button class="act" type="button" title="Открыть в Claude" :aria-label="`Открыть #${pr.number} в Claude`" @click="emit('claude', pr)">
+        <AppIcon name="claude" />
+      </button>
+    </span>
+  </li>
+</template>

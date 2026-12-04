@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { MINE_SORTS, isMineSort, sortMine } from "../lib/mine-sort.js";
 

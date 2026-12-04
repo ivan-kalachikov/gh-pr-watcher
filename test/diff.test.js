@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { diffPullRequests, markRead, markAllRead, totalUnread } from "../lib/diff.js";
 import { withDefaults } from "../lib/settings.js";

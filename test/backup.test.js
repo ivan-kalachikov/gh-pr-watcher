@@ -1,6 +1,17 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { BACKUP_APP, BACKUP_VERSION, buildBackup, parseBackup, importedStorage, backupFileName, tokenChangeResets, importPlan } from "../lib/backup.js";
+import {
+  BACKUP_APP,
+  BACKUP_VERSION,
+  buildBackup,
+  parseBackup,
+  importedStorage,
+  backupFileName,
+  tokenChangeResets,
+  importPlan,
+  readLocalStorage,
+  replaceLocalStorage,
+} from "../lib/backup.js";
 
 const storage = {
   settings: { token: "secret", repos: ["o/r"], review: { repos: ["o/*"] } },
@@ -66,4 +77,36 @@ test("import writes in one go: keys missing from the file are removed, not clear
   const { set, remove } = importPlan({ settings: {}, extra: 1, state: {} }, parsed);
   assert.deepEqual(Object.keys(set).sort(), Object.keys(storage).sort());
   assert.deepEqual(remove, ["extra"]);
+});
+
+function memoryLocalStorage(entries = {}) {
+  const map = new Map(Object.entries(entries));
+  return {
+    get length() {
+      return map.size;
+    },
+    key: (i) => [...map.keys()][i] ?? null,
+    getItem: (k) => map.get(k) ?? null,
+    setItem: (k, v) => map.set(k, String(v)),
+    clear: () => map.clear(),
+    entries: () => Object.fromEntries(map),
+  };
+}
+
+test("the popup's localStorage is read whole and replaced whole; an unreadable one is skipped", () => {
+  const ls = memoryLocalStorage({ popupTab: "review", stale: "x" });
+  assert.deepEqual(readLocalStorage(ls), { popupTab: "review", stale: "x" });
+  replaceLocalStorage({ popupTab: "mine", mineSort: "new" }, ls);
+  assert.deepEqual(ls.entries(), { popupTab: "mine", mineSort: "new" });
+
+  const broken = {
+    get length() {
+      throw new Error("denied");
+    },
+    clear() {
+      throw new Error("denied");
+    },
+  };
+  assert.deepEqual(readLocalStorage(broken), {});
+  assert.doesNotThrow(() => replaceLocalStorage({ a: "b" }, broken));
 });

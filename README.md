@@ -1,11 +1,58 @@
 # GitHub PR Watcher
 
-Chrome extension (MV3) that watches your open pull requests in chosen repositories and sends a system notification when someone comments, approves, requests changes, or CI finishes.
+AI agents open pull requests faster than anyone can read them. Some are yours: they need an answer to a comment, a fix for a red build, a merge. Some are waiting for your review. Email digests and a row of GitHub tabs no longer keep up.
+
+GitHub PR Watcher is a Chrome extension that keeps both lists in one popup: what changed on your PRs since you last looked, and the review queue in the order to open it.
+
+![A short tour of GitHub PR Watcher](docs/images/tour.gif)
+
+The interface is in Russian for now; the pictures show the English one that is on its way.
+
+## Your PRs: only what changed
+
+![My PRs: new comments, failed CI and approvals are marked; drafts go last](docs/images/mine.png)
+
+New comments, approvals, change requests and CI results stay marked until you open the PR. Drafts sink to the bottom, and the sort picker sits in the status line.
+
+## A review queue in the order to open it
+
+![Review queue: re-reviews first, then PRs nobody has looked at, approved ones below a divider](docs/images/review.png)
+
+Re-review requests come first, then PRs nobody has reviewed yet, then the rest. PRs that already have enough approvals, and PRs waiting for the author after a change request, go below dividers.
+
+## Hand it to Claude, or hide it for now
+
+![Hover a row to open it in Claude Code or hide it; the undo toast brings it back](docs/images/handoff.png)
+
+One click opens Claude Code with a prompt for the PR. Hide a PR or every PR of a noisy author, and undo with Ctrl+Z.
+
+## It tells you when something needs you
+
+![A badge with the unread count and desktop notifications](docs/images/notify.png)
+
+The toolbar badge counts unread events on your PRs, and desktop notifications cover comments, reviews, CI and review requests. Everything runs in the browser: the token never leaves this Chrome profile except for requests to `api.github.com`.
 
 ## Install
 
-1. `chrome://extensions` → enable **Developer mode** → **Load unpacked** → pick this folder.
-2. The settings page opens on install. Paste a token, list repositories, save.
+Needs Node 22.
+
+```bash
+npm ci
+npm run build
+```
+
+Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick `.output/chrome-mv3`. The settings page opens on install: paste a token, pick repositories, save.
+
+### Switching from the old build
+
+Earlier versions were loaded from the repository root. The new build is a different folder, so Chrome treats it as a new extension with empty settings. To keep your token, repositories, hidden PRs and popup state:
+
+1. In the old extension's settings, under «Перенос настроек», turn on «Включить токен» and click «Экспорт…».
+2. Build and load `.output/chrome-mv3` as above.
+3. In the new extension's settings, click «Импорт…» and pick the file.
+4. Remove the old extension in `chrome://extensions`, and delete the exported file: it holds your token.
+
+The new build has a fixed extension ID, so later rebuilds and folder moves keep the settings.
 
 ## Token
 
@@ -22,7 +69,7 @@ The review queue needs nothing more: reading pull requests is enough.
 
 The token stays in `chrome.storage.local` of this Chrome profile and is sent only to `api.github.com`.
 
-## Behaviour
+## How it works
 
 - Repositories are picked from a searchable list: repositories where you have open or recent PRs, "all repositories" of each owner among them, and GitHub repository search as you type (your owners first). An exact `owner/name` or GitHub URL can be added even if search does not find it.
 - One GraphQL request per poll (`search` for `is:pr is:open author:<you>`, split into chunks under the 256-character search limit).
@@ -49,8 +96,13 @@ The token stays in `chrome.storage.local` of this Chrome profile and is sent onl
 - Optional folder per repository (absolute path). It adds `folder=` to the link, and Claude Desktop asks to confirm it. Without a folder the parameter is omitted.
 - Chrome asks once to allow opening Claude (tick "always allow"). The link opens in the current tab, so no blank tab is left behind.
 
-## Tests
+## Development
 
 ```bash
-npm test
+npm run dev        # Chrome with the extension, reloads on save
+npm test           # Vitest
+npm run typecheck  # vue-tsc
+npm run zip        # store zip in .output/
 ```
+
+Vue 3 + TypeScript on [WXT](https://wxt.dev). `lib/` holds the plain-JS logic, `entrypoints/` the service worker, popup and settings page, `components/` and `composables/` the Vue parts. Browser APIs are used only in `platform/extension.ts`, so the same UI can later run in a desktop app.

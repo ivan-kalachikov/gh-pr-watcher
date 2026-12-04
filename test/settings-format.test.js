@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { normalizeRepo, prMatchesRepo, withDefaults } from "../lib/settings.js";
 import { describeChange, describeReviewRequest, plural, timeAgo } from "../lib/format.js";
