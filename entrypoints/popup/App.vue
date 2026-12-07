@@ -12,6 +12,7 @@ import ReviewTab from "../../components/popup/ReviewTab.vue";
 import UndoToast from "../../components/popup/UndoToast.vue";
 import { usePlatform } from "../../composables/usePlatform";
 import { usePopupData } from "../../composables/usePopupData";
+import { useMineRead } from "../../composables/useMineRead";
 import { usePopupLinks } from "../../composables/usePopupLinks";
 import { useReviewActions, useReviewUi } from "../../composables/useReviewActions";
 import { useUndoToast } from "../../composables/useUndoToast";
@@ -35,7 +36,9 @@ type Tab = "mine" | "review";
 const { t } = useI18n();
 const platform = usePlatform();
 const data = usePopupData(platform.storage.local);
-const { settings, state, reviewState, ignored, hiddenAuthors, loaded } = data;
+const { settings, reviewState, ignored, hiddenAuthors, loaded } = data;
+const mineRead = useMineRead(platform.messaging, data);
+const state = mineRead.state;
 const links = usePopupLinks();
 const ui = useReviewUi();
 const actions = useReviewActions(platform.messaging, ui, data);
@@ -140,7 +143,7 @@ async function refresh() {
 }
 
 function markAllRead() {
-  void platform.messaging.send({ type: "markAllRead" }).catch(() => undefined);
+  void mineRead.markAllRead();
 }
 
 void data.ready.then(() => {
@@ -192,7 +195,14 @@ void data.ready.then(() => {
       <EmptyState v-if="nothingFound" :text="t('search.nothingFound')">
         <button class="button" type="button" @click="clearSearch">{{ t("search.clear") }}</button>
       </EmptyState>
-      <MineTab v-else-if="tab === 'mine'" :view="mineFound" :settings="settings" :viewer="state.viewer ?? null" :searching="searching" />
+      <MineTab
+        v-else-if="tab === 'mine'"
+        :view="mineFound"
+        :settings="settings"
+        :viewer="state.viewer ?? null"
+        :searching="searching"
+        @read="mineRead.markRead($event.key)"
+      />
       <ReviewTab
         v-else
         :view="reviewFound"

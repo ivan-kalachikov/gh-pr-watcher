@@ -352,6 +352,10 @@ export default defineBackground({
       const handlers = {
         refresh: () => poll(),
         open: () => openPr(msg.url as string, msg.key, msg.active !== false),
+        markRead: async () => {
+          const key = msg.key;
+          if (typeof key === "string") await updateState((prs) => markRead(prs, key));
+        },
         markAllRead: () => updateState(markAllRead),
         ignore: () => ignoreReview(msg.key),
         unignore: () => unignoreReview(msg.key),

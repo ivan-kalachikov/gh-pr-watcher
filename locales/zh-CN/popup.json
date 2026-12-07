@@ -23,6 +23,8 @@
     "openOnGithub": "在 GitHub 上打开",
     "openInClaude": "在 Claude 中打开",
     "openNumberInClaude": "在 Claude 中打开 #{number}",
+    "markRead": "标为已读",
+    "markReadNumber": "将 #{number} 标为已读",
     "copyLink": "复制链接",
     "copyLinkNumber": "复制 #{number} 的链接",
     "linkCopied": "链接已复制",

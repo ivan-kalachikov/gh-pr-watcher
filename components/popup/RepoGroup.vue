@@ -7,7 +7,7 @@ import UnreadPills from "./UnreadPills.vue";
 import { repoSummary, type MinePr as Pr, type RepoGroup } from "../../lib/mine-view.js";
 
 const props = defineProps<{ group: RepoGroup; open: boolean }>();
-const emit = defineEmits<{ toggle: [open: boolean]; claude: [pr: Pr] }>();
+const emit = defineEmits<{ toggle: [open: boolean]; claude: [pr: Pr]; read: [pr: Pr] }>();
 
 const { t } = useI18n();
 const owner = computed(() => props.group.repo.split("/")[0]);
@@ -34,7 +34,7 @@ function onToggle(e: Event) {
       </span>
     </summary>
     <ul>
-      <MinePr v-for="pr in group.prs" :key="pr.key" :pr="pr" @claude="emit('claude', $event)" />
+      <MinePr v-for="pr in group.prs" :key="pr.key" :pr="pr" @claude="emit('claude', $event)" @read="emit('read', $event)" />
     </ul>
   </details>
 </template>

@@ -23,6 +23,8 @@
     "openOnGithub": "Abrir en GitHub",
     "openInClaude": "Abrir en Claude",
     "openNumberInClaude": "Abrir #{number} en Claude",
+    "markRead": "Marcar como leído",
+    "markReadNumber": "Marcar #{number} como leído",
     "copyLink": "Copiar enlace",
     "copyLinkNumber": "Copiar enlace a #{number}",
     "linkCopied": "Enlace copiado",

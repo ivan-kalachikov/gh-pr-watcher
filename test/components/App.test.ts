@@ -236,6 +236,47 @@ test("«mark all read» shows on «Мои PR» while something is unread", async
   assert.equal(w.find(".pr--unread").exists(), false);
 });
 
+test("an unread PR is marked read from its row without opening it; other PRs stay unread", async () => {
+  const data = stored();
+  data.state.prs = byKey(mine(1, { unread: { ...noUnread, comments: 2 } }), mine(2, { unread: { ...noUnread, approvals: 1 } }), mine(3));
+  const { w, stub } = await mountPopup(data);
+  const row = (n: number) => w.findAll(".pr").find((r) => r.find(".pr__meta").text().startsWith(`#${n} `))!;
+  assert.equal(row(3).find(".act--read").exists(), false);
+  const read = row(1).find(".act--read");
+  assert.equal(read.attributes("title"), "Отметить прочитанным");
+  assert.equal(read.attributes("aria-label"), "Отметить #1 прочитанным");
+
+  stub.hold();
+  await read.trigger("click");
+  await flushPromises();
+  assert.deepEqual(stub.sent, [{ type: "markRead", key: mine(1).key }]);
+  assert.equal(row(1).classes("pr--unread"), false, "clears at once, while the background is still busy");
+  assert.equal(row(1).find(".act--read").exists(), false);
+  assert.ok(row(2).classes("pr--unread"));
+  assert.equal(w.find("#mark-all").attributes("hidden"), undefined);
+
+  stub.release();
+  await flushPromises();
+  assert.equal(vi.mocked(window.close).mock.calls.length, 0);
+  assert.equal(stub.data.state.prs[mine(1).key].unread.comments, 0);
+  assert.equal(row(1).classes("pr--unread"), false);
+  assert.ok(row(2).classes("pr--unread"));
+});
+
+test("«Mark all as read» clears the rows at once, while the background is still busy", async () => {
+  const data = stored();
+  data.state.prs = byKey(mine(1, { unread: { ...noUnread, comments: 2 } }));
+  const { w, stub } = await mountPopup(data);
+  stub.hold();
+  await w.find("#mark-all").trigger("click");
+  await flushPromises();
+  assert.equal(w.find(".pr--unread").exists(), false);
+  assert.equal(w.find("#mark-all").attributes("hidden"), "");
+  stub.release();
+  await flushPromises();
+  assert.equal(w.find(".pr--unread").exists(), false);
+});
+
 test("a click on a PR opens it and closes the popup; Ctrl, Cmd or the middle button open it in the background", async () => {
   const { w, stub } = await mountPopup();
   const link = w.find(".pr__link");
@@ -277,7 +318,7 @@ test("a review row opens from anywhere on it, including the right side and «р�
 test("the Claude buttons hand claude:// links to the background and close the popup", async () => {
   const { w, stub } = await mountPopup();
   const settings = withDefaults(stored().settings);
-  await w.find(".row-actions--mine .act:not(.act--copy)").trigger("click");
+  await w.find(".row-actions--mine .act--claude").trigger("click");
   assert.deepEqual(stub.sent.at(-1), { type: "openClaude", url: ownClaudeLink(settings, mine(1), "ivan") });
 
   await w.find("#tab-review").trigger("click");

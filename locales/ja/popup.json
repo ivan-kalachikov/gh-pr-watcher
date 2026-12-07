@@ -23,6 +23,8 @@
     "openOnGithub": "GitHub で開く",
     "openInClaude": "Claude で開く",
     "openNumberInClaude": "#{number} を Claude で開く",
+    "markRead": "既読にする",
+    "markReadNumber": "#{number} を既読にする",
     "copyLink": "リンクをコピー",
     "copyLinkNumber": "#{number} のリンクをコピー",
     "linkCopied": "リンクをコピーしました",

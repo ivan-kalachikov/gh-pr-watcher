@@ -11,6 +11,7 @@ import { usePopupLinks } from "../../composables/usePopupLinks";
 
 /** While searching every group with a match shows open; the stored collapsed repos stay as they are. */
 const props = defineProps<{ view: MineView; settings: Settings; viewer: string | null; searching?: boolean }>();
+const emit = defineEmits<{ read: [pr: MinePr] }>();
 
 const { t } = useI18n();
 const links = usePopupLinks();
@@ -39,6 +40,7 @@ function openClaude(pr: MinePr) {
       :open="searching || !collapsed.has(group.repo)"
       @toggle="toggle(group.repo, $event)"
       @claude="openClaude"
+      @read="emit('read', $event)"
     />
     <EmptyState v-if="!view.active.length" :text="t('emptyState.mineNone')" />
     <div v-if="view.quiet.length" class="quiet">

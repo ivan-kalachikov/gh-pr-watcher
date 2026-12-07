@@ -9,7 +9,7 @@ import { ciStatus, isUnread, prMeta, reviewStatus, unreadPills, type MinePr } fr
 import { linkHandlers, usePopupLinks } from "../../composables/usePopupLinks";
 
 const props = defineProps<{ pr: MinePr }>();
-const emit = defineEmits<{ claude: [pr: MinePr] }>();
+const emit = defineEmits<{ claude: [pr: MinePr]; read: [pr: MinePr] }>();
 
 const { t } = useI18n();
 const links = usePopupLinks();
@@ -33,8 +33,11 @@ const pills = computed(() => unreadPills(props.pr.unread));
     </a>
     <span class="row-anchor">
       <span class="row-actions row-actions--mine">
+        <button v-if="isUnread(pr)" class="act act--read" type="button" :title="t('links.markRead')" :aria-label="t('links.markReadNumber', { number: pr.number })" @click="emit('read', pr)">
+          <AppIcon name="check" />
+        </button>
         <CopyLinkButton :url="pr.url" :number="pr.number" />
-        <button class="act" type="button" :title="t('links.openInClaude')" :aria-label="t('links.openNumberInClaude', { number: pr.number })" @click="emit('claude', pr)">
+        <button class="act act--claude" type="button" :title="t('links.openInClaude')" :aria-label="t('links.openNumberInClaude', { number: pr.number })" @click="emit('claude', pr)">
           <AppIcon name="claude" />
         </button>
       </span>

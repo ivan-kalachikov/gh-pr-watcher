@@ -1,7 +1,7 @@
 import { vi } from "vitest";
 import type { KeyValueStore, Platform, StorageChanges } from "../../platform";
 import { PLATFORM } from "../../composables/usePlatform";
-import { markAllRead } from "../../lib/diff.js";
+import { markAllRead, markRead } from "../../lib/diff.js";
 import { addIgnored, removeIgnored, addHiddenAuthor, removeHiddenAuthor } from "../../lib/review-state.js";
 
 type Data = Record<string, any>;
@@ -59,6 +59,7 @@ export function platformStub(initial: Data = {}) {
     unhideAuthor: (msg) => local.store.set({ reviewHiddenAuthors: removeHiddenAuthor(local.data.reviewHiddenAuthors ?? {}, msg.author) }),
     unignoreAll: () => local.store.set({ reviewIgnored: {}, reviewHiddenAuthors: {} }),
     markAllRead: () => local.store.set({ state: { ...local.data.state, prs: markAllRead(local.data.state?.prs ?? {}) } }),
+    markRead: (msg) => local.store.set({ state: { ...local.data.state, prs: markRead(local.data.state?.prs ?? {}, msg.key as string) } }),
   };
 
   const platform: Platform = {
