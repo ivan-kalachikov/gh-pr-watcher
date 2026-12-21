@@ -244,7 +244,9 @@ echo "== D-Bus Send bad json"; gdbus call --session --dest $BUS_NAME --object-pa
 WINDOWS="global.display.list_all_windows().map((w) => w.get_title()).join(\" | \")"
 prefs_shown() { shell_eval "$WINDOWS" | grep -q "GitHub PR Watcher"; }
 echo "== preferences"
-gnome-extensions prefs "$UUID"
+# Without --fixtures the first enable is an install without a token, which opens them already
+# (GNOME Shell then refuses a second window); the checks below work on that window.
+gnome-extensions prefs "$UUID" || echo "(already open: opened by the first enable)"
 wait_for 30 prefs_shown || fail "the preferences window did not open"
 python3 "$ROOT/gnome/scripts/prefs-a11y.py" wait button "Check access|Проверить доступ" 20 || fail "the preferences show no General page"
 echo "windows: $(shell_eval "$WINDOWS")"
