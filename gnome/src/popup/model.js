@@ -47,6 +47,9 @@ export function withReadMarks(state, read = {}) {
   return { ...state, prs: pending.reduce(markRead, state.prs) };
 }
 
+/** Stands in for the token in the list views while the keyring cannot be read; never sent anywhere. */
+const KEYRING_UNREADABLE = "(keyring unreadable)";
+
 /** A tab counter: "99+" past 99. */
 export const badge = (n) => (n > 99 ? "99+" : String(n));
 
@@ -95,8 +98,11 @@ export function menuModel({ data, secretError = null, tab, query, mineSort, revi
   const { settings, reviewState, ignored, hiddenAuthors } = data;
   const state = withReadMarks(data.state, read);
 
-  const mine = mineView({ settings, state, sort: mineSort });
-  const review = reviewView({ settings, reviewState, ignored, hiddenAuthors, ui: reviewUi, now });
+  // An unreadable keyring hides the token, not the lists: they show what is stored under the
+  // keyring banner (as offline), not the "add a token" setup hint.
+  const listSettings = secretError && !settings.token ? { ...settings, token: KEYRING_UNREADABLE } : settings;
+  const mine = mineView({ settings: listSettings, state, sort: mineSort });
+  const review = reviewView({ settings: listSettings, reviewState, ignored, hiddenAuthors, ui: reviewUi, now });
 
   // One query for both tabs, only while a tab has a list to search.
   const searchShown = mine.status === "ready" || review.status === "ready";

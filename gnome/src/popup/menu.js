@@ -8,6 +8,7 @@
 //
 // Tab bodies are `MenuTab`s: «Мои PR» is mine-tab.js, «На ревью» is review-tab.js.
 import Clutter from "gi://Clutter";
+import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import St from "gi://St";
 import { ensureActorVisibleInScrollView } from "resource:///org/gnome/shell/misc/animationUtils.js";
@@ -41,6 +42,7 @@ import { IconSet, NaturalBox, SortPicker, Tooltips, hasModifiers, isCtrl } from 
  *   markRead: (key: string) => void,
  *   copy: (url: string) => Promise<boolean>,
  *   openClaude: (url: string) => void,
+ *   claudeShown: () => boolean,
  *   openSettings: (section: string | null) => void,
  *   clearSearch: () => void,
  *   close: () => void,
@@ -95,6 +97,15 @@ export function buildMenu(indicator, ctx) {
   return new PrMenu(indicator, ctx);
 }
 
+/** Whether some app opens claude:// links (the Claude desktop app registers the scheme). */
+function claudeHandled() {
+  try {
+    return Gio.AppInfo.get_default_for_uri_scheme("claude") !== null;
+  } catch {
+    return true; // unknown: keep the buttons
+  }
+}
+
 class PrMenu {
   constructor(indicator, ctx) {
     this._ctx = ctx;
@@ -110,6 +121,7 @@ class PrMenu {
     this._read = { pending: new Set(), all: false };
     this._data = null;
     this._secretError = null;
+    this._claudeShown = true; // checked on every opening: is there an app for claude:// links?
     this._model = menuModel({ data: null, tab: this._tab, query: "", mineSort: this._mineSort, reviewUi: this._reviewUi });
     this._refreshing = false;
     this._loading = null;
@@ -178,6 +190,7 @@ class PrMenu {
         this._send({ type: "openClaude", url });
         this._close();
       },
+      claudeShown: () => this._claudeShown,
       openSettings: (section) => this._openSettings(section),
       clearSearch: () => this.clearSearch(),
       close: () => this._close(),
@@ -439,6 +452,8 @@ class PrMenu {
       return;
     }
     // Like a freshly opened popup: empty search, both lists at the top, then a check when due.
+    // Without an app for claude:// links the Claude buttons would do nothing: they go.
+    this._claudeShown = claudeHandled();
     this._entry.set_text("");
     for (const { scroll } of Object.values(this._tabs)) scroll.vadjustment.value = 0;
     this._render();

@@ -104,6 +104,21 @@ test("a keyring failure replaces the stored error with an auth error that links 
   assert.equal(m.status.error.section, "general");
 });
 
+test("an unreadable keyring shows the stored lists with the keyring banner, not the setup hint", () => {
+  const locked = { ...raw(), settings: { ...raw().settings, token: "" } };
+  const data = popupData(locked);
+  const without = menuModel({ data, tab: "mine", query: "", mineSort: "need", reviewUi: reviewUi(), now: NOW });
+  assert.equal(without.mine.status, "setup"); // no token and no keyring error: the setup hint
+  for (const tab of ["mine", "review"]) {
+    const m = menuModel({ data, secretError: "Keyring locked", tab, query: "", mineSort: "need", reviewUi: reviewUi(), now: NOW });
+    assert.equal(m.mine.status, "ready");
+    assert.equal(m.review.status, "ready");
+    assert.ok(m.mine.active.length > 0 && m.review.items.length > 0);
+    assert.equal(m.status.error.message, "Keyring locked");
+    assert.equal(m.settings.token, ""); // the views only: nothing else takes the stand-in for a token
+  }
+});
+
 test("counters: 99+, hidden at zero", () => {
   assert.equal(badge(100), "99+");
   assert.equal(badge(99), "99");

@@ -20,6 +20,7 @@ import { ClampedLabel, CopyLinkButton, StatusIcon, iconButton, isCtrl } from "./
  *   open: (url: string, active: boolean) => void,
  *   copy: (url: string) => Promise<boolean>,
  *   claude: (pr: any) => void,
+ *   claudeShown: () => boolean,
  *   hide: (pr: any) => void,
  *   hideAuthor: (pr: any) => void,
  *   unhide: (key: string) => void,
@@ -230,6 +231,7 @@ class ReviewRow {
 
     this._copy.accessible_name = t("links.copyLinkNumber", { number: pr.number });
     this._claude.accessible_name = t("links.openNumberInClaude", { number: pr.number });
+    this._claude.visible = this._ctx.actions.claudeShown();
     this._hide.accessible_name = t("reviewTab.hideNumber", { number: pr.number });
     const meta = [model.ref, model.author, ...model.meta.map((part) => part.text)].filter(Boolean).join(" · ");
     this.actor.accessible_name = `${model.title}, ${meta}`;
@@ -533,6 +535,7 @@ export function createReviewTab(ctx) {
     open: (url, active) => ctx.openReview(url, active),
     copy: (url) => ctx.copy(url),
     claude: (pr) => ctx.openClaude(claudeLinkFor(model.settings, pr, "review")),
+    claudeShown: () => ctx.claudeShown(),
     hide(pr) {
       focusNext(viaKeyboard() ? nextFocusKey(rows, reviewKey(pr.key)) : null);
       void store.setHidden(pr.key, true);

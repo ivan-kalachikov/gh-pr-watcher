@@ -21,6 +21,7 @@ import { ClampedLabel, CopyLinkButton, StatusIcon, iconButton, isCtrl, pillWidge
  *   markRead: (pr: any) => void,
  *   copy: (pr: any) => Promise<boolean>,
  *   claude: (pr: any) => void,
+ *   claudeShown: () => boolean,
  *   settings: (section: string | null) => void,
  *   clearSearch: () => void,
  * }} MineActions
@@ -185,6 +186,7 @@ class PrRow {
     this._read.accessible_name = t("links.markReadNumber", { number: pr.number });
     this._copy.accessible_name = t("links.copyLinkNumber", { number: pr.number });
     this._claude.accessible_name = t("links.openNumberInClaude", { number: pr.number });
+    this._claude.visible = this._ctx.actions.claudeShown();
     this.actor.accessible_name = `${model.title}, ${model.meta}`;
     this.actor.accessible_description = t("links.openOnGithub");
   }
@@ -262,6 +264,7 @@ export function createMineTab(ctx) {
     markRead: (pr) => ctx.markRead(pr.key),
     copy: (pr) => ctx.copy(pr.url),
     claude: (pr) => ctx.openClaude(ownClaudeLink(model.settings, pr, model.viewer)),
+    claudeShown: () => ctx.claudeShown(),
     settings: (section) => ctx.openSettings(section),
     clearSearch: () => ctx.clearSearch(),
   };
