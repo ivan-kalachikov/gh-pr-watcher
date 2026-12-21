@@ -32,7 +32,9 @@
 #   --check          no window: run the shell headless, wait for the extension, read the panel
 #                    indicator through org.gnome.Shell.Eval (the shell runs with --unsafe-mode),
 #                    call the D-Bus service, toggle disable/enable three times, take a screenshot,
-#                    then stop and print the extension's log lines. Exits non-zero on a problem.
+#                    then stop and print the extension's log lines. Exits non-zero on a problem,
+#                    including any JS ERROR in the shell's or the preferences' log (except
+#                    the messages in KNOWN_SHELL_ERRORS below, none so far).
 #   --shots <dir>    no window: screenshots of the open menu and of the preferences window into
 #                    <dir> (PNG), in the dark and light styles, from the fixtures (implies
 #                    --fixtures); see devkit-shots.sh. Uses no token; only the preferences'
@@ -128,7 +130,12 @@ if [ "$TOKEN" = 1 ]; then
   export GH_PR_WATCHER_DEV_TOKEN
 fi
 
-export UUID CHECK TMP HOST_WAYLAND ROOT
+# Shell JS errors that --check tolerates, one message per line, each matched as a fixed substring
+# of the "JS ERROR: …" log line. Only for errors proven to come from GNOME Shell itself, with a
+# note on the evidence. Empty: every JS ERROR fails the check.
+KNOWN_SHELL_ERRORS=""
+
+export UUID CHECK TMP HOST_WAYLAND ROOT KNOWN_SHELL_ERRORS
 echo "Nested shell data: $XDG_DATA_HOME"
 
 if [ -n "$SHOTS" ]; then
@@ -229,6 +236,21 @@ gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/
 kill $SHELL_PID; wait $SHELL_PID 2>/dev/null || true
 echo "== shell log lines about the extension or JS errors"
 grep -n -i -E "gh-pr-watcher|GhPrWatcher|JS ERROR|JS WARNING|Extension .* had error|Exception" "$LOG" || echo "(none)"
+# Every JS ERROR of the shell fails the check (its stack follows it in the log), except the
+# messages in KNOWN_SHELL_ERRORS.
+if grep -q "JS ERROR" "$LOG"; then
+  echo "== shell JS errors with their stacks"
+  grep -n -A 12 "JS ERROR" "$LOG"
+  UNKNOWN="$(grep "JS ERROR" "$LOG" || true)"
+  while IFS= read -r known; do
+    [ -n "$known" ] && UNKNOWN="$(printf "%s\n" "$UNKNOWN" | grep -v -F -- "$known" || true)"
+  done <<< "$KNOWN_SHELL_ERRORS"
+  if [ -n "$UNKNOWN" ]; then
+    fail "the shell logged JS errors"
+  else
+    echo "(only known GNOME Shell errors, see KNOWN_SHELL_ERRORS in devkit.sh)"
+  fi
+fi
 echo "== full log: $LOG"
 exit $FAILED
 ' || STATUS=$?
