@@ -92,30 +92,35 @@ export function createStore(backend) {
     set(items) {
       return enqueue(async () => {
         const changes = {};
-        for (const [key, value] of Object.entries(items ?? {})) {
-          const text = JSON.stringify(value);
-          if (text === undefined) continue;
-          const before = await load(key);
-          if (canonical(before) === canonical(text)) continue;
-          await backend.write(key, text);
-          cache.set(key, text);
-          changes[key] = change(before, text);
+        try {
+          for (const [key, value] of Object.entries(items ?? {})) {
+            const text = JSON.stringify(value);
+            if (text === undefined) continue;
+            const before = await load(key);
+            // Always write: the cache may be stale (an external change not yet seen), so it only decides emitting.
+            await backend.write(key, text);
+            cache.set(key, text);
+            if (canonical(before) !== canonical(text)) changes[key] = change(before, text);
+          }
+        } finally {
+          emit(changes); // keys already written still report, even if a later write throws
         }
-        emit(changes);
       });
     },
 
     remove(keys) {
       return enqueue(async () => {
         const changes = {};
-        for (const key of toKeys(keys)) {
-          const before = await load(key);
-          if (before === null) continue;
-          await backend.remove(key);
-          cache.set(key, null);
-          changes[key] = change(before, null);
+        try {
+          for (const key of toKeys(keys)) {
+            const before = await load(key);
+            await backend.remove(key); // idempotent; the cache may be stale
+            cache.set(key, null);
+            if (before !== null) changes[key] = change(before, null);
+          }
+        } finally {
+          emit(changes);
         }
-        emit(changes);
       });
     },
 

@@ -146,3 +146,37 @@ test("a throwing listener does not block the others", async () => {
   await store.set({ a: 1 });
   expect(good).toHaveBeenCalled();
 });
+
+test("set writes even when the cache is stale and equals the new value", async () => {
+  const backend = fakeBackend({ k: "1" });
+  const store = createStore(backend);
+  await store.get("k"); // cache holds 1
+  backend.files.set("k", "2"); // external write the store has not seen yet
+  await store.set({ k: 1 });
+  expect(backend.files.get("k")).toBe("1");
+  expect(await store.get("k")).toEqual({ k: 1 });
+});
+
+test("remove deletes even when the cache says the key is absent", async () => {
+  const backend = fakeBackend();
+  const store = createStore(backend);
+  await store.get("k"); // cached as absent
+  backend.files.set("k", "2");
+  await store.remove("k");
+  expect(backend.files.has("k")).toBe(false);
+});
+
+test("a failing later write still emits earlier keys' changes and rejects", async () => {
+  const backend = fakeBackend();
+  const realWrite = backend.write;
+  backend.write = async (key, text) => {
+    if (key === "b") throw new Error("disk full");
+    return realWrite(key, text);
+  };
+  const store = createStore(backend);
+  const listener = vi.fn();
+  store.onChanged(listener);
+  await expect(store.set({ a: 1, b: 2 })).rejects.toThrow("disk full");
+  expect(listener).toHaveBeenCalledTimes(1);
+  expect(listener).toHaveBeenCalledWith({ a: { newValue: 1 } });
+});
