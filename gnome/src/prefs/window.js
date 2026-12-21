@@ -1,10 +1,9 @@
 // The preferences window: one Adw.PreferencesPage per Chrome tab (OPTIONS_TABS order), the page
 // from `optionsTab` first, setup marks, the save bar, and the language followed after a Save.
 //
-// Pages are built by PAGE_BUILDERS[tab](page, ctx); Task 11 swaps in the My PRs, Review and Claude
-// builders, Task 10 adds the backup group to General (see fillPreferences). A builder adds its
-// groups to the page, edits settings through ctx.model.update(), registers its texts with
-// ctx.texts.bind(), and returns { sync?, dispose? }.
+// Pages are built by PAGE_BUILDERS[tab](page, ctx); the backup group is added to General after it
+// (see fillPreferences). A builder adds its groups to the page, edits settings through
+// ctx.model.update(), registers its texts with ctx.texts.bind(), and returns { sync?, dispose? }.
 import Adw from "gi://Adw";
 import Gdk from "gi://Gdk?version=4.0";
 import GLib from "gi://GLib";
@@ -15,11 +14,16 @@ import { localeTag } from "../language.js";
 import { createSoupFetch } from "../soup-fetch.js";
 import { dataDirs, openLocalStore, openUiStorage } from "../stores.js";
 import { sendToShell } from "./dbus-client.js";
+import { devFetch } from "./dev-fetch.js";
 import { createSettingsForm, isKeyringError } from "./form.js";
 import { buildBackupGroup } from "./backup.js";
+import { buildClaudePage } from "./claude-page.js";
 import { buildGeneralPage } from "./general-page.js";
+import { buildMinePage } from "./mine-page.js";
+import { buildReviewPage } from "./review-page.js";
 import { saveFailure, setupNotes } from "./messages.js";
-import { attachSaveBar, toast } from "./save-bar.js";
+import { attachSaveBar, clearToast, toast } from "./save-bar.js";
+import { installStyle } from "./style.js";
 import { createTexts } from "./texts.js";
 
 /**
@@ -47,12 +51,11 @@ const PAGE_ICONS = {
   claude: "gh-pr-watcher-claude-symbolic",
 };
 
-/** Filled in by Task 11; until then those pages hold only their setup note. */
 const PAGE_BUILDERS = {
   general: buildGeneralPage,
-  mine: () => ({}),
-  review: () => ({}),
-  claude: () => ({}),
+  mine: buildMinePage,
+  review: buildReviewPage,
+  claude: buildClaudePage,
 };
 
 const systemLanguage = () => localeTag(GLib.get_language_names()[0]);
@@ -75,13 +78,14 @@ function pageStack(widget) {
  */
 export async function fillPreferences(window, { path }) {
   // lib/github.js calls the global fetch; GJS has none. The process outlives a window: keep one.
-  if (typeof globalThis.fetch !== "function") globalThis.fetch = createSoupFetch();
+  if (typeof globalThis.fetch !== "function") globalThis.fetch = devFetch() ?? createSoupFetch();
   const display = Gdk.Display.get_default();
   if (display) {
     const theme = Gtk.IconTheme.get_for_display(display);
     const icons = GLib.build_filenamev([path, "icons"]);
     if (!theme.get_search_path().includes(icons)) theme.add_search_path(icons);
   }
+  installStyle();
   window.set_default_size(720, 820);
   window.search_enabled = false;
 
@@ -182,6 +186,8 @@ export async function fillPreferences(window, { path }) {
     texts,
     dirty: () => model.dirty(),
     save: async () => {
+      // Saving commits the token field like Enter does (Ctrl+S inside it): suggestions follow.
+      model.applyToken();
       try {
         const settings = await model.save();
         if (showLanguage(settings.language)) texts.refresh();
@@ -205,6 +211,12 @@ export async function fillPreferences(window, { path }) {
   window.connect("notify::visible-page-name", () => {
     const tab = OPTIONS_TABS.find((name) => name === window.visible_page_name);
     if (tab) saveOptionsTab(tab, ui);
+    // GTK hands the focus to the new page's first focusable widget: the «Save» of the unsaved
+    // changes banner, where Space would save. Nothing focused is the calmer start.
+    GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+      if (!closed && window.get_focus()?.get_ancestor(Adw.Banner.$gtype)) window.set_focus(null);
+      return GLib.SOURCE_REMOVE;
+    });
   });
   // GTK focuses the first entry, the token field, and selects its text. Right while there is no
   // token (the cursor waits there), but with one, a keystroke would replace it.
@@ -222,6 +234,7 @@ export async function fillPreferences(window, { path }) {
   window.connect("close-request", () => {
     if (closed) return false;
     closed = true;
+    clearToast(window);
     unsubscribe();
     for (const handle of Object.values(handles)) handle.dispose?.();
     texts.clear();

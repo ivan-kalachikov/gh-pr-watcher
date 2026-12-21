@@ -5,6 +5,7 @@ inside devkit.sh's private bus). Widgets are found by role and accessible name.
   prefs-a11y.py wait  <role> <name> [seconds]   wait until it exists (and is showing)
   prefs-a11y.py where <role> <name>             "x y w h" of it, relative to the window
   prefs-a11y.py checked <role> <name>           prints true or false
+  prefs-a11y.py tab <name> <window width>       "x y w h" of a page tab of the view switcher
   prefs-a11y.py dump                            the window's tree (role 'name')
 
 <name> matches the whole accessible name, or its start when it ends with '*'; '|' separates
@@ -74,6 +75,8 @@ def main(argv):
         if root is not None:
             dump(root)
         return
+    if command == "tab":
+        argv = ["tab", "page tab", argv[1], argv[2]]
     role, pattern = argv[1], argv[2]
     if command == "wait":
         deadline = time.monotonic() + float(argv[3] if len(argv) > 3 else 20)
@@ -90,6 +93,13 @@ def main(argv):
         # script clicks there with a virtual pointer in the shell.
         rect = node.get_extents(Atspi.CoordType.WINDOW)
         print(rect.x, rect.y, rect.width, rect.height)
+    elif command == "tab":
+        # GTK reports the view switcher's tabs offset by its parent's position once too often;
+        # the switcher is centred in the header bar, so place it from the window's width.
+        rect = node.get_extents(Atspi.CoordType.WINDOW)
+        strip = node.get_parent().get_extents(Atspi.CoordType.WINDOW)
+        x = rect.x - strip.x + (int(argv[3]) - strip.width) // 2
+        print(x, rect.y + 6, rect.width, rect.height)
     elif command == "checked":
         print("true" if node.get_state_set().contains(Atspi.StateType.CHECKED) else "false")
     else:

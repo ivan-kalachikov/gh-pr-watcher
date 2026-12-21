@@ -2,7 +2,6 @@
 // language, check interval, and the GNOME-only top bar counters. The backup group (Task 10) is
 // added after these by window.js (backup.js).
 import Adw from "gi://Adw";
-import GLib from "gi://GLib";
 import Gtk from "gi://Gtk?version=4.0";
 import { t } from "../../../lib/i18n.js";
 import { checkRepos, fetchViewer } from "../../../lib/github.js";
@@ -10,6 +9,7 @@ import { INTERVALS, TOKEN_URL } from "../../../lib/options-view.js";
 import { LANGUAGE_SETTINGS } from "../../../lib/settings.js";
 import { LANGUAGE_NAMES } from "../../../locales/index.js";
 import { CHECKING, checkAccess, keyringNote } from "./messages.js";
+import { code, escape, markupMessage } from "./widgets.js";
 
 const GITHUB_HOST = "api.github.com";
 const PANEL_SWITCHES = [
@@ -17,24 +17,6 @@ const PANEL_SWITCHES = [
   ["approvals", "gnomePrefs.panelApprovals", "gh-pr-watcher-approval-symbolic"],
   ["reviews", "gnomePrefs.panelReviews", "gh-pr-watcher-review-symbolic"],
 ];
-
-const escape = (text) => GLib.markup_escape_text(String(text), -1);
-
-/**
- * A dictionary message as Pango markup with some placeholders filled by markup (links, code).
- * The message text itself is escaped; the slots are not.
- * @param {string} key
- * @param {Record<string, string>} slots placeholder → markup
- */
-function markupMessage(key, slots) {
-  const names = Object.keys(slots);
-  const mark = (i) => `\uE000${i}\uE001`; // private-use characters: markup_escape_text keeps them
-  let markup = escape(t(key, Object.fromEntries(names.map((name, i) => [name, mark(i)]))));
-  names.forEach((name, i) => (markup = markup.replaceAll(mark(i), slots[name])));
-  return markup;
-}
-
-const code = (text) => `<tt>${escape(text)}</tt>`;
 
 /**
  * @param {Adw.PreferencesPage} page

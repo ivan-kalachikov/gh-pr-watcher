@@ -27,6 +27,19 @@
 #                             saved lands in it under its label and never in settings.json; the
 #                             reopened window reads it back
 #
+#   devkit-shots.sh prefs-repos   the My PRs, Review and Claude pages: the repository picker
+#                             without a token (a typed owner/name added with Enter), then with a
+#                             typed token and GitHub's answers from gnome/test/fixtures/graphql.json
+#                             (GH_PR_WATCHER_DEV_GRAPHQL): suggestions with their tags, a search
+#                             with «GitHub search» results, ↓/Enter from the keyboard; approvals
+#                             (owner/* refused, a repo added and set), the hidden PRs, the prompts
+#                             (one emptied: its default shows), folders. Then end to end, dark:
+#                             Unhide brings the PR back to the menu's review queue, a PR hidden over
+#                             D-Bus shows up live, Unhide with the extension off says so inline, a
+#                             review repository saved is in the shell's next poll (its fetch
+#                             records the requests), the reopened window keeps what was saved, a
+#                             refused token fails the suggestions, and Русский relabels the pages
+#
 #   devkit-shots.sh prefs-backup  the backup group on a real (throwaway) keyring: a Chrome-shaped backup
 #                             with a token and popup keys imported (the confirmation, the result,
 #                             a file that is no backup), then exported with and without the token;
@@ -76,7 +89,7 @@ PY
   sleep 1
 fi
 
-if [ "$SCENARIO" = prefs-token ] || [ "$SCENARIO" = prefs-backup ]; then
+if [ "$SCENARIO" = prefs-token ] || [ "$SCENARIO" = prefs-backup ] || [ "$SCENARIO" = prefs-repos ]; then
   # Creates (or unlocks) the login keyring in $XDG_DATA_HOME/keyrings, all temporary.
   printf devkit | gnome-keyring-daemon --unlock --components=secrets >/dev/null
 fi
@@ -107,6 +120,13 @@ if [ "$SCENARIO" = setup ]; then
   # as a token change on this settings write and reset the state.
   store settings '{**v, "repos": [], "review": {**v["review"], "repos": []}}'
   export GH_PR_WATCHER_DEV_TOKEN=devkit-shots-not-a-token
+fi
+
+if [ "$SCENARIO" = prefs-repos ]; then
+  # GitHub's answers for the preferences come from a file (GH_PR_WATCHER_DEV_GRAPHQL): the
+  # picker's suggestions and search results without a network or a real token.
+  export GH_PR_WATCHER_DEV_GRAPHQL="$ROOT/gnome/test/fixtures/graphql.json"
+  dbus-update-activation-environment GH_PR_WATCHER_DEV_GRAPHQL
 fi
 
 if [ "$SCENARIO" = prefs-backup ]; then
@@ -244,7 +264,13 @@ A11Y="$ROOT/gnome/scripts/prefs-a11y.py"
 PREFS_WINDOW='global.display.list_all_windows().find((w) => w.get_title() === "GitHub PR Watcher")'
 prefs_gone() { [ "$(eval_value "Boolean($PREFS_WINDOW)")" = false ]; }
 prefs_open() {
-  gnome-extensions prefs "$UUID"
+  # Right after a window closed, the Extensions app may still be quitting: try again.
+  local tries=0
+  until gnome-extensions prefs "$UUID"; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 5 ] || return 1
+    sleep 1
+  done
   python3 "$A11Y" wait button "Check access|Проверить доступ" 30 || { python3 "$A11Y" dump >&2; return 1; }
   shell_eval "($PREFS_WINDOW).move_resize_frame(false, 280, 56, 720, 1180), true" >/dev/null
   sleep 1.5
@@ -266,6 +292,30 @@ prefs_click() { # prefs_click <role> <name>
     ghShots.ptr.notify_button(t++, C.BUTTON_PRIMARY, C.ButtonState.PRESSED);
     ghShots.ptr.notify_button(t++, C.BUTTON_PRIMARY, C.ButtonState.RELEASED); return true; })()" >/dev/null
   sleep 0.6
+}
+# Shows a page of the window: a click on its tab in the view switcher.
+prefs_page() { # prefs_page <page title>
+  local width where x y w h
+  width=$(eval_value "($PREFS_WINDOW).get_frame_rect().width")
+  where=$(python3 "$A11Y" tab "$1" "$width")
+  read -r x y w h <<<"$where"
+  shell_eval "(() => { const r = ($PREFS_WINDOW).get_frame_rect(), C = imports.gi.Clutter;
+    let t = imports.gi.GLib.get_monotonic_time();
+    ghShots.ptr.notify_absolute_motion(t++, r.x + $x + $w / 2, r.y + $y + $h / 2);
+    ghShots.ptr.notify_button(t++, C.BUTTON_PRIMARY, C.ButtonState.PRESSED);
+    ghShots.ptr.notify_button(t++, C.BUTTON_PRIMARY, C.ButtonState.RELEASED); return true; })()" >/dev/null
+  sleep 0.8
+}
+# Scrolls the page under the pointer at the window's left edge (not over a list).
+prefs_scroll() { # prefs_scroll up|down <ticks>
+  local dir=DOWN
+  [ "$1" = up ] && dir=UP
+  shell_eval "(() => { const r = ($PREFS_WINDOW).get_frame_rect(), C = imports.gi.Clutter;
+    let t = imports.gi.GLib.get_monotonic_time();
+    ghShots.ptr.notify_absolute_motion(t++, r.x + 24, r.y + r.height / 2);
+    for (let i = 0; i < $2; i++) ghShots.ptr.notify_discrete_scroll(t++, C.ScrollDirection.$dir, C.ScrollSource.WHEEL);
+    return true; })()" >/dev/null
+  sleep 0.8
 }
 # The window with a margin of the desktop around it, as PNG.
 prefs_shot() { # prefs_shot <name>
@@ -584,6 +634,164 @@ PY
     fi
     prefs_close
   done
+elif [ "$SCENARIO" = prefs-repos ]; then
+  # The menu shows the fixture lists (fresh state, a fake token in the shell only, as in main).
+  fresh
+  shell_eval "imports.gi.GLib.setenv(\"GH_PR_WATCHER_DEV_TOKEN\", \"devkit-shots-not-a-token\", true)" >/dev/null
+  for variant in dark light; do
+    style "$variant"
+    prefs_open
+    # My PRs without a token: the hint, then a typed exact name added with Enter.
+    prefs_page "My PRs"
+    prefs_shot "prefs-mine-notoken-$variant"
+    prefs_click entry "Repositories"
+    type_text "acme/new-tool"
+    prefs_shot "prefs-mine-manual-$variant"
+    key Return
+    prefs_shot "prefs-mine-added-$variant"
+    key Escape
+    # A token typed and committed (Enter): the suggestions come (from the canned answers).
+    prefs_page "General"
+    prefs_click "password text" "Personal access token"
+    type_text "github_pat_devkit_not_a_real_token"
+    key Return
+    prefs_page "My PRs"
+    sleep 1
+    prefs_shot "prefs-mine-suggestions-$variant"
+    prefs_click entry "Repositories"
+    type_text "vc-"
+    sleep 1.5
+    prefs_shot "prefs-mine-search-$variant"
+    key Down
+    key Down
+    prefs_shot "prefs-mine-keyboard-$variant"
+    key Return
+    prefs_shot "prefs-mine-keyboard-added-$variant"
+    # Review: its picker, then approvals (an owner/* refused, an exact repo added and set).
+    prefs_page "Review"
+    sleep 0.5
+    prefs_shot "prefs-review-$variant"
+    prefs_scroll down 10
+    prefs_shot "prefs-review-lower-$variant"
+    prefs_click text "Add a repository manually"
+    type_text "acme/*"
+    key Return
+    prefs_shot "prefs-approvals-error-$variant"
+    key BackSpace 6
+    type_text "acme/api"
+    key Return
+    key Up
+    key Up
+    prefs_shot "prefs-approvals-$variant"
+    # Claude: the prompts, one emptied (its default shows dimmed), a folder added.
+    prefs_page "Claude"
+    prefs_shot "prefs-claude-$variant"
+    prefs_click text "Prompt for a re-review"
+    ctrl_key a
+    key BackSpace
+    prefs_shot "prefs-claude-default-$variant"
+    prefs_click text "Add a repository manually"
+    type_text "acme/tools"
+    key Return
+    type_text "/home/me/src/tools"
+    prefs_shot "prefs-folders-$variant"
+    prefs_close
+  done
+
+  # ── End to end (dark) ───────────────────────────────────────────────────────────────────
+  style dark
+  HIDDEN_PR="VirtoCommerce/vc-platform#2955"
+  in_review_queue() { # the menu's «На ревью» shows the PR as a queue row: true or false
+    open_menu
+    set_tab review
+    eval_value "Boolean($(row "rv:$HIDDEN_PR"))"
+    set_tab mine
+    close_menu
+  }
+  ignored_keys() { python3 -c "import json,sys; print(sorted(json.load(open(sys.argv[1]))))" "$STORAGE/reviewIgnored.json"; }
+  prefs_open
+  prefs_page "Review"
+  prefs_scroll down 10
+  echo "  == before Unhide: reviewIgnored $(ignored_keys), in the menu's review queue: $(in_review_queue)"
+  prefs_click button "Unhide"
+  sleep 1.5
+  echo "  == after Unhide:  reviewIgnored $(ignored_keys), in the menu's review queue: $(in_review_queue)"
+  [ "$(in_review_queue)" = true ] || { echo "  UNHIDE DID NOT BRING THE PR BACK"; exit 1; }
+  prefs_shot "prefs-hidden-unhidden-dark"
+  # Hidden again from outside (the shell's D-Bus service, as the menu does): the list follows live.
+  gdbus call --session --dest org.gnome.Shell.Extensions.GhPrWatcher --object-path /org/gnome/Shell/Extensions/GhPrWatcher \
+    --method org.gnome.Shell.Extensions.GhPrWatcher.Send "{\"type\":\"ignore\",\"key\":\"$HIDDEN_PR\"}" >/dev/null
+  python3 "$A11Y" wait button "Unhide" 10
+  echo "  == hidden again over D-Bus: reviewIgnored $(ignored_keys); the preferences list shows it again"
+  prefs_shot "prefs-hidden-live-dark"
+  # The shell is off: Unhide says so inline.
+  gnome-extensions disable "$UUID"
+  wait_for 10 bash -c "! gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.NameHasOwner org.gnome.Shell.Extensions.GhPrWatcher | grep -q true"
+  prefs_click button "Unhide"
+  python3 "$A11Y" wait label "GitHub PR Watcher is not running*" 10
+  prefs_shot "prefs-hidden-offline-dark"
+  gnome-extensions enable "$UUID"
+  wait_for 30 has_name org.gnome.Shell.Extensions.GhPrWatcher
+  sleep 3
+  # A review repository added and saved: the shell's next poll asks GitHub about it. The shell's
+  # fetch records the request bodies (and answers 401) from here on.
+  shell_eval "globalThis.ghShotsBodies = []; globalThis.fetch = async (url, init) => { ghShotsBodies.push(String(init?.body ?? \"\"));
+    return { status: 401, ok: false, headers: { get: () => null }, json: async () => ({}), text: async () => \"\" }; }; true" >/dev/null
+  prefs_scroll up 20
+  prefs_click entry "Repositories to review"
+  type_text "VirtoCommerce/vc-module-x-api"
+  key Return
+  key Escape
+  prefs_page "Claude"
+  prefs_click text "Prompt for your own PR"
+  ctrl_key a
+  type_text "Own PR {url}"
+  ctrl_key s
+  sleep 1
+  prefs_shot "prefs-saved-claude-dark"
+  for _ in $(seq 50); do
+    [ "$(eval_value "ghShotsBodies.some((b) => b.includes(\"repo:VirtoCommerce/vc-module-x-api\"))")" = true ] && break
+    sleep 0.3
+  done
+  python3 - "$STORAGE/settings.json" <<'PY'
+import json, sys
+s = json.load(open(sys.argv[1]))
+print(f"  == settings.json: review.repos {s['review']['repos']}, claude.ownPrompt {s['claude']['ownPrompt']!r}")
+if "VirtoCommerce/vc-module-x-api" not in s["review"]["repos"] or s["claude"]["ownPrompt"] != "Own PR {url}":
+    sys.exit("  THE SAVED SETTINGS ARE NOT IN settings.json")
+PY
+  POLLED=$(eval_value "ghShotsBodies.filter((b) => b.includes(\"repo:VirtoCommerce/vc-module-x-api\")).length")
+  echo "  == the shell's requests after the save: $(eval_value "ghShotsBodies.length"), asking about VirtoCommerce/vc-module-x-api: $POLLED"
+  [ "${POLLED:-0}" -ge 1 ] || { echo "  THE SHELL'S POLL DID NOT USE THE NEW REVIEW REPOSITORY"; exit 1; }
+  prefs_close
+  # Reopened: what was saved is there.
+  prefs_open
+  prefs_page "Review"
+  prefs_shot "prefs-reopened-review-dark"
+  prefs_page "Claude"
+  prefs_shot "prefs-reopened-claude-dark"
+  # GitHub refuses the token: the picker says why.
+  prefs_page "General"
+  prefs_click "password text" "Personal access token"
+  type_text "github_pat_devkit_fail"
+  key Return
+  prefs_page "My PRs"
+  sleep 1
+  prefs_shot "prefs-mine-loadfailed-dark"
+  # Русский, saved: these pages follow at once (titles, hints, tags, statuses, default prompts).
+  prefs_page "General"
+  prefs_click "combo box" "Язык / Language"
+  key Down
+  key Return
+  ctrl_key s
+  sleep 1.5
+  prefs_page "Мои PR"
+  prefs_shot "prefs-mine-russian-dark"
+  prefs_page "Ревью"
+  prefs_shot "prefs-review-russian-dark"
+  prefs_page "Claude"
+  prefs_shot "prefs-claude-russian-dark"
+  prefs_close
 else # prefs-keyring
   for variant in dark light; do
     style "$variant"

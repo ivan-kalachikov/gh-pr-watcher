@@ -61,7 +61,7 @@ export function attachSaveBar({ window, pages, texts, dirty, save }) {
   return { update, saving: () => saving };
 }
 
-/** The toast each window shows now: a new one replaces it instead of stacking up. */
+/** The toast each window shows now (and its handler): a new one replaces it instead of stacking up. */
 const current = new WeakMap();
 
 /**
@@ -73,11 +73,24 @@ const current = new WeakMap();
 export function toast(window, title, timeout = 5) {
   // A plain toast title is one ellipsized line; Chrome's notes are sentences, so they wrap.
   const label = new Gtk.Label({ label: title, wrap: true, max_width_chars: 64, justify: Gtk.Justification.CENTER });
-  current.get(window)?.dismiss();
+  current.get(window)?.toast.dismiss();
   const next = new Adw.Toast({ custom_title: label, timeout });
-  next.connect("dismissed", () => {
-    if (current.get(window) === next) current.delete(window);
+  const handler = next.connect("dismissed", () => {
+    if (current.get(window)?.toast === next) current.delete(window);
   });
-  current.set(window, next);
+  current.set(window, { toast: next, handler });
   window.add_toast(next);
+}
+
+/**
+ * Dismisses the window's toast for good when the window closes: its JS handler must not run
+ * while the garbage collector sweeps the toast later.
+ * @param {Adw.PreferencesWindow} window
+ */
+export function clearToast(window) {
+  const shown = current.get(window);
+  if (!shown) return;
+  current.delete(window);
+  shown.toast.disconnect(shown.handler);
+  shown.toast.dismiss();
 }
