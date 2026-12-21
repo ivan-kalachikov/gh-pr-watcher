@@ -10,9 +10,10 @@ const dir = GLib.build_filenamev([GLib.get_tmp_dir(), `gh-pr-watcher-files-${GLi
 
 function removeTree(path) {
   const file = Gio.File.new_for_path(path);
-  const children = file.enumerate_children("standard::name", Gio.FileQueryInfoFlags.NONE, null);
+  const children = file.enumerate_children("standard::name,standard::type", Gio.FileQueryInfoFlags.NONE, null);
   for (let info = children.next_file(null); info; info = children.next_file(null)) {
-    children.get_child(info).delete(null);
+    if (info.get_file_type() === Gio.FileType.DIRECTORY) removeTree(children.get_child(info).get_path());
+    else children.get_child(info).delete(null);
   }
   file.delete(null);
 }
@@ -62,6 +63,19 @@ async function run(a, b) {
   for (let i = 0; i < 40 && seenA.length < 2; i++) await sleep(50);
   if (seenA.length !== 2 || "newValue" in seenA[1].settings) throw new Error(`A missed delete: ${JSON.stringify(seenA)}`);
   if (Object.keys(await a.get(null)).join() !== "odd key/ü") throw new Error("A still lists settings");
+
+  // The directory and its missing parents are created without blocking, and again when removed.
+  const nested = GLib.build_filenamev([dir, "nested", "deep"]);
+  const c = createStore(createGioBackend(nested));
+  try {
+    await c.set({ k: 1 });
+    if (!GLib.file_test(GLib.build_filenamev([nested, "k.json"]), GLib.FileTest.EXISTS)) throw new Error("nested write missing");
+    removeTree(nested);
+    await c.set({ k: 2 });
+    if (!GLib.file_test(GLib.build_filenamev([nested, "k.json"]), GLib.FileTest.EXISTS)) throw new Error("write after removal missing");
+  } finally {
+    c.dispose();
+  }
 
 }
 

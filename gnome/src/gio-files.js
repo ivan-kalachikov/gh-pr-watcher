@@ -5,6 +5,7 @@ import GLib from "gi://GLib";
 Gio._promisify(Gio.File.prototype, "load_contents_async", "load_contents_finish");
 Gio._promisify(Gio.File.prototype, "replace_contents_async", "replace_contents_finish");
 Gio._promisify(Gio.File.prototype, "delete_async", "delete_finish");
+Gio._promisify(Gio.File.prototype, "make_directory_async", "make_directory_finish");
 Gio._promisify(Gio.File.prototype, "enumerate_children_async", "enumerate_children_finish");
 Gio._promisify(Gio.FileEnumerator.prototype, "next_files_async", "next_files_finish");
 Gio._promisify(Gio.FileEnumerator.prototype, "close_async", "close_finish");
@@ -28,14 +29,32 @@ function keyOf(name) {
 
 const isNotFound = (error) => error?.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND);
 
+const isExists = (error) => error?.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.EXISTS);
+
+/** make_directory_with_parents without blocking: Gio has no async variant of it. */
+async function makeDirectories(file) {
+  try {
+    await file.make_directory_async(GLib.PRIORITY_DEFAULT, null);
+  } catch (error) {
+    if (isExists(error)) return;
+    const parent = file.get_parent();
+    if (!isNotFound(error) || !parent) throw error;
+    await makeDirectories(parent);
+    try {
+      await file.make_directory_async(GLib.PRIORITY_DEFAULT, null);
+    } catch (again) {
+      if (!isExists(again)) throw again;
+    }
+  }
+}
+
 export function createGioBackend(dir) {
   const root = Gio.File.new_for_path(dir);
-  // One-time creation at startup; idempotent when the directory exists.
-  try {
-    root.make_directory_with_parents(null);
-  } catch (error) {
-    if (!error.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.EXISTS)) throw error;
-  }
+  // Created asynchronously (the shell must not block on I/O in enable()); writes wait for it, and
+  // a write that finds the directory gone creates it again.
+  const ensureRoot = () => makeDirectories(root);
+  // A failure here is logged; the first write then tries again and reports it.
+  const ready = ensureRoot().catch((error) => console.error(`gh-pr-watcher: cannot create ${dir}`, error));
   const fileFor = (key) => root.get_child(fileName(key));
 
   return {
@@ -51,13 +70,16 @@ export function createGioBackend(dir) {
 
     async write(key, text) {
       // replace_contents writes a temp file and renames it over the target.
-      await fileFor(key).replace_contents_async(
-        encoder.encode(text),
-        null,
-        false,
-        Gio.FileCreateFlags.REPLACE_DESTINATION,
-        null,
-      );
+      const replace = () =>
+        fileFor(key).replace_contents_async(encoder.encode(text), null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+      await ready;
+      try {
+        await replace();
+      } catch (error) {
+        if (!isNotFound(error)) throw error;
+        await ensureRoot();
+        await replace();
+      }
     },
 
     async remove(key) {
@@ -98,6 +120,7 @@ export function createGioBackend(dir) {
     },
 
     watch(onExternal) {
+      // Gio monitors a directory that does not exist yet too (it watches for its creation).
       const monitor = root.monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null);
       // One timer for the whole directory: keys written together (one set() of several keys, an
       // import) reach onExternal in one call, so store-core reports them as one change event.
