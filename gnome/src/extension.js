@@ -18,6 +18,7 @@ import { localeTag } from "./language.js";
 import { createGnomePlatform } from "./platform.js";
 import { remoteHandler } from "./remote.js";
 import { createSoupFetch } from "./soup-fetch.js";
+import { dataDirs } from "./stores.js";
 
 /** The ui key holding the version-name that last ran; a different one means install or update. */
 const INSTALLED_KEY = "gnomeInstalledVersion";
@@ -57,12 +58,7 @@ class Session {
   }
 
   async init() {
-    const base = GLib.build_filenamev([GLib.get_user_data_dir(), "gh-pr-watcher-gnome"]);
-    const parts = await createGnomePlatform({
-      extension: this.extension,
-      storeDir: GLib.build_filenamev([base, "storage"]),
-      uiDir: GLib.build_filenamev([base, "ui"]),
-    });
+    const parts = await createGnomePlatform({ extension: this.extension, ...dataDirs() });
     if (this.stopped) {
       await parts.dispose();
       return;

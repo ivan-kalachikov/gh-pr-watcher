@@ -131,5 +131,23 @@
     "auto": "System default",
     "light": "Light",
     "dark": "Dark"
+  },
+  "gnomePrefs": {
+    "tokenRow": "Personal access token",
+    "tokenStorage": "The token is kept in the GNOME keyring and is sent only to {host}.",
+    "languageAuto": "Как в системе / System default",
+    "languageHint": "The language of the menu, notifications and these settings.",
+    "panelTitle": "Top bar",
+    "panelHint": "Counters next to the extension's icon. A counter at zero is hidden.",
+    "panelComments": "Unread comments",
+    "panelApprovals": "New approvals",
+    "panelReviews": "Pull requests to review",
+    "setupGeneral": "Paste a GitHub token to start checking your pull requests.",
+    "setupMine": "Choose the repositories to watch your pull requests in.",
+    "setupReview": "Choose the repositories to look for review requests in.",
+    "keyringRetry": "Try again",
+    "keyringSave": "The token was not saved: the GNOME keyring is locked or unavailable. The other settings are saved.",
+    "saveFailed": "Could not save the settings: {error}",
+    "shellOffline": "GitHub PR Watcher is not running in GNOME Shell. Turn the extension on and try again."
   }
 }

@@ -157,6 +157,18 @@ test("unchanged token does not touch the keyring; a failing keyring does not blo
   expect(w2.lastSecretError()).not.toBeNull();
 });
 
+test("keepToken saves the other settings and never touches the keyring or the token's rev", async () => {
+  const store = fakeStore({ settings: { token: "", repos: [], tokenRev: "r1" } });
+  const secrets = fakeSecrets("ghp_1", { fail: true });
+  const wrapped = withTokenStore(store, secrets);
+  // The preferences could not read the token, so the form holds "": saving must not clear it.
+  await wrapped.set({ settings: { token: "", repos: ["a/b"] } }, { keepToken: true });
+  expect(secrets.sets).toBe(0);
+  expect(secrets.clears).toBe(0);
+  expect(store.data.settings).toEqual({ token: "", repos: ["a/b"], tokenRev: "r1" });
+  expect(secrets.token).toBe("ghp_1");
+});
+
 test("no events after unsubscribe, order preserved, throwing listener is contained", async () => {
   const store = fakeStore({ settings: { token: "" } });
   const secrets = fakeSecrets("t");

@@ -81,13 +81,25 @@ export function withTokenStore(store, secrets) {
       return result;
     },
 
-    set(items) {
+    /**
+     * `keepToken`: leave the keyring and the token's rev as they are, whatever `settings.token`
+     * holds (the preferences use it when the token could not be read, so their empty field is not
+     * a request to remove it).
+     */
+    set(items, { keepToken = false } = {}) {
       const settings = items[KEY];
       if (!isObject(settings)) return serialWrite(() => store.set(items));
 
       return serialWrite(async () => {
         const token = typeof settings.token === "string" ? settings.token : "";
         const before = (await store.get(KEY))[KEY];
+        if (keepToken) {
+          const next = { ...settings, token: "" };
+          if (isObject(before) && before.tokenRev !== undefined) next.tokenRev = before.tokenRev;
+          else delete next.tokenRev;
+          await store.set({ ...items, [KEY]: next });
+          return;
+        }
         const previous = await readToken();
         const changed = !(previous.ok && previous.token === token);
 

@@ -131,5 +131,23 @@
     "auto": "Jak w systemie",
     "light": "Jasny",
     "dark": "Ciemny"
+  },
+  "gnomePrefs": {
+    "tokenRow": "Osobisty token dostępu",
+    "tokenStorage": "Token jest przechowywany w pęku kluczy GNOME i wysyłany tylko do {host}.",
+    "languageAuto": "Jak w systemie / System default",
+    "languageHint": "Język menu, powiadomień i tych ustawień.",
+    "panelTitle": "Górny pasek",
+    "panelHint": "Liczniki obok ikony rozszerzenia. Licznik z zerem jest ukryty.",
+    "panelComments": "Nieprzeczytane komentarze",
+    "panelApprovals": "Nowe zatwierdzenia",
+    "panelReviews": "PR do review",
+    "setupGeneral": "Wklej token GitHub, aby zacząć sprawdzać swoje PR.",
+    "setupMine": "Wybierz repozytoria, w których śledzić swoje PR.",
+    "setupReview": "Wybierz repozytoria, w których szukać próśb o review.",
+    "keyringRetry": "Spróbuj ponownie",
+    "keyringSave": "Token nie został zapisany: pęk kluczy GNOME jest zablokowany lub niedostępny. Pozostałe ustawienia zapisano.",
+    "saveFailed": "Nie udało się zapisać ustawień: {error}",
+    "shellOffline": "GitHub PR Watcher nie działa w GNOME Shell. Włącz rozszerzenie i spróbuj ponownie."
   }
 }

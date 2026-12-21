@@ -43,6 +43,14 @@ test("the form round-trips the stored settings unchanged", () => {
   assert.deepEqual(formSettings(settingsForm(withDefaults(undefined))), withDefaults(undefined));
 });
 
+test("the form keeps other gnome keys and normalizes the panel switches to booleans", () => {
+  const withExtra = { ...stored, gnome: { panel: { comments: false, approvals: true, reviews: true }, future: { x: 1 } } };
+  const form = settingsForm(withDefaults(withExtra));
+  assert.deepEqual(formSettings(form).gnome, withExtra.gnome);
+  form.gnome.panel.reviews = 0;
+  assert.deepEqual(formSettings(form).gnome, { panel: { comments: false, approvals: true, reviews: false }, future: { x: 1 } });
+});
+
 test("the form keeps text fields as strings, per-repo values as typed", () => {
   const form = settingsForm(withDefaults(stored));
   assert.equal(form.intervalMin, "5");

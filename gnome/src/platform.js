@@ -2,11 +2,8 @@
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import St from "gi://St";
-import { createGioBackend } from "./gio-files.js";
 import { createStore } from "./store-core.js";
-import { createSecretStore } from "./secret-store.js";
-import { withTokenStore } from "./token-settings.js";
-import { createUiStorage } from "./ui-storage.js";
+import { openLocalStore, openUiStorage } from "./stores.js";
 import { createNotifications } from "./notifications.js";
 import { keyringMessage } from "./panel-badge.js";
 import { saveOptionsTab } from "../../lib/options-view.js";
@@ -52,25 +49,6 @@ function memoryBackend() {
   };
 }
 
-/**
- * localStorage substitute over ui/<key>.json (each file holds the value as a JSON string). Loaded
- * once, asynchronously; saves are queued per store and never block the caller.
- */
-async function openUiStorage(dir) {
-  // No file monitor: this process only needs what it writes itself after the initial load.
-  const store = createStore({ ...createGioBackend(dir), watch: () => () => {} });
-  const initial = Object.fromEntries(Object.entries(await store.get(null)).filter(([, v]) => typeof v === "string"));
-  const ui = createUiStorage({
-    load: () => initial,
-    save: (key, value) => {
-      const write = value === null ? store.remove(key) : store.set({ [key]: value });
-      write.catch((error) => console.error(`gh-pr-watcher: cannot save ui key ${key}`, error));
-    },
-  });
-  // A read queues behind every write already made, so awaiting it means they are on disk.
-  return { ui, flush: () => store.get([]), dispose: () => store.dispose() };
-}
-
 const WEB = /^https?:\/\//i;
 const APP_LINK = /^claude:\/\//i;
 
@@ -78,8 +56,7 @@ const APP_LINK = /^claude:\/\//i;
  * @param {{ extension: { uuid: string, path: string, openPreferences(): void }, storeDir: string, uiDir: string }} options
  */
 export async function createGnomePlatform({ extension, storeDir, uiDir }) {
-  const files = createStore(createGioBackend(storeDir));
-  const local = withTokenStore(files, createSecretStore());
+  const { files, local } = openLocalStore(storeDir);
   const session = createStore(memoryBackend());
   let uiFiles;
   try {

@@ -44,3 +44,19 @@ export async function remoteReply(handle, json) {
     return JSON.stringify({ ok: false, error: error?.message ?? String(error) });
   }
 }
+
+/**
+ * The value of one Send reply, as the preferences process reads it: `{ ok: false, error }` (an
+ * unhandled message or a failing handler) becomes a rejection with that error.
+ * @param {string} json
+ */
+export function parseRemoteReply(json) {
+  let reply;
+  try {
+    reply = JSON.parse(json);
+  } catch {
+    throw new Error(`invalid reply from GNOME Shell: ${json}`);
+  }
+  if (reply && typeof reply === "object" && reply.ok === false) throw new Error(String(reply.error ?? "failed"));
+  return reply;
+}

@@ -131,5 +131,23 @@
     "auto": "Wie im System",
     "light": "Hell",
     "dark": "Dunkel"
+  },
+  "gnomePrefs": {
+    "tokenRow": "Persönliches Zugriffstoken",
+    "tokenStorage": "Das Token liegt im GNOME-Schlüsselbund und wird nur an {host} gesendet.",
+    "languageAuto": "Wie im System / System default",
+    "languageHint": "Die Sprache des Menüs, der Benachrichtigungen und dieser Einstellungen.",
+    "panelTitle": "Obere Leiste",
+    "panelHint": "Zähler neben dem Symbol der Erweiterung. Ein Zähler mit null wird ausgeblendet.",
+    "panelComments": "Ungelesene Kommentare",
+    "panelApprovals": "Neue Approvals",
+    "panelReviews": "PRs zum Review",
+    "setupGeneral": "Ein GitHub-Token einfügen, um mit der Prüfung der eigenen PRs zu beginnen.",
+    "setupMine": "Repositorys wählen, in denen die eigenen PRs beobachtet werden.",
+    "setupReview": "Repositorys wählen, in denen nach Review-Anfragen gesucht wird.",
+    "keyringRetry": "Erneut versuchen",
+    "keyringSave": "Das Token wurde nicht gespeichert: Der GNOME-Schlüsselbund ist gesperrt oder nicht verfügbar. Die übrigen Einstellungen sind gespeichert.",
+    "saveFailed": "Die Einstellungen konnten nicht gespeichert werden: {error}",
+    "shellOffline": "GitHub PR Watcher läuft nicht in der GNOME Shell. Erweiterung einschalten und erneut versuchen."
   }
 }

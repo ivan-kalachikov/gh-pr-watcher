@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { REMOTE_MESSAGES, remoteHandler, remoteReply } from "../gnome/src/remote.js";
+import { REMOTE_MESSAGES, parseRemoteReply, remoteHandler, remoteReply } from "../gnome/src/remote.js";
 import { localeTag } from "../gnome/src/language.js";
 
 test("a D-Bus Send reply is the handler's result as JSON", async () => {
@@ -44,4 +44,13 @@ test("GLib language names map to BCP-47-like tags", () => {
   assert.equal(localeTag("C.UTF-8"), "en");
   assert.equal(localeTag(undefined), "en");
   assert.equal(localeTag(""), "en");
+});
+
+test("the preferences read a reply as its value; ok: false and bad JSON reject", async () => {
+  assert.deepEqual(parseRemoteReply('{"ok":true}'), { ok: true });
+  assert.throws(() => parseRemoteReply('{"ok":false,"error":"unhandled"}'), /^Error: unhandled$/);
+  assert.throws(() => parseRemoteReply("nope"), /invalid reply/);
+  // A round trip through remoteReply: a failing handler's message reaches the caller.
+  const json = await remoteReply(() => Promise.reject(new Error("boom")), '{"type":"unignore"}');
+  assert.throws(() => parseRemoteReply(json), /^Error: boom$/);
 });
