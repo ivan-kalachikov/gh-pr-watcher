@@ -33,11 +33,13 @@
 #                             (GH_PR_WATCHER_DEV_GRAPHQL): suggestions with their tags, a search
 #                             with «GitHub search» results, ↓/Enter from the keyboard; approvals
 #                             (owner/* refused, a repo added and set), the hidden PRs, the prompts
-#                             (one emptied: its default shows), folders. Then end to end, dark:
+#                             (one emptied: its default shows), folders (~/ expanded on Enter, a
+#                             relative path marked). Then end to end, dark:
 #                             Unhide brings the PR back to the menu's review queue, a PR hidden over
 #                             D-Bus shows up live, Unhide with the extension off says so inline, a
 #                             review repository saved is in the shell's next poll (its fetch
-#                             records the requests), the reopened window keeps what was saved, a
+#                             records the requests), the fixture's ~ folder is saved absolute,
+#                             the reopened window keeps what was saved, a
 #                             refused token fails the suggestions, and Русский relabels the pages
 #
 #   devkit-shots.sh prefs-backup  the backup group on a real (throwaway) keyring: a Chrome-shaped backup
@@ -693,7 +695,9 @@ elif [ "$SCENARIO" = prefs-repos ]; then
     prefs_click text "Add a repository manually"
     type_text "acme/tools"
     key Return
-    type_text "/home/me/src/tools"
+    # ~/ becomes the home folder on Enter; the fixture's own ~ path stays marked until committed.
+    type_text "~/src/tools"
+    key Return
     prefs_shot "prefs-folders-$variant"
     prefs_close
   done
@@ -746,6 +750,10 @@ elif [ "$SCENARIO" = prefs-repos ]; then
   prefs_click text "Prompt for your own PR"
   ctrl_key a
   type_text "Own PR {url}"
+  # The fixture's folder ~/projects/vc-frontend, committed with Enter: saved as an absolute path.
+  prefs_click text "VirtoCommerce/vc-frontend"
+  key End
+  key Return
   ctrl_key s
   sleep 1
   prefs_shot "prefs-saved-claude-dark"
@@ -756,8 +764,11 @@ elif [ "$SCENARIO" = prefs-repos ]; then
   python3 - "$STORAGE/settings.json" <<'PY'
 import json, sys
 s = json.load(open(sys.argv[1]))
-print(f"  == settings.json: review.repos {s['review']['repos']}, claude.ownPrompt {s['claude']['ownPrompt']!r}")
-if "VirtoCommerce/vc-module-x-api" not in s["review"]["repos"] or s["claude"]["ownPrompt"] != "Own PR {url}":
+import os
+folder = s["claude"]["folders"].get("VirtoCommerce/vc-frontend")
+print(f"  == settings.json: review.repos {s['review']['repos']}, claude.ownPrompt {s['claude']['ownPrompt']!r}, vc-frontend folder {folder!r}")
+if ("VirtoCommerce/vc-module-x-api" not in s["review"]["repos"] or s["claude"]["ownPrompt"] != "Own PR {url}"
+        or folder != os.path.expanduser("~/projects/vc-frontend")):
     sys.exit("  THE SAVED SETTINGS ARE NOT IN settings.json")
 PY
   POLLED=$(eval_value "ghShotsBodies.filter((b) => b.includes(\"repo:VirtoCommerce/vc-module-x-api\")).length")

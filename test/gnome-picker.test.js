@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from "vitest";
 import { SEARCH_DEBOUNCE_MS, createPickerModel } from "../gnome/src/prefs/picker-model.js";
-import { approvalSources, approvalsText, approvalsValue, folderSources, parseApprovals, rowKeys } from "../gnome/src/prefs/repo-values.js";
+import { approvalSources, approvalsText, approvalsValue, folderSources, parseApprovals, rowKeys, folderPath, isFolderPath } from "../gnome/src/prefs/repo-values.js";
 import { setLanguage } from "../lib/i18n.js";
 
 beforeEach(() => setLanguage("en"));
@@ -215,4 +215,17 @@ test("approvals rows: sources, spin values and the form text", () => {
 
 test("rowKeys: one per repo, ignoring case, and whether it can be removed", () => {
   expect(rowKeys([{ repo: "A/b", removable: false }, { repo: "c/D", removable: true }])).toEqual(["a/b fixed", "c/d"]);
+});
+
+test("folderPath: ~ and ~/ become the home folder; other relative paths are not ok", () => {
+  expect(folderPath("~/projects/web", "/home/me")).toEqual({ path: "/home/me/projects/web", ok: true });
+  expect(folderPath("  ~/x ", "/home/me/")).toEqual({ path: "/home/me/x", ok: true });
+  expect(folderPath("~", "/home/me")).toEqual({ path: "/home/me", ok: true });
+  expect(folderPath("/srv/web", "/home/me")).toEqual({ path: "/srv/web", ok: true });
+  expect(folderPath("", "/home/me")).toEqual({ path: "", ok: true });
+  expect(folderPath("~other/web", "/home/me")).toEqual({ path: "~other/web", ok: false });
+  expect(folderPath("projects/web", "/home/me")).toEqual({ path: "projects/web", ok: false });
+  expect(isFolderPath("   ")).toBe(true);
+  expect(isFolderPath("~/x")).toBe(false);
+  expect(isFolderPath("/x")).toBe(true);
 });

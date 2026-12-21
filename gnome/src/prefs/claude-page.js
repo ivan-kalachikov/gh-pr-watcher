@@ -8,7 +8,7 @@ import Pango from "gi://Pango";
 import { getLanguage, t } from "../../../lib/i18n.js";
 import { defaultPrompts } from "../../../lib/settings.js";
 import { buildRepoRows } from "./repo-rows.js";
-import { folderSources } from "./repo-values.js";
+import { folderPath, folderSources, isFolderPath } from "./repo-values.js";
 import { code, hintLabel, markupMessage, repoMarkup, rowButton, setLabel } from "./widgets.js";
 
 Gio._promisify(Gtk.FileDialog.prototype, "select_folder", "select_folder_finish");
@@ -120,17 +120,45 @@ export function buildClaudePage(page, ctx) {
     emptyText: "claudeSettings.foldersEmpty",
     createRow: ({ repo }, edit) => {
       const row = new Adw.EntryRow({ title: repoMarkup(repo) });
-      row.connect("changed", () => edit(row.text));
-      const choose = rowButton("folder-open-symbolic", () => void chooseFolder(ctx, row));
-      const unbind = texts.bind(() => setLabel(choose, `${t("claudeSettings.folderLabel")} ${repo}`));
+      let live = true; // false once the row is gone (removed here or by the picker)
+      /** Marks a path Claude Desktop cannot use (not absolute), with the hint as the tooltip. */
+      const mark = (ok) => {
+        if (ok) row.remove_css_class("error");
+        else row.add_css_class("error");
+        row.tooltip_text = ok ? null : t("claudeSettings.foldersHint", { example: "/home/me/src/vc-frontend" });
+      };
+      row.connect("changed", () => {
+        edit(row.text);
+        if (row.has_css_class("error") && isFolderPath(row.text)) mark(true);
+      });
+      // On commit (Enter, leaving the row): ~ becomes the home folder, anything else relative is marked.
+      const commit = () => {
+        if (!live) return;
+        const { path, ok } = folderPath(row.text, GLib.get_home_dir());
+        if (path !== row.text) row.text = path;
+        mark(ok);
+      };
+      row.connect("entry-activated", commit);
+      const focus = new Gtk.EventControllerFocus();
+      focus.connect("leave", commit);
+      row.add_controller(focus);
+      const choose = rowButton("folder-open-symbolic", () => void chooseFolder(ctx, row, () => live));
+      const unbind = texts.bind(() => {
+        setLabel(choose, `${t("claudeSettings.folderLabel")} ${repo}`);
+        if (row.has_css_class("error")) mark(false);
+      });
       row.add_suffix(choose);
       return {
         row,
         show: (value) => {
           if (row.text !== value) row.text = value;
+          mark(isFolderPath(value));
         },
         focus: () => row.grab_focus(),
-        dispose: unbind,
+        dispose: () => {
+          live = false;
+          unbind();
+        },
       };
     },
   });
@@ -163,20 +191,22 @@ export function buildClaudePage(page, ctx) {
 }
 
 /**
- * The folder chooser for a repo's row: starts in the folder typed there, if any.
+ * The folder chooser for a repo's row: starts in the folder typed there, if any. A row removed
+ * while the dialog was open stays removed (setting its text would add the repo back).
  * @param {import("./window.js").PageContext} ctx
  * @param {Adw.EntryRow} row
+ * @param {() => boolean} live
  */
-async function chooseFolder(ctx, row) {
+async function chooseFolder(ctx, row, live) {
   const dialog = new Gtk.FileDialog({ modal: true });
-  const typed = row.text.trim().replace(/^~(?=\/|$)/, GLib.get_home_dir());
+  const typed = folderPath(row.text, GLib.get_home_dir()).path.trim();
   if (typed && GLib.path_is_absolute(typed) && GLib.file_test(typed, GLib.FileTest.IS_DIR)) {
     dialog.initial_folder = Gio.File.new_for_path(typed);
   }
   try {
     const folder = await dialog.select_folder(ctx.window, null);
     const path = folder?.get_path();
-    if (path && !ctx.closed()) {
+    if (path && !ctx.closed() && live() && row.get_root()) {
       row.text = path;
       row.grab_focus();
     }

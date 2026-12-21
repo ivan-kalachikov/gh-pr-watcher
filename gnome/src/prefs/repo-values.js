@@ -51,3 +51,23 @@ export function parseApprovals(typed) {
  * @param {{ repo: string, removable: boolean }[]} rows
  */
 export const rowKeys = (rows) => rows.map((row) => `${row.repo.toLowerCase()}${row.removable ? "" : " fixed"}`);
+
+/**
+ * A folder row's text on commit: a leading ~ or ~/ becomes the home folder (Claude Desktop needs
+ * an absolute path, the claude:// link carries it as typed); `ok` is false for any other
+ * non-empty path that is not absolute.
+ * @param {string} text
+ * @param {string} home
+ * @returns {{ path: string, ok: boolean }}
+ */
+export function folderPath(text, home) {
+  const trimmed = String(text ?? "").trim();
+  const path = /^~(?=\/|$)/.test(trimmed) ? trimmed.replace(/^~/, home.replace(/\/+$/, "")) || "/" : String(text ?? "");
+  return { path, ok: isFolderPath(path) };
+}
+
+/**
+ * Whether a folder row's text can be stored as it is: empty (no folder) or absolute.
+ * @param {string} text
+ */
+export const isFolderPath = (text) => !String(text ?? "").trim() || String(text).trim().startsWith("/");
