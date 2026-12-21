@@ -3,7 +3,31 @@
 // `store` is the token-wrapped storage.local (token-settings.js): it hands out the token from the
 // keyring and sends an imported one back there, never to the file. `ui` is the localStorage
 // substitute (ui-storage.js).
-import { buildBackup, importPlan, parseBackup, readLocalStorage, replaceLocalStorage } from "../../lib/backup.js";
+import { buildBackup, importPlan, parseBackup, readLocalStorage } from "../../lib/backup.js";
+import { INSTALLED_KEY } from "./ui-storage.js";
+
+/** The popup state a backup carries: everything in ui but GNOME's own install marker. */
+const popupState = (ui) => {
+  const entries = readLocalStorage(ui);
+  delete entries[INSTALLED_KEY];
+  return entries;
+};
+
+/**
+ * replaceLocalStorage of lib/backup.js, except that the install marker stays as it is (without it
+ * the next enable would count as a fresh install), and keys whose value stays are not rewritten.
+ * @param {Record<string, string>} entries
+ * @param {Storage} ui
+ */
+function replacePopupState(entries, ui) {
+  const keep = { ...entries };
+  delete keep[INSTALLED_KEY];
+  for (let i = ui.length - 1; i >= 0; i--) {
+    const key = ui.key(i);
+    if (key !== null && key !== INSTALLED_KEY && !(key in keep)) ui.removeItem(key);
+  }
+  for (const [key, value] of Object.entries(keep)) ui.setItem(key, value);
+}
 
 /**
  * The backup file's text.
@@ -14,7 +38,7 @@ export async function exportBackup({ store, ui, withToken, now = Date.now() }) {
   const storage = await store.get(null);
   // tokenRev is this build's bookkeeping for the keyring, not a setting.
   if (storage.settings && typeof storage.settings === "object") delete storage.settings.tokenRev;
-  const backup = buildBackup(storage, readLocalStorage(ui), { withToken, now });
+  const backup = buildBackup(storage, popupState(ui), { withToken, now });
   return JSON.stringify(backup, null, 2);
 }
 
@@ -46,6 +70,6 @@ export async function importBackup(text, { store, ui }) {
   } catch (error) {
     failure = error;
   }
-  replaceLocalStorage(backup.localStorage, ui);
+  replacePopupState(backup.localStorage, ui);
   if (failure) throw failure;
 }

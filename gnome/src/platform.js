@@ -60,7 +60,7 @@ export async function createGnomePlatform({ extension, storeDir, uiDir }) {
   const session = createStore(memoryBackend());
   let uiFiles;
   try {
-    uiFiles = await openUiStorage(uiDir);
+    uiFiles = await openUiStorage(uiDir, { follow: true }); // an import in the preferences replaces it
   } catch (error) {
     files.dispose();
     session.dispose();
@@ -195,6 +195,8 @@ export async function createGnomePlatform({ extension, storeDir, uiDir }) {
     gicon,
     /** Fires with { text, color, title } whenever the core sets the badge or the title. */
     onBadge: badgeChanged.on,
+    /** Fires with { key: value | null } when another process changed ui keys (an import). */
+    onUiChange: (listener) => uiFiles.onExternalChange(listener),
     /** Fires the lifecycle event for this enable(). */
     start(kind) {
       (kind === "installed" ? installed : startup).emit();

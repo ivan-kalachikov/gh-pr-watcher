@@ -310,6 +310,10 @@ export function createMineTab(ctx) {
       }
       return false;
     },
+    reloadUi() {
+      collapsed.clear();
+      for (const repo of readCollapsed(ctx.ui)) collapsed.add(repo);
+    },
     destroy: () => list.destroy(),
   };
 }

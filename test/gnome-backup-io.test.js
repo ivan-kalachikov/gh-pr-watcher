@@ -75,6 +75,15 @@ test("import of a Chrome backup moves the token into the keyring and restores ui
   expect(env.uiData).toEqual({ reviewSort: "oldest" });
 });
 
+test("the GNOME install marker survives an import and stays out of an export", async () => {
+  const env = setup({ files: { settings: { token: "", repos: [] } }, ui: { gnomeInstalledVersion: "0.2.0", reviewSort: "need" } });
+  const exported = JSON.parse(await exportBackup({ ...env, withToken: false }));
+  expect(exported.localStorage).toEqual({ reviewSort: "need" });
+  // A file from another install (or one that carries a marker) never moves this one.
+  await importBackup(chromeBackup({ token: "", repos: [] }, { reviewSort: "oldest", gnomeInstalledVersion: "9.9.9" }), env);
+  expect(env.uiData).toEqual({ gnomeInstalledVersion: "0.2.0", reviewSort: "oldest" });
+});
+
 test("import without a token keeps the current one", async () => {
   const env = setup({ files: { settings: { token: "", repos: [] } }, token: "ghp_keep" });
   await importBackup(chromeBackup({ token: "", repos: ["c/d"] }), env);

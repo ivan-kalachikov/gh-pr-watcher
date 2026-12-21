@@ -19,9 +19,8 @@ import { remoteHandler } from "./remote.js";
 import { createSoupFetch } from "./soup-fetch.js";
 import { setFetch } from "./fetch.js";
 import { dataDirs } from "./stores.js";
+import { INSTALLED_KEY } from "./ui-storage.js";
 
-/** The ui key holding the version-name that last ran; a different one means install or update. */
-const INSTALLED_KEY = "gnomeInstalledVersion";
 /** Storage keys the counters and the badge depend on. */
 const WATCHED = ["settings", "state", "reviewState", "reviewIgnored", "reviewHiddenAuthors"];
 
@@ -79,6 +78,8 @@ class Session {
         if (this.popup?.isOpen) void this.popup.reload();
       }),
     );
+    // The preferences replaced the ui keys (an import): the menu takes the tab, sorts and folds.
+    this.cleanups.push(parts.onUiChange(() => this.popup?.reloadUi()));
     this.cleanups.push(
       parts.onBadge((badge) => {
         this.badge = badge;

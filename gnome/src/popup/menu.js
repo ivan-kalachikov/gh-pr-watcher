@@ -56,6 +56,7 @@ import { IconSet, NaturalBox, SortPicker, Tooltips, hasModifiers, isCtrl } from 
  *   items: () => Clutter.Actor[],
  *   arrow?: (key: "Left" | "Right", focus: Clutter.Actor) => boolean,
  *   rowOf?: (actor: Clutter.Actor) => any,
+ *   reloadUi?: () => void,
  *   row?: (key: string) => any,
  *   destroy: () => void,
  * }} MenuTab
@@ -281,6 +282,21 @@ class PrMenu {
     this._render();
     // The old list hides; the focus would drop out of the menu with it.
     if (focusInList) this._header.tabButton(tab)?.grab_key_focus();
+  }
+
+  /** Takes the tab, the sorts and the folds from the ui storage again (another process replaced them). */
+  reloadUi() {
+    if (this._destroyed) return;
+    const ui = this._ctx.ui;
+    this._mineSort = readMineSort(ui);
+    const { sort, openSections } = readReviewUi(ui);
+    this._reviewUi.sort = sort;
+    this._reviewUi.openSections.clear();
+    for (const section of openSections) this._reviewUi.openSections.add(section);
+    for (const { body } of Object.values(this._tabs)) body.reloadUi?.();
+    const tab = readTab(ui);
+    if (tab !== this._tab) this.setTab(tab);
+    else this._render();
   }
 
   clearSearch() {
