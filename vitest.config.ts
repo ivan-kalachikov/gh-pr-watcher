@@ -3,6 +3,8 @@ import vue from "@vitejs/plugin-vue";
 
 export default defineConfig({
   plugins: [vue()],
+  // gnome/vite.config.ts's build-time flag: tests run the release code paths.
+  define: { __GH_PR_WATCHER_DEV__: "false" },
   test: {
     projects: [
       {

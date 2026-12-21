@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Runs the built extension in a nested GNOME Shell that never touches your real data or session.
 #
-#   gnome/scripts/devkit.sh [--fixtures] [--token-from-gh] [--check] [--shots <dir> [--only <scenario>]] [--keep]
-#   (npm run gnome:devkit -- [flags] builds first)
+#   gnome/scripts/devkit.sh [--release] [--fixtures] [--token-from-gh] [--check] [--shots <dir> [--only <scenario>]] [--keep]
+#   (npm run gnome:devkit -- [flags])
+#
+# It builds first: the devkit build (npm run gnome:build:devkit → .output/gnome-devkit/<uuid>),
+# the only one in which the GH_PR_WATCHER_DEV_* hooks below work; with --release, the release
+# build that gnome:install and gnome:pack ship (npm run gnome:build → .output/gnome/<uuid>).
 #
 # How it is isolated: everything runs inside `dbus-run-session`, a private session bus, with
 # XDG_DATA_HOME, XDG_CONFIG_HOME, XDG_CACHE_HOME, XDG_STATE_HOME and XDG_RUNTIME_DIR pointing into
@@ -19,6 +23,8 @@
 # from a shell on that private bus (the --check mode does that).
 #
 # Flags:
+#   --release        run the release build instead (no GH_PR_WATCHER_DEV_* hooks, so not with
+#                    --token-from-gh or --shots)
 #   --fixtures       seed the storage with gnome/test/fixtures/storage/*.json (and mark this
 #                    version as installed, so the preferences do not open on the first enable)
 #   --token-from-gh  export GH_PR_WATCHER_DEV_TOKEN from `gh auth token`: the extension reads the
@@ -38,11 +44,11 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 UUID="gh-pr-watcher@ivan-kalachikov.github.io"
-BUILD="$ROOT/.output/gnome/$UUID"
 
-FIXTURES=0 TOKEN=0 CHECK=0 KEEP=0 SHOTS="" ONLY=""
+RELEASE=0 FIXTURES=0 TOKEN=0 CHECK=0 KEEP=0 SHOTS="" ONLY=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --release) RELEASE=1 ;;
     --fixtures) FIXTURES=1 ;;
     --token-from-gh) TOKEN=1 ;;
     --check) CHECK=1 ;;
@@ -67,10 +73,18 @@ if [ -n "$SHOTS" ]; then
   SHOTS="$(cd "$SHOTS" && pwd)"
 fi
 
-if [ ! -f "$BUILD/metadata.json" ]; then
-  echo "No build at $BUILD: run npm run gnome:build first." >&2
-  exit 1
+if [ "$RELEASE" = 1 ]; then
+  if [ "$TOKEN" = 1 ] || [ -n "$SHOTS" ]; then
+    echo "--token-from-gh and --shots need the devkit build: drop --release." >&2
+    exit 2
+  fi
+  BUILD="$ROOT/.output/gnome/$UUID"
+  (cd "$ROOT" && npm run --silent gnome:build)
+else
+  BUILD="$ROOT/.output/gnome-devkit/$UUID"
+  (cd "$ROOT" && npm run --silent gnome:build:devkit)
 fi
+[ -f "$BUILD/metadata.json" ] || { echo "No build at $BUILD" >&2; exit 1; }
 
 HOST_RUNTIME="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 HOST_WAYLAND="${WAYLAND_DISPLAY:-wayland-0}"
@@ -96,7 +110,8 @@ export XDG_RUNTIME_DIR="$TMP/runtime"
 mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_STATE_HOME" "$XDG_RUNTIME_DIR"
 chmod 700 "$XDG_RUNTIME_DIR"
 
-"$ROOT/gnome/scripts/install.sh" >/dev/null
+mkdir -p "$XDG_DATA_HOME/gnome-shell/extensions"
+cp -r "$BUILD" "$XDG_DATA_HOME/gnome-shell/extensions/$UUID"
 
 DATA="$XDG_DATA_HOME/gh-pr-watcher-gnome"
 seed_fixtures() {

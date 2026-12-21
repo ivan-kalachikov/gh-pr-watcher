@@ -16,11 +16,10 @@ Gio._promisify(Adw.AlertDialog.prototype, "choose", "choose_finish");
 Gio._promisify(Gio.File.prototype, "load_contents_async", "load_contents_finish");
 Gio._promisify(Gio.File.prototype, "replace_contents_async", "replace_contents_finish");
 
-/**
- * Development only (like GH_PR_WATCHER_DEV_TOKEN): a path that stands in for the file chooser, so
- * the devkit can drive an export and an import without a portal.
- */
-const DEV_FILE = "GH_PR_WATCHER_DEV_BACKUP_FILE";
+// Devkit builds only (__GH_PR_WATCHER_DEV__, see gnome/vite.config.ts; release builds drop this
+// code): GH_PR_WATCHER_DEV_BACKUP_FILE is a path that stands in for the file chooser, so the devkit
+// can drive an export and an import without a portal.
+const devFile = () => (__GH_PR_WATCHER_DEV__ ? GLib.getenv("GH_PR_WATCHER_DEV_BACKUP_FILE") : null);
 
 const message = (error) => String(/** @type {any} */ (error)?.message ?? error);
 const dismissed = (error) => error instanceof GLib.Error && error.matches(Gtk.DialogError, Gtk.DialogError.DISMISSED);
@@ -90,7 +89,7 @@ export function buildBackupGroup(ctx) {
 
   /** The file to write: the chooser's, or the development stand-in. @returns {Promise<Gio.File | null>} */
   async function chooseSave() {
-    const dev = GLib.getenv(DEV_FILE);
+    const dev = devFile();
     if (dev) return Gio.File.new_for_path(dev);
     try {
       return await fileDialog(t("backup.export"), backupFileName()).save(window, null);
@@ -100,7 +99,7 @@ export function buildBackupGroup(ctx) {
     }
   }
   async function chooseOpen() {
-    const dev = GLib.getenv(DEV_FILE);
+    const dev = devFile();
     if (dev) return Gio.File.new_for_path(dev);
     try {
       return await fileDialog(t("backup.import")).open(window, null);

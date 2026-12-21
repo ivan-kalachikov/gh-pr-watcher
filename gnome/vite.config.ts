@@ -1,6 +1,12 @@
 // GNOME Shell build: `npm run gnome:build` → .output/gnome/<uuid>/ (extension.js, prefs.js, shared
 // chunks in lib/, metadata.json, stylesheet.css, icons/). ES modules for GJS 1.88; gi://, resource://
 // and GJS built-in modules stay imports. vue-i18n is replaced by the small shim.
+//
+// `--mode devkit` (npm run gnome:build:devkit, used by gnome/scripts/devkit.sh) is the development
+// build: __GH_PR_WATCHER_DEV__ is true, so the GH_PR_WATCHER_DEV_* environment hooks work (token,
+// backup file, canned GraphQL), and it goes to .output/gnome-devkit/<uuid>/. Every other build is a
+// release build: __GH_PR_WATCHER_DEV__ is false and dead-code elimination drops those hooks, so
+// what gnome:install and gnome:pack ship has none of them.
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,30 +43,35 @@ function extensionFiles(): Plugin {
   };
 }
 
-export default defineConfig({
-  root,
-  publicDir: false,
-  logLevel: "warn",
-  resolve: {
-    alias: { "vue-i18n": resolve(gnome, "src/shims/vue-i18n.js") },
-  },
-  plugins: [extensionFiles()],
-  build: {
-    outDir: resolve(root, ".output/gnome", UUID),
-    emptyOutDir: true,
-    target: "es2023",
-    minify: false,
-    sourcemap: false,
-    copyPublicDir: false,
-    reportCompressedSize: false,
-    lib: {
-      entry: { extension: resolve(gnome, "src/extension.js"), prefs: resolve(gnome, "src/prefs.js") },
-      formats: ["es"],
-      fileName: (_format, name) => `${name}.js`,
+export default defineConfig(({ mode }) => {
+  const dev = mode === "devkit";
+  return {
+    root,
+    publicDir: false,
+    logLevel: "warn",
+    resolve: {
+      alias: { "vue-i18n": resolve(gnome, "src/shims/vue-i18n.js") },
     },
-    rolldownOptions: {
-      external: [/^gi:\/\//, /^resource:\/\//, "gettext", "system", "cairo"],
-      output: { chunkFileNames: "lib/[name].js" },
+    define: { __GH_PR_WATCHER_DEV__: JSON.stringify(dev) },
+    plugins: [extensionFiles()],
+    build: {
+      outDir: resolve(root, dev ? ".output/gnome-devkit" : ".output/gnome", UUID),
+      emptyOutDir: true,
+      target: "es2023",
+      minify: false,
+      sourcemap: false,
+      copyPublicDir: false,
+      reportCompressedSize: false,
+      lib: {
+        entry: { extension: resolve(gnome, "src/extension.js"), prefs: resolve(gnome, "src/prefs.js") },
+        formats: ["es"],
+        fileName: (_format, name) => `${name}.js`,
+      },
+      rolldownOptions: {
+        external: [/^gi:\/\//, /^resource:\/\//, "gettext", "system", "cairo"],
+        // Readable output, but with dead-code elimination: drops the code behind a false __GH_PR_WATCHER_DEV__.
+        output: { chunkFileNames: "lib/[name].js", minify: "dce-only" },
+      },
     },
-  },
+  };
 });

@@ -9,7 +9,6 @@ Gio._promisify(Secret, "password_clear", "password_clear_finish");
 
 const LABEL = "GitHub PR Watcher token";
 const ATTRIBUTES = { account: "github" };
-const DEV_TOKEN_ENV = "GH_PR_WATCHER_DEV_TOKEN";
 
 const SCHEMA = Secret.Schema.new("org.gnome.shell.extensions.gh-pr-watcher", Secret.SchemaFlags.NONE, {
   account: Secret.SchemaAttributeType.STRING,
@@ -21,11 +20,9 @@ function authError(action, cause) {
   return error;
 }
 
-// Dev only: when GH_PR_WATCHER_DEV_TOKEN is set it is the token; nothing is stored or cleared.
-const devToken = () => {
-  const value = GLib.getenv(DEV_TOKEN_ENV);
-  return value || null;
-};
+// Devkit builds only (__GH_PR_WATCHER_DEV__, see gnome/vite.config.ts; release builds drop this
+// code): when GH_PR_WATCHER_DEV_TOKEN is set it is the token; nothing is stored or cleared.
+const devToken = () => (__GH_PR_WATCHER_DEV__ ? GLib.getenv("GH_PR_WATCHER_DEV_TOKEN") || null : null);
 
 export function createSecretStore() {
   return {

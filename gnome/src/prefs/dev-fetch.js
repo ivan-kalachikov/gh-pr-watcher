@@ -1,4 +1,5 @@
-// Development only (like GH_PR_WATCHER_DEV_TOKEN and GH_PR_WATCHER_DEV_BACKUP_FILE): when
+// Devkit builds only (like GH_PR_WATCHER_DEV_TOKEN and GH_PR_WATCHER_DEV_BACKUP_FILE; window.js
+// calls it under __GH_PR_WATCHER_DEV__, so release builds leave this module out): when
 // GH_PR_WATCHER_DEV_GRAPHQL names a JSON file, the preferences answer GitHub's GraphQL from it
 // instead of the network, so the devkit can show the repository picker with suggestions and
 // search results. Never set in normal use.
@@ -10,9 +11,6 @@
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 
-export const DEV_GRAPHQL = "GH_PR_WATCHER_DEV_GRAPHQL";
-
-Gio._promisify(Gio.File.prototype, "load_contents_async", "load_contents_finish");
 
 /** A canned answer for one GraphQL query (what lib/github.js asks), or null when it is unknown. */
 function answer(fixture, query, variables) {
@@ -38,6 +36,7 @@ function answer(fixture, query, variables) {
 
 /** A fetch for lib/github.js that answers from the file (read again on every call). */
 export function createFixtureFetch(path) {
+  Gio._promisify(Gio.File.prototype, "load_contents_async", "load_contents_finish");
   return async function fetch(_url, { body, headers = {} } = {}) {
     const [bytes] = await Gio.File.new_for_path(path).load_contents_async(null);
     const fixture = JSON.parse(new TextDecoder().decode(bytes));
@@ -60,6 +59,6 @@ export function createFixtureFetch(path) {
 
 /** The fixture fetch when the devkit asks for it, else null. */
 export function devFetch() {
-  const path = GLib.getenv(DEV_GRAPHQL);
+  const path = GLib.getenv("GH_PR_WATCHER_DEV_GRAPHQL");
   return path ? createFixtureFetch(path) : null;
 }

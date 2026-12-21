@@ -79,7 +79,8 @@ function pageStack(widget) {
  */
 export async function fillPreferences(window, { path }) {
   // lib/github.js calls the global fetch; GJS has none. The process outlives a window: keep one.
-  if (typeof globalThis.fetch !== "function") globalThis.fetch = devFetch() ?? createSoupFetch();
+  // (A devkit build may answer from a fixture file instead; release builds drop that code.)
+  if (typeof globalThis.fetch !== "function") globalThis.fetch = (__GH_PR_WATCHER_DEV__ ? devFetch() : null) ?? createSoupFetch();
   const display = Gdk.Display.get_default();
   if (display) {
     const theme = Gtk.IconTheme.get_for_display(display);
