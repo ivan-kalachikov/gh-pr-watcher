@@ -96,7 +96,7 @@ export async function createGnomePlatform({ extension, storeDir, uiDir }) {
   };
 
   // A poll still running when the extension is disabled (a screen lock does that) must not store
-  // what it gets afterwards: once the global fetch is gone that is a "fetch is not defined" error,
+  // what it gets afterwards: once fetch.js has no implementation that is a "fetch is not available" error,
   // which the menu would show after the next enable. Writes after dispose are dropped; the next
   // enable polls again from the state on disk.
   /** @param {import("../../platform/index").KeyValueStore} store */

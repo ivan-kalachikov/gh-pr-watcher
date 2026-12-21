@@ -1,6 +1,5 @@
 // GNOME Shell entry point: the shared background core on the GNOME platform, a panel indicator
 // with counters, and the D-Bus service for the preferences process.
-import "./prelude.js";
 import GLib from "gi://GLib";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import { Extension } from "resource:///org/gnome/shell/extensions/extension.js";
@@ -18,6 +17,7 @@ import { localeTag } from "./language.js";
 import { createGnomePlatform } from "./platform.js";
 import { remoteHandler } from "./remote.js";
 import { createSoupFetch } from "./soup-fetch.js";
+import { setFetch } from "./fetch.js";
 import { dataDirs } from "./stores.js";
 
 /** The ui key holding the version-name that last ran; a different one means install or update. */
@@ -44,15 +44,8 @@ class Session {
   }
 
   start() {
-    // lib/github.js calls the global fetch; GJS has none.
-    const fetch = createSoupFetch();
-    const previous = Object.getOwnPropertyDescriptor(globalThis, "fetch");
-    globalThis.fetch = fetch;
-    this.cleanups.push(() => {
-      if (globalThis.fetch !== fetch) return;
-      if (previous) Object.defineProperty(globalThis, "fetch", previous);
-      else delete globalThis.fetch;
-    });
+    // lib/github.js calls `fetch`, which the build binds to fetch.js (GJS has none): Soup while enabled.
+    this.cleanups.push(setFetch(createSoupFetch()));
 
     this.init().catch((error) => console.error(`${this.extension.uuid}: enable failed`, error));
   }

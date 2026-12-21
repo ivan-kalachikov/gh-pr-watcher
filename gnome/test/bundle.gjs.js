@@ -1,6 +1,7 @@
 // Run: npm run gnome:build && gjs -m gnome/test/bundle.gjs.js
 // Loads every shared chunk of the built extension (they import only gi://, unlike extension.js and
-// prefs.js, which need the shell's resource:// modules) and checks the prelude ran inside the bundle.
+// prefs.js, which need the shell's resource:// modules) and checks that the web globals GJS lacks
+// work inside the bundle as its own imports and are never installed on globalThis.
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 
@@ -27,7 +28,12 @@ for (let info = children.next_file(null); info; info = children.next_file(null))
 }
 assert(chunks.length > 0, "the build has shared chunks");
 
-delete globalThis.URLSearchParams; // must come back from the bundled prelude
-for (const chunk of chunks) await import(chunk.get_uri());
-assert(typeof URLSearchParams === "function" && typeof structuredClone === "function", "bundled prelude installed the polyfills");
+const GLOBALS = ["fetch", "URL", "URLSearchParams", "structuredClone"];
+for (const name of GLOBALS) assert(!(name in globalThis), `GJS has no ${name} of its own`);
+const modules = [];
+for (const chunk of chunks) modules.push(await import(chunk.get_uri()));
+// Loading ran lib/options-view.js's TOKEN_URL, built with URLSearchParams at module level.
+const tokenUrl = modules.flatMap((m) => Object.values(m)).find((v) => typeof v === "string" && v.includes("/personal-access-tokens/new?"));
+assert(tokenUrl?.includes("name=PR+Watcher&"), `TOKEN_URL built with the bundled URLSearchParams: ${tokenUrl}`);
+for (const name of GLOBALS) assert(!(name in globalThis), `the bundle left ${name} on globalThis`);
 print(`ok (${chunks.map((c) => c.get_basename()).join(", ")})`);

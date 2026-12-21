@@ -1,7 +1,7 @@
 // Run: gjs -m gnome/test/files.gjs.js
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
-import "../src/prelude.js";
+import "./polyfills.js";
 import { createGioBackend } from "../src/gio-files.js";
 import { createStore } from "../src/store-core.js";
 

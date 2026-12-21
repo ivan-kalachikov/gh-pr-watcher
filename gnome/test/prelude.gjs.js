@@ -1,5 +1,5 @@
 // Run: gjs -m gnome/test/prelude.gjs.js
-import "../src/prelude.js";
+import "./polyfills.js";
 
 const url = `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({
   name: "PR Watcher",

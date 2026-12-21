@@ -162,7 +162,7 @@ export function buildGeneralPage(page, ctx) {
     check = CHECKING;
     checkRow.sensitive = false;
     showCheck();
-    // The token from the field, unsaved, like Chrome; lib/github.js uses the Soup global fetch.
+    // The token from the field, unsaved, like Chrome; lib/github.js uses the Soup fetch (fetch.js).
     const result = await checkAccess(model.settings(), { fetchViewer, checkRepos, tokenUnknown: model.tokenUnknown() });
     if (run !== checkRun || ctx.closed()) return;
     check = result;

@@ -1,6 +1,6 @@
 // Run: gjs -m gnome/test/fetch.gjs.js   (needs network)
 import GLib from "gi://GLib";
-import "../src/prelude.js";
+import "./polyfills.js";
 import { createSoupFetch } from "../src/soup-fetch.js";
 import { createSecretStore } from "../src/secret-store.js";
 

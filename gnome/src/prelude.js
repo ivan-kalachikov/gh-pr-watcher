@@ -1,5 +1,7 @@
-// Polyfills for web globals GJS lacks but lib/ uses (URLSearchParams, structuredClone) or
-// might (URL). Each is installed only when missing. Importing this module installs them.
+// Implementations of web globals GJS lacks but lib/ uses (URLSearchParams, structuredClone) or
+// might (URL). The GNOME build injects them as imports wherever the bundled code names them
+// (gnome/vite.config.ts), so they never touch the globalThis GNOME Shell shares with other
+// extensions. installPolyfills is for the GJS tests, which run the sources unbundled.
 
 /** JSON round-trip clone for plain data; Dates become ISO strings; functions and symbols throw. */
 export function structuredClone(value) {
@@ -155,7 +157,7 @@ export class URL {
   }
 }
 
-/** Defines each polyfill on `target` unless it already has that global. */
+/** Defines each polyfill on `target` unless it already has that global (tests only). */
 export function installPolyfills(target = globalThis) {
   const polyfills = { structuredClone, URLSearchParams, URL };
   for (const [name, impl] of Object.entries(polyfills)) {
@@ -164,5 +166,3 @@ export function installPolyfills(target = globalThis) {
     }
   }
 }
-
-installPolyfills();

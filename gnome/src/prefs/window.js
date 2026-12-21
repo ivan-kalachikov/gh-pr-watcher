@@ -12,6 +12,7 @@ import { getLanguage, resolveLanguage, setLanguage, t } from "../../../lib/i18n.
 import { OPTIONS_TABS, openingTab, readOptionsTab, saveOptionsTab } from "../../../lib/options-view.js";
 import { localeTag } from "../language.js";
 import { createSoupFetch } from "../soup-fetch.js";
+import { hasFetch, setFetch } from "../fetch.js";
 import { dataDirs, openLocalStore, openUiStorage } from "../stores.js";
 import { sendToShell } from "./dbus-client.js";
 import { devFetch } from "./dev-fetch.js";
@@ -78,9 +79,10 @@ function pageStack(widget) {
  * @param {{ path: string }} extension
  */
 export async function fillPreferences(window, { path }) {
-  // lib/github.js calls the global fetch; GJS has none. The process outlives a window: keep one.
+  // lib/github.js calls `fetch`, which the build binds to fetch.js (GJS has none, and nothing goes
+  // on the process's globalThis). The process outlives a window: keep one.
   // (A devkit build may answer from a fixture file instead; release builds drop that code.)
-  if (typeof globalThis.fetch !== "function") globalThis.fetch = (__GH_PR_WATCHER_DEV__ ? devFetch() : null) ?? createSoupFetch();
+  if (!hasFetch()) setFetch((__GH_PR_WATCHER_DEV__ ? devFetch() : null) ?? createSoupFetch());
   const display = Gdk.Display.get_default();
   if (display) {
     const theme = Gtk.IconTheme.get_for_display(display);

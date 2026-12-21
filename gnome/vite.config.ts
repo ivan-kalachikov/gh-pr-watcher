@@ -1,6 +1,7 @@
 // GNOME Shell build: `npm run gnome:build` → .output/gnome/<uuid>/ (extension.js, prefs.js, shared
 // chunks in lib/, metadata.json, stylesheet.css, icons/). ES modules for GJS 1.88; gi://, resource://
-// and GJS built-in modules stay imports. vue-i18n is replaced by the small shim.
+// and GJS built-in modules stay imports. vue-i18n is replaced by the small shim. The web globals
+// GJS lacks (fetch, URL, URLSearchParams, structuredClone) are injected as module imports.
 //
 // `--mode devkit` (npm run gnome:build:devkit, used by gnome/scripts/devkit.sh) is the development
 // build: __GH_PR_WATCHER_DEV__ is true, so the GH_PR_WATCHER_DEV_* environment hooks work (token,
@@ -69,6 +70,17 @@ export default defineConfig(({ mode }) => {
       },
       rolldownOptions: {
         external: [/^gi:\/\//, /^resource:\/\//, "gettext", "system", "cairo"],
+        // Web globals GJS lacks become imports of this bundle's own implementations wherever the
+        // code (lib/ included) names them as free variables: nothing is installed on the
+        // globalThis that GNOME Shell shares with other extensions.
+        transform: {
+          inject: {
+            structuredClone: [resolve(gnome, "src/prelude.js"), "structuredClone"],
+            URLSearchParams: [resolve(gnome, "src/prelude.js"), "URLSearchParams"],
+            URL: [resolve(gnome, "src/prelude.js"), "URL"],
+            fetch: [resolve(gnome, "src/fetch.js"), "fetch"],
+          },
+        },
         // Readable output, but with dead-code elimination: drops the code behind a false __GH_PR_WATCHER_DEV__.
         output: { chunkFileNames: "lib/[name].js", minify: "dce-only" },
       },

@@ -6,7 +6,7 @@
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import System from "system";
-import "../src/prelude.js";
+import "./polyfills.js";
 import { exportService } from "../src/dbus.js";
 import { remoteHandler } from "../src/remote.js";
 import { sendToShell } from "../src/prefs/dbus-client.js";
