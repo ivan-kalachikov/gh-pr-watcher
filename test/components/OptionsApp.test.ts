@@ -125,6 +125,7 @@ test("saving stores the settings in the shape the service worker reads", async (
       notify: { requested: true, rerequested: false },
     },
     claude: { reviewPrompt: "r {url}", rereviewPrompt: "rr {url}", ownPrompt: DEFAULT_SETTINGS.claude.ownPrompt, folders: { "o/mine": "/src/m" } },
+    gnome: { panel: { comments: true, approvals: true, reviews: true } },
   });
   assert.deepEqual(withDefaults(stub.data.settings), stub.data.settings);
   assert.equal(w.find("#msg").text(), "Сохранено. Первая проверка запомнит текущее состояние, уведомления придут о том, что появится после.");

@@ -35,6 +35,7 @@ const stored = {
   notify: { comments: false, approvals: true, changesRequested: true, ciFailure: true, ciSuccess: true },
   review: { repos: ["o/r"], includeTeams: true, showApproved: true, approvals: { "o/r": 2 }, notify: { requested: true, rerequested: false } },
   claude: { reviewPrompt: "r {url}", rereviewPrompt: "rr {url}", ownPrompt: "own {url}", folders: { "o/r": "/src/r" } },
+  gnome: { panel: { comments: true, approvals: false, reviews: true } },
 };
 
 test("the form round-trips the stored settings unchanged", () => {
