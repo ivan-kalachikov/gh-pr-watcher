@@ -31,9 +31,11 @@
 #                    token from it and never from a keyring (there is none in the nested session)
 #   --check          no window: run the shell headless, wait for the extension, read the panel
 #                    indicator through org.gnome.Shell.Eval (the shell runs with --unsafe-mode),
-#                    call the D-Bus service, open the preferences, toggle disable/enable four
-#                    times (the fourth disabled in the moment the menu opens), take a screenshot,
-#                    then stop and print the extension's log lines. Exits non-zero on a problem,
+#                    open the menu (with --fixtures in the devkit build, also checking the rows'
+#                    Claude buttons with and without an app for claude:// links), call the D-Bus
+#                    service, open the preferences, toggle disable/enable four times (the fourth
+#                    disabled in the moment the menu opens), take a screenshot, then stop and
+#                    print the extension's log lines. Exits non-zero on a problem,
 #                    including any JS ERROR in the shell's or the preferences' log (except
 #                    the messages in KNOWN_SHELL_ERRORS below, none so far).
 #   --shots <dir>    no window: screenshots of the open menu and of the preferences window into
@@ -138,7 +140,8 @@ fi
 # listed: disable() now avoids them, and toggle 4 below checks that.)
 KNOWN_SHELL_ERRORS=""
 
-export UUID CHECK TMP HOST_WAYLAND ROOT KNOWN_SHELL_ERRORS
+FIXTURES_ROWS="$FIXTURES" DEVKIT_BUILD=$((1 - RELEASE))
+export UUID CHECK TMP HOST_WAYLAND ROOT KNOWN_SHELL_ERRORS FIXTURES_ROWS DEVKIT_BUILD
 echo "Nested shell data: $XDG_DATA_HOME"
 
 if [ -n "$SHOTS" ]; then
@@ -205,6 +208,33 @@ echo "== extension info"; gnome-extensions info "$UUID" | sed -n "1,8p"
 echo "== indicator"; shell_eval "$INDICATOR"
 echo "== menu opened"; shell_eval "Main.panel.statusArea[\"$UUID\"].menu.open(), true" >/dev/null; sleep 1; shell_eval "$INDICATOR"
 shell_eval "Main.panel.statusArea[\"$UUID\"].menu.close(), true" >/dev/null
+# The Claude buttons of the rows follow whether an app opens claude:// links, checked on each opening.
+CLAUDE_BUTTONS="(() => { const p = Main.extensionManager.lookup(\"$UUID\").stateObj._session.popup;
+  return Object.values(p._tabs).flatMap(({ body }) => body.items().map((a) => body.rowOf?.(a)?._claude?.visible))
+    .filter((v) => v !== undefined); })()"
+claude_buttons() { # claude_buttons with|without: open the menu with or without a claude:// handler
+  local patch=""
+  [ "$1" = without ] && patch="const G = imports.gi.Gio.AppInfo; globalThis.ghCheckClaude ??= G.get_default_for_uri_scheme; G.get_default_for_uri_scheme = () => null;"
+  [ "$1" = with ] && patch="const G = imports.gi.Gio.AppInfo; G.get_default_for_uri_scheme = () => ({ fake: true });"
+  shell_eval "(() => { $patch Main.panel.statusArea[\"$UUID\"].menu.open(); return true; })()" >/dev/null
+  sleep 1
+  local shown; shown=$(shell_eval "$CLAUDE_BUTTONS" | sed -E "s/^\(true, (.*)\)$/\1/")
+  shell_eval "(() => { Main.panel.statusArea[\"$UUID\"].menu.close();
+    if (globalThis.ghCheckClaude) imports.gi.Gio.AppInfo.get_default_for_uri_scheme = globalThis.ghCheckClaude; return true; })()" >/dev/null
+  echo "$shown"
+}
+# PR rows need a token (the devkit build reads GH_PR_WATCHER_DEV_TOKEN on every read; the menu
+# then shows the fixtures and its due check fails against GitHub with this made-up token).
+if [ "$FIXTURES_ROWS" = 1 ] && [ "$DEVKIT_BUILD" = 1 ]; then
+  shell_eval "imports.gi.GLib.setenv(\"GH_PR_WATCHER_DEV_TOKEN\", \"devkit-check-not-a-token\", true)" >/dev/null
+  WITHOUT="$(claude_buttons without)"; WITH="$(claude_buttons with)"
+  echo "== Claude buttons of the PR rows without / with a claude:// handler: $WITHOUT / $WITH"
+  case "$WITHOUT" in *false*) ;; *) fail "no PR rows with Claude buttons to check" ;; esac
+  case "$WITHOUT" in *true*) fail "Claude buttons shown without a claude:// handler" ;; esac
+  case "$WITH" in *false*) fail "Claude buttons hidden with a claude:// handler" ;; esac
+  shell_eval "(() => { if (globalThis.ghCheckClaude) imports.gi.Gio.AppInfo.get_default_for_uri_scheme = globalThis.ghCheckClaude;
+    delete globalThis.ghCheckClaude; imports.gi.GLib.unsetenv(\"GH_PR_WATCHER_DEV_TOKEN\"); return true; })()" >/dev/null
+fi
 echo "== D-Bus Send refresh"; gdbus call --session --dest $BUS_NAME --object-path $OBJECT_PATH --method $BUS_NAME.Send "{\"type\":\"refresh\"}"
 echo "== D-Bus Send open (refused)"; gdbus call --session --dest $BUS_NAME --object-path $OBJECT_PATH --method $BUS_NAME.Send "{\"type\":\"open\",\"url\":\"https://example.com\"}"
 echo "== D-Bus Send bad json"; gdbus call --session --dest $BUS_NAME --object-path $OBJECT_PATH --method $BUS_NAME.Send "nope"
