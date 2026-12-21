@@ -5,6 +5,7 @@ import { menuModel, popupData } from "../gnome/src/popup/model.js";
 import { byOthers, hiddenAuthorKey, hiddenPrKey, nextFocusKey, reviewKey, reviewRows } from "../gnome/src/popup/review-rows.js";
 import { MIN_LEFT_MS, TOAST_MS, reviewActions, undoToast } from "../gnome/src/popup/review-actions.js";
 import { Z_KEYCODE, undoShortcut } from "../gnome/src/popup/keys.js";
+import { scrollToShow, toastRoom } from "../gnome/src/popup/scroll.js";
 import { t } from "../lib/i18n.js";
 
 const NOW = Date.parse("2026-12-21T09:00:00Z");
@@ -429,4 +430,24 @@ test("Ctrl+Z (also by the key's position in another layout) undoes only while th
   assert.equal(key({ ctrl: false }), false);
   assert.equal(key({ shift: true }), false);
   assert.equal(key({ char: "y", keycode: 29 }), false);
+});
+
+// ---- the toast over the list ----
+
+test("the list makes room for the toast only while it shows", () => {
+  assert.equal(toastRoom({ visible: true, height: 36.4, margin: 12 }), 55);
+  assert.equal(toastRoom({ visible: false, height: 36, margin: 12 }), 0);
+});
+
+test("the focused row scrolls above the toast; rows already clear of it stay put", () => {
+  const view = { value: 0, pageSize: 470, upper: 1000, fade: 24 };
+  // A row at the bottom edge, clear of the fade but under the toast (54 px).
+  assert.equal(scrollToShow({ ...view, top: 400, bottom: 440, cover: 0 }), null);
+  assert.equal(scrollToShow({ ...view, top: 400, bottom: 440, cover: 54 }), 24);
+  assert.equal(scrollToShow({ ...view, top: 100, bottom: 160, cover: 54 }), null);
+  // Above the view: under the top fade, as ensureActorVisibleInScrollView does.
+  assert.equal(scrollToShow({ ...view, value: 300, top: 310, bottom: 370, cover: 54 }), 286);
+  // The last row: the padding under it is what lets it clear the toast; never past the end.
+  assert.equal(scrollToShow({ ...view, upper: 600, top: 540, bottom: 600, cover: 54 }), 130);
+  assert.equal(scrollToShow({ ...view, value: 130, upper: 600, top: 540, bottom: 600, cover: 54 }), null);
 });

@@ -27,10 +27,12 @@ export class UndoToast {
   /**
    * @param {import("./widgets.js").IconSet} icons
    * @param {import("./widgets.js").Tooltips} tooltips
-   * @param {{ onFocusLost: () => void }} options called when the toast goes while its button has the focus
+   * @param {{ onFocusLost: () => void, onVisible: (visible: boolean) => void }} options onFocusLost: the
+   *   toast goes while its button has the focus; onVisible: it shows or goes (the list makes room)
    */
-  constructor(icons, tooltips, { onFocusLost }) {
+  constructor(icons, tooltips, { onFocusLost, onVisible }) {
     this._onFocusLost = onFocusLost;
+    this._onVisible = onVisible;
     this._destroyed = false;
     this.state = undoToast({ timers: glibTimers, onChange: () => this._sync() });
 
@@ -69,6 +71,12 @@ export class UndoToast {
     });
   }
 
+  /** The height the toast covers at the bottom of the list (its own and its bottom margin). */
+  get cover() {
+    const [, height] = this.actor.get_preferred_height(-1);
+    return { height, margin: this.actor.margin_bottom };
+  }
+
   /** The undo button, for the menu's focus chain. */
   get button() {
     return this._undo;
@@ -93,12 +101,14 @@ export class UndoToast {
       this.actor.show();
       this.actor.translation_y = this.actor.opacity === 255 ? 0 : SLIDE_PX;
       this.actor.ease({ opacity: 255, translation_y: 0, duration: FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
+      this._onVisible(true);
       return;
     }
     // The faded-out «Отменить» must not stay a tab stop.
     const hadFocus = this._undo.has_key_focus();
     this._undo.can_focus = false;
     if (hadFocus) this._onFocusLost();
+    this._onVisible(false);
     this.actor.ease({
       opacity: 0,
       translation_y: SLIDE_PX,

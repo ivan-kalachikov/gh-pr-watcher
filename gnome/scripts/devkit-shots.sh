@@ -10,7 +10,9 @@
 #                             list and folded by a click elsewhere, a hovered row, the
 #                             author button, both sections open, the undo toast after a hide by
 #                             the pointer, Ctrl+Z, a hide from the keyboard (the focus moves on),
-#                             an author hidden (toast hovered, so it waits), a search, the done note
+#                             an author hidden (toast hovered, so it waits), a search, a keyboard
+#                             hide at the bottom of the scrolled queue (the focused row stays above
+#                             the toast), the done note (8 queue PRs are added so the list scrolls)
 #   devkit-shots.sh setup     no repositories: the setup hint and the status line on both tabs
 #   devkit-shots.sh keyring   the status line when the keyring cannot be read, on both tabs
 #
@@ -66,6 +68,14 @@ if [ "$SCENARIO" = main ]; then
     **{f"ivan-kalachikov/gh-pr-watcher#{n}": {**v["prs"]["ivan-kalachikov/gh-pr-watcher#14"], "key": f"ivan-kalachikov/gh-pr-watcher#{n}", "number": n,
         "url": f"https://github.com/ivan-kalachikov/gh-pr-watcher/pull/{n}", "title": f"chore: tidy up module {n}",
         "unread": {"comments": 0, "approvals": 0, "changes": 0, "ci": None}, "updatedAt": "2026-12-19T10:00:00.000Z"} for n in range(5, 11)}}}'
+fi
+if [ "$SCENARIO" = main ]; then
+  # A review queue long enough to scroll (for the toast at the bottom of the list).
+  store reviewState '{**v, "queue": {**v["queue"],
+    **{f"VirtoCommerce/vc-frontend#{n}": {**v["queue"]["VirtoCommerce/vc-frontend#2493"], "key": f"VirtoCommerce/vc-frontend#{n}", "number": n,
+        "url": f"https://github.com/VirtoCommerce/vc-frontend/pull/{n}", "title": f"fix: storefront polish, part {n - 2500}",
+        "author": ["artem-dudarev", "basilkot", "ksavosteev"][n % 3], "ci": "SUCCESS",
+        "requestedAt": iso(3600 * (n - 2495))} for n in range(2501, 2509)}}}'
 fi
 if [ "$SCENARIO" = setup ]; then
   # No repositories, and a token from the start (the known viewer means no request either): the
@@ -237,9 +247,10 @@ if [ "$SCENARIO" = main ]; then
     shot "review-hover-$variant"
     pointer_to "$(row rv:VirtoCommerce/vc-frontend#2490)._author"
     shot "review-author-$variant"
-    click "$(row section:waiting).actor"
+    # The section headers sit below the scrolled queue: the keyboard opens them.
     pointer_away
-    # The waiting rows push the «Скрытые» header out of view: the keyboard opens it.
+    focus "$(row section:waiting).actor"
+    key Return
     focus "$(row section:hidden).actor"
     key Return
     key End
@@ -264,6 +275,16 @@ if [ "$SCENARIO" = main ]; then
     type_text "olegoid"
     shot "review-search-$variant"
     key Escape
+    # A keyboard hide on a row at the bottom edge of the scrolled list: the next row takes the
+    # focus and scrolls up above the toast (the list makes room under its last row).
+    focus "$(row rv:VirtoCommerce/vc-frontend#2490).actor"
+    key Down 7
+    key Right 4
+    key Return
+    sleep 0.5
+    shot "review-toast-bottom-$variant"
+    ctrl_key z
+    key Home
     shell_eval "(() => { const p = $POPUP; for (const k of Object.keys(p._data.reviewState.queue)) p._reviewUi.overrides.set(k, true);
       p._render(); return true; })()" >/dev/null
     sleep 0.5

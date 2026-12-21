@@ -19,6 +19,7 @@ import { Header } from "./header.js";
 import { escapeAction, listMove, searchKey, tabKey, undoShortcut } from "./keys.js";
 import { createMineTab } from "./mine-tab.js";
 import { menuModel, popupData } from "./model.js";
+import { scrollToShow, toastRoom } from "./scroll.js";
 import { createReviewTab } from "./review-tab.js";
 import { StatusLine } from "./status.js";
 import { UndoToast } from "./undo-toast.js";
@@ -114,6 +115,7 @@ class PrMenu {
     this._loading = null;
     this._loadAgain = false;
     this._focusRow = null;
+    this._toastRoom = 0;
     this._timers = new Set();
 
     // Reactive: Clutter bubbles events only through reactive actors.
@@ -152,6 +154,7 @@ class PrMenu {
     Object.assign(this._sort.list, { x_expand: true, y_expand: true, y_align: Clutter.ActorAlign.START });
     this._toast = new UndoToast(this._icons, this._tooltips, {
       onFocusLost: () => (this._tabs[this._tab].body.items()[0] ?? this._aboveList())?.grab_key_focus(),
+      onVisible: (visible) => this._makeRoomForToast(visible),
     });
 
     /** @type {TabContext} */
@@ -202,7 +205,7 @@ class PrMenu {
       // St.ScrollView scrolls on arrow keys itself; ours come first (handlers run before its own).
       scroll.connect("key-press-event", (_actor, event) => this._onKeyPress(event));
       this._stack.add_child(scroll);
-      this._tabs[tab] = { body, scroll };
+      this._tabs[tab] = { body, scroll, content };
     }
     this._stack.add_child(this._sort.list);
     this._stack.add_child(this._toast.actor);
@@ -471,6 +474,44 @@ class PrMenu {
     this._focusRow = null;
   }
 
+  /**
+   * The toast floats over the bottom of the list: while it shows, every list gets that much room
+   * under its last row (inside the scrolled content, so a full-height menu keeps its size), and the
+   * focused row scrolls above the toast. Both tabs: the toast stays while «Мои PR» is open.
+   */
+  _makeRoomForToast(visible) {
+    this._toastRoom = toastRoom({ visible, ...this._toast.cover });
+    for (const { content } of Object.values(this._tabs)) content.style = this._toastRoom ? `padding-bottom: ${this._toastRoom}px;` : null;
+    if (!visible) return;
+    // After the padding is laid out (the new upper bound lets the last row scroll above the toast).
+    this._later(() => {
+      const focus = global.stage.get_key_focus();
+      const { body, scroll } = this._tabs[this._tab];
+      if (this.isOpen && focus && scroll.contains(focus)) this._showInList(scroll, body.rowOf?.(focus)?.actor ?? focus);
+    });
+  }
+
+  /** ensureActorVisibleInScrollView, keeping the actor clear of the toast while it shows. */
+  _showInList(scroll, actor) {
+    if (!this._toastRoom) {
+      ensureActorVisibleInScrollView(scroll, actor);
+      return;
+    }
+    let { y1: top, y2: bottom } = actor.get_allocation_box();
+    for (let parent = actor.get_parent(); parent && parent !== scroll; parent = parent.get_parent()) {
+      const { y1 } = parent.get_allocation_box();
+      top += y1;
+      bottom += y1;
+    }
+    const adjustment = scroll.vadjustment;
+    const [value, , upper, , , pageSize] = adjustment.get_values();
+    const fade = scroll.get_effect("fade")?.fade_margins.top ?? 0;
+    const next = scrollToShow({ value, pageSize, upper, top, bottom, fade, cover: this._toastRoom });
+    if (next === null) return;
+    adjustment.remove_transition("value");
+    adjustment.ease(next, { duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
+  }
+
   /** Keeps the focused row in view, shows its actions, and folds the sort list when focus leaves it. */
   _onFocus() {
     const focus = global.stage.get_key_focus();
@@ -481,7 +522,7 @@ class PrMenu {
       row?.setFocusWithin?.(true);
       this._focusRow = row;
     }
-    if (focus && scroll.contains(focus)) ensureActorVisibleInScrollView(scroll, row?.actor ?? focus);
+    if (focus && scroll.contains(focus)) this._showInList(scroll, row?.actor ?? focus);
     if (this._sort.isOpen && !(focus && (this._sort.list.contains(focus) || focus === this._sort.button))) this._sort.close(false);
   }
 
