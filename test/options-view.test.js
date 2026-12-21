@@ -35,11 +35,20 @@ const stored = {
   notify: { comments: false, approvals: true, changesRequested: true, ciFailure: true, ciSuccess: true },
   review: { repos: ["o/r"], includeTeams: true, showApproved: true, approvals: { "o/r": 2 }, notify: { requested: true, rerequested: false } },
   claude: { reviewPrompt: "r {url}", rereviewPrompt: "rr {url}", ownPrompt: "own {url}", folders: { "o/r": "/src/r" } },
+  gnome: { panel: { comments: true, approvals: false, reviews: true } },
 };
 
 test("the form round-trips the stored settings unchanged", () => {
   assert.deepEqual(formSettings(settingsForm(withDefaults(stored))), stored);
   assert.deepEqual(formSettings(settingsForm(withDefaults(undefined))), withDefaults(undefined));
+});
+
+test("the form keeps other gnome keys and normalizes the panel switches to booleans", () => {
+  const withExtra = { ...stored, gnome: { panel: { comments: false, approvals: true, reviews: true }, future: { x: 1 } } };
+  const form = settingsForm(withDefaults(withExtra));
+  assert.deepEqual(formSettings(form).gnome, withExtra.gnome);
+  form.gnome.panel.reviews = 0;
+  assert.deepEqual(formSettings(form).gnome, { panel: { comments: false, approvals: true, reviews: false }, future: { x: 1 } });
 });
 
 test("the form keeps text fields as strings, per-repo values as typed", () => {
@@ -138,6 +147,8 @@ test("the token link asks GitHub for a read-only token", () => {
   assert.equal(url.searchParams.get("pull_requests"), "read");
   assert.equal(url.searchParams.get("statuses"), "read");
   assert.equal(url.searchParams.get("expires_in"), "366");
+  // Shared by the Chrome and the GNOME extension: the description names neither.
+  assert.equal(url.searchParams.get("description"), "Read-only token for GitHub PR Watcher");
 });
 
 test("default prompts show in the page's language, edited ones as typed, and empty ones save as that language's default", () => {

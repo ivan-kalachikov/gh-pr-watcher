@@ -121,6 +121,7 @@
     "allAvailable": "Alles erreichbar"
   },
   "errors": {
-    "invalidLink": "Ungültiger Link"
+    "invalidLink": "Ungültiger Link",
+    "keyring": "Das Token kann nicht aus dem GNOME-Schlüsselbund gelesen werden. Schlüsselbund entsperren oder Token in den Einstellungen erneut speichern"
   }
 }

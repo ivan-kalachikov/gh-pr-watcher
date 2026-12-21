@@ -131,5 +131,28 @@
     "auto": "跟随系统",
     "light": "浅色",
     "dark": "深色"
+  },
+  "gnomePrefs": {
+    "tokenRow": "个人访问令牌",
+    "tokenStorage": "令牌保存在 GNOME 密钥环中，只会发送到 {host}。",
+    "languageAuto": "跟随系统 / System default",
+    "languageHint": "菜单、通知和此设置使用的语言。",
+    "panelTitle": "顶栏",
+    "panelHint": "扩展图标旁的计数。为零的计数不显示。",
+    "panelComments": "未读评论",
+    "panelApprovals": "新批准",
+    "panelReviews": "待审查的 PR",
+    "setupGeneral": "粘贴 GitHub 令牌，开始检查你的 PR。",
+    "setupMine": "选择要关注你的 PR 的仓库。",
+    "setupReview": "选择要查找审查请求的仓库。",
+    "keyringRetry": "重试",
+    "keyringSave": "令牌未保存：GNOME 密钥环已锁定或不可用。其他设置已保存。",
+    "saveFailed": "无法保存设置：{error}",
+    "shellOffline": "GitHub PR Watcher 未在 GNOME Shell 中运行。请启用扩展后重试。",
+    "backupCancel": "取消",
+    "backupImportButton": "导入",
+    "backupImported": "设置已导入。",
+    "backupReadFailed": "无法读取文件：{error}",
+    "backupWriteFailed": "无法写入文件：{error}"
   }
 }

@@ -1,0 +1,541 @@
+/*
+ * GitHub PR Watcher. The build appends stylesheet-dark.css or stylesheet-light.css (colours only)
+ * and ships stylesheet-dark.css, stylesheet-light.css and stylesheet.css (= dark); GNOME Shell
+ * loads the one of the current shell style. Buttons, entries and hover/focus states come from the
+ * shell theme (.button.flat, .icon-button, StEntry); only the PR colours are ours.
+ * St lengths are unsigned: no negative margins.
+ */
+
+/* ---------- panel indicator ---------- */
+
+.gh-pr-watcher-box {
+  spacing: 6px;
+}
+
+.gh-pr-watcher-main {
+  spacing: 0;
+}
+
+.gh-pr-watcher-main .gh-pr-watcher-icon {
+  margin-right: 0;
+}
+
+.gh-pr-watcher-counter {
+  spacing: 3px;
+}
+
+.gh-pr-watcher-counter-icon {
+  icon-size: 14px;
+}
+
+.gh-pr-watcher-count {
+  font-feature-settings: "tnum";
+}
+
+.gh-pr-watcher-mark {
+  font-weight: bold;
+}
+
+.gh-pr-watcher-tooltip {
+  max-width: 480px;
+}
+
+/* ---------- drop-down menu ---------- */
+
+.gh-pr-watcher-popup {
+  width: 560px;
+  spacing: 6px;
+}
+
+.gh-pr-watcher-icon {
+  icon-size: 16px;
+}
+
+.gh-pr-watcher-tip {
+  max-width: 360px;
+}
+
+/* header: tabs and the icon buttons */
+
+.gh-pr-watcher-header {
+  padding: 2px 2px 0 2px;
+}
+
+.gh-pr-watcher-tabs {
+  spacing: 4px;
+}
+
+.button.gh-pr-watcher-tab {
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.gh-pr-watcher-tab-box {
+  spacing: 8px;
+}
+
+.gh-pr-watcher-tab-count {
+  min-width: 12px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.85em;
+  font-weight: bold;
+  text-align: center;
+}
+
+.gh-pr-watcher-actions {
+  spacing: 2px;
+}
+
+.icon-button.gh-pr-watcher-icon-button {
+  padding: 8px;
+  min-height: 0;
+}
+
+.icon-button.gh-pr-watcher-icon-button StIcon {
+  icon-size: 16px;
+}
+
+/* search */
+
+.gh-pr-watcher-search {
+  padding: 7px 10px;
+  border-radius: 999px;
+}
+
+.gh-pr-watcher-search-icon {
+  icon-size: 16px;
+  padding: 0 4px;
+}
+
+.gh-pr-watcher-kbd {
+  margin: 0 2px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 0.85em;
+  font-weight: bold;
+}
+
+/* status line and the sort picker */
+
+.gh-pr-watcher-status {
+  min-height: 28px;
+  padding: 0 4px 0 12px;
+  spacing: 8px;
+  font-size: 0.9em;
+}
+
+.gh-pr-watcher-status-failed {
+  padding: 6px 6px 6px 10px;
+  border-radius: 12px;
+}
+
+.gh-pr-watcher-status-icon {
+  icon-size: 16px;
+}
+
+.gh-pr-watcher-status-error-text {
+  font-weight: 600;
+}
+
+.button.gh-pr-watcher-link {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 1em;
+}
+
+.button.gh-pr-watcher-sort {
+  padding: 3px 6px 3px 10px;
+  border-radius: 999px;
+  font-weight: normal;
+}
+
+.gh-pr-watcher-sort-box {
+  spacing: 4px;
+}
+
+.gh-pr-watcher-sort-chevron {
+  icon-size: 12px;
+}
+
+/* A popover over the top of the list, under the sort button. */
+.gh-pr-watcher-sort-list {
+  min-width: 200px;
+  padding: 4px;
+  margin: 0 4px 0 0;
+  border-radius: 14px;
+  spacing: 2px;
+}
+
+.button.gh-pr-watcher-sort-item {
+  padding: 6px 12px 6px 8px;
+  border-radius: 10px;
+  font-weight: normal;
+}
+
+.gh-pr-watcher-sort-row {
+  spacing: 8px;
+}
+
+.gh-pr-watcher-sort-mark {
+  icon-size: 16px;
+}
+
+/* the list */
+
+.gh-pr-watcher-scroll {
+  max-height: 470px;
+  -st-vfade-offset: 24px; /* rows fade out under the status line while scrolled */
+}
+
+/* Room for the overlay scrollbar on the right of the status icons. */
+.gh-pr-watcher-scroll-content {
+  padding-right: 6px;
+}
+
+.gh-pr-watcher-rows {
+  spacing: 2px;
+}
+
+.button.gh-pr-watcher-repo {
+  margin-top: 4px;
+  padding: 7px 10px 7px 6px;
+  border-radius: 12px;
+  font-weight: normal;
+}
+
+.gh-pr-watcher-repo-box {
+  spacing: 8px;
+}
+
+.gh-pr-watcher-chevron {
+  icon-size: 16px;
+}
+
+.gh-pr-watcher-repo-name {
+  font-weight: bold;
+}
+
+.gh-pr-watcher-repo-count {
+  min-width: 10px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.85em;
+  text-align: center;
+}
+
+.gh-pr-watcher-pills {
+  spacing: 4px;
+}
+
+.gh-pr-watcher-pill {
+  spacing: 3px;
+  padding: 1px 7px 1px 6px;
+  border-radius: 999px;
+  font-size: 0.85em;
+  font-weight: bold;
+}
+
+.gh-pr-watcher-pill-icon {
+  icon-size: 12px;
+}
+
+.gh-pr-watcher-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.button.gh-pr-watcher-pr {
+  padding: 7px 8px 7px 0;
+  border-radius: 12px;
+  font-weight: normal;
+  text-align: left;
+}
+
+.gh-pr-watcher-pr-box {
+  spacing: 8px;
+}
+
+.gh-pr-watcher-unread-bar {
+  width: 3px;
+  margin: 2px 0;
+  border-radius: 2px;
+}
+
+.gh-pr-watcher-state {
+  icon-size: 16px;
+  margin-top: 1px;
+}
+
+.gh-pr-watcher-pr-main {
+  spacing: 2px;
+}
+
+.gh-pr-watcher-pr-unread .gh-pr-watcher-title {
+  font-weight: bold;
+}
+
+.gh-pr-watcher-foot {
+  spacing: 6px;
+  min-height: 24px;
+}
+
+.gh-pr-watcher-meta {
+  font-size: 0.9em;
+}
+
+.gh-pr-watcher-row-actions {
+  spacing: 0;
+}
+
+.icon-button.gh-pr-watcher-act {
+  padding: 4px;
+}
+
+.icon-button.gh-pr-watcher-act StIcon {
+  icon-size: 16px;
+}
+
+.gh-pr-watcher-status-icons {
+  spacing: 4px;
+  margin-top: 1px;
+}
+
+.gh-pr-watcher-st {
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+}
+
+.gh-pr-watcher-st-icon {
+  icon-size: 16px;
+}
+
+.gh-pr-watcher-st-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.gh-pr-watcher-st-fresh {
+  border-width: 1.5px;
+  border-style: solid;
+}
+
+.gh-pr-watcher-quiet {
+  padding: 8px 12px 4px 12px;
+  font-size: 0.9em;
+}
+
+.gh-pr-watcher-empty {
+  padding: 28px 24px;
+  spacing: 14px;
+}
+
+.gh-pr-watcher-empty-text {
+  text-align: center;
+}
+
+.button.gh-pr-watcher-empty-button {
+  padding: 6px 18px;
+  border-radius: 999px;
+}
+
+/* «На ревью» rows (ReviewRow.vue, ReviewSide.vue) */
+
+.button.gh-pr-watcher-rv {
+  padding: 7px 8px 7px 10px;
+}
+
+.gh-pr-watcher-rv-box {
+  spacing: 2px;
+}
+
+.gh-pr-watcher-rv-head {
+  spacing: 10px;
+}
+
+.gh-pr-watcher-rv-side {
+  spacing: 5px;
+  min-height: 20px;
+}
+
+.gh-pr-watcher-rv-size {
+  min-width: 18px;
+  font-size: 0.8em;
+  font-weight: bold;
+  text-align: center;
+}
+
+.gh-pr-watcher-rv-threads {
+  spacing: 2px;
+  font-size: 0.85em;
+  font-weight: bold;
+}
+
+.gh-pr-watcher-rv-threads-icon {
+  icon-size: 14px;
+}
+
+.gh-pr-watcher-rv-meta {
+  font-size: 0.9em;
+}
+
+.gh-pr-watcher-sep {
+  padding: 0 5px;
+}
+
+.gh-pr-watcher-sep-before-author {
+  padding: 0 1px 0 5px;
+}
+
+.gh-pr-watcher-sep-after-author {
+  padding: 0 5px 0 1px;
+}
+
+.gh-pr-watcher-rv-wait-warn,
+.gh-pr-watcher-rv-wait-late,
+.gh-pr-watcher-rv-new {
+  font-weight: bold;
+}
+
+.button.gh-pr-watcher-author {
+  min-height: 0;
+  padding: 1px 4px;
+  border-radius: 6px;
+  font-size: 1em;
+  font-weight: normal;
+}
+
+.gh-pr-watcher-author-box {
+  spacing: 3px;
+}
+
+.gh-pr-watcher-author-icon {
+  icon-size: 12px;
+}
+
+/* dividers of «Нужнее всего» */
+
+.gh-pr-watcher-divider {
+  margin: 8px 10px 2px 10px;
+  padding-top: 10px;
+  border-top: 1px solid transparent;
+  font-size: 0.75em;
+  font-weight: bold;
+}
+
+.gh-pr-watcher-divider-first {
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top-width: 0;
+}
+
+.gh-pr-watcher-divider-box {
+  spacing: 6px;
+}
+
+/* sections «Ждут автора» and «Скрытые» */
+
+.button.gh-pr-watcher-section {
+  margin-top: 10px;
+}
+
+.gh-pr-watcher-hint {
+  padding: 0 4px 4px 30px;
+  spacing: 8px;
+  min-height: 24px;
+}
+
+.gh-pr-watcher-hint-text {
+  font-size: 0.9em;
+}
+
+.button.gh-pr-watcher-text-button {
+  min-height: 0;
+  padding: 3px 9px;
+  border-radius: 8px;
+  font-size: 0.9em;
+  font-weight: bold;
+}
+
+.gh-pr-watcher-hid {
+  min-height: 24px;
+  padding: 4px 4px 4px 10px;
+  border-radius: 12px;
+  spacing: 8px;
+}
+
+.button.gh-pr-watcher-hid-pr {
+  font-weight: normal;
+  text-align: left;
+}
+
+.gh-pr-watcher-hid-box {
+  spacing: 8px;
+}
+
+.gh-pr-watcher-hid-ref {
+  max-width: 220px;
+  font-size: 0.9em;
+}
+
+.gh-pr-watcher-done {
+  spacing: 10px;
+}
+
+.gh-pr-watcher-done-icon {
+  icon-size: 28px;
+}
+
+/* the undo toast: the shell's tooltip look (.dash-label), the same in both styles */
+
+.gh-pr-watcher-toast {
+  margin-bottom: 12px;
+  padding: 3px 3px 3px 16px;
+  spacing: 8px;
+  border-radius: 999px;
+  background-color: rgba(0, 0, 0, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  color: #ffffff;
+}
+
+.gh-pr-watcher-toast-text {
+  max-width: 280px;
+}
+
+.gh-pr-watcher-toast-sep {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.button.gh-pr-watcher-toast-undo {
+  min-height: 0;
+  padding: 5px 12px 5px 9px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-weight: bold;
+  background-color: transparent;
+}
+
+.button.gh-pr-watcher-toast-undo:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+.button.gh-pr-watcher-toast-undo:active {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.button.gh-pr-watcher-toast-undo:focus {
+  background-color: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 2px st-transparentize(st-mix(-st-accent-color, #ffffff, 60%), 0.2);
+}
+
+.gh-pr-watcher-toast-undo-box {
+  spacing: 6px;
+}
+
+.gh-pr-watcher-toast-icon {
+  icon-size: 16px;
+}

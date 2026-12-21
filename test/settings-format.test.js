@@ -68,6 +68,21 @@ test("review and claude settings get defaults and merge partially", () => {
   assert.deepEqual(withDefaults({ claude: { folders: ["x"] } }).claude.folders, {});
 });
 
+test("gnome.panel defaults to all three counters on and merges partially", () => {
+  assert.deepEqual(withDefaults({}).gnome, { panel: { comments: true, approvals: true, reviews: true } });
+  assert.deepEqual(withDefaults({ gnome: { panel: { approvals: false } } }).gnome.panel, {
+    comments: true,
+    approvals: false,
+    reviews: true,
+  });
+  assert.deepEqual(withDefaults({ gnome: "x" }).gnome.panel, { comments: true, approvals: true, reviews: true });
+  assert.deepEqual(withDefaults({ gnome: { panel: { reviews: "no", extra: true } } }).gnome.panel, {
+    comments: true,
+    approvals: true,
+    reviews: true,
+  });
+});
+
 test("approvals keep only owner/name keys with an integer from 1 to 10", () => {
   const approvals = {
     "o/r": 2,

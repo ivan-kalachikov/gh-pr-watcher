@@ -121,6 +121,7 @@
     "allAvailable": "全部可访问"
   },
   "errors": {
-    "invalidLink": "无效链接"
+    "invalidLink": "无效链接",
+    "keyring": "无法从 GNOME 密钥环读取令牌。请解锁密钥环，或在设置中重新保存令牌"
   }
 }

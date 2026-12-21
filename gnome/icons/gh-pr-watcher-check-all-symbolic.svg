@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- The "checkAll" icon of lib/icons.js as filled bars. -->
+  <rect fill="#2e3436" x="0.700" y="7.700" width="6.550" height="1.6" rx="0.8" transform="rotate(45.00 1.5 8.5)"/>
+  <rect fill="#2e3436" x="4.200" y="11.200" width="11.525" height="1.6" rx="0.8" transform="rotate(-49.09 5 12)"/>
+  <rect fill="#2e3436" x="7.700" y="11.200" width="11.525" height="1.6" rx="0.8" transform="rotate(-49.09 8.5 12)"/>
+</svg>

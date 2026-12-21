@@ -121,6 +121,7 @@
     "allAvailable": "Todo accesible"
   },
   "errors": {
-    "invalidLink": "Enlace no válido"
+    "invalidLink": "Enlace no válido",
+    "keyring": "No se puede leer el token del depósito de claves de GNOME. Desbloquéalo o vuelve a guardar el token en la configuración"
   }
 }

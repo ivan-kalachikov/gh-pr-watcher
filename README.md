@@ -96,6 +96,17 @@ The token stays in `chrome.storage.local` of this Chrome profile and is sent onl
 - Optional folder per repository (absolute path). It adds `folder=` to the link, and Claude Desktop asks to confirm it. Without a folder the parameter is omitted.
 - Chrome asks once to allow opening Claude (tick "always allow"). The link opens in the current tab, so no blank tab is left behind.
 
+## GNOME Shell
+
+The same lists also come as a GNOME Shell 50 extension: counters for comments, approvals and review requests in the top bar, the popup as a drop-down menu, GNOME notifications, and the settings in the extension preferences, with the token in the GNOME keyring. It runs alongside the Chrome extension with its own settings; export them from Chrome and import the file to move them.
+
+```bash
+npm ci
+npm run gnome:install
+```
+
+Then log out and back in, and run `gnome-extensions enable gh-pr-watcher@ivan-kalachikov.github.io`. See [gnome/README.md](gnome/README.md) for the details and for development.
+
 ## Development
 
 ```bash

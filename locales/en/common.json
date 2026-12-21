@@ -121,6 +121,7 @@
     "allAvailable": "Everything is accessible"
   },
   "errors": {
-    "invalidLink": "Invalid link"
+    "invalidLink": "Invalid link",
+    "keyring": "Cannot read the token from the GNOME keyring. Unlock it or save the token in the settings again"
   }
 }

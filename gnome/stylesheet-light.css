@@ -1,0 +1,181 @@
+/* Colours of the light shell style; appended to stylesheet.css by the build. */
+
+.gh-pr-watcher-alert .gh-pr-watcher-icon,
+.gh-pr-watcher-alert .gh-pr-watcher-mark {
+  color: #e01b24;
+}
+
+.gh-pr-watcher-tab-count,
+.gh-pr-watcher-repo-count {
+  background-color: rgba(0, 0, 0, 0.07);
+  color: rgba(0, 0, 0, 0.75);
+}
+
+.gh-pr-watcher-tab-count-accent {
+  background-color: -st-accent-color;
+  color: -st-accent-fg-color;
+}
+
+.gh-pr-watcher-kbd {
+  background-color: rgba(0, 0, 0, 0.07);
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.gh-pr-watcher-status-text,
+.gh-pr-watcher-meta,
+.gh-pr-watcher-quiet,
+.gh-pr-watcher-empty-text,
+.gh-pr-watcher-sort,
+.gh-pr-watcher-rv-meta,
+.gh-pr-watcher-rv-side,
+.gh-pr-watcher-author,
+.gh-pr-watcher-divider,
+.gh-pr-watcher-hint-text,
+.gh-pr-watcher-hid-ref {
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.gh-pr-watcher-sort:hover,
+.gh-pr-watcher-sort:focus,
+.gh-pr-watcher-sort:checked {
+  color: #000000;
+}
+
+.gh-pr-watcher-status-failed {
+  background-color: rgba(224, 27, 36, 0.09);
+  color: #c01c28;
+}
+
+.gh-pr-watcher-status-failed .gh-pr-watcher-link {
+  color: #000000;
+}
+
+.gh-pr-watcher-sort-list {
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+}
+
+.gh-pr-watcher-pill-comment {
+  background-color: #ddf4ff;
+  color: #0969da;
+}
+
+.gh-pr-watcher-pill-approve {
+  background-color: #dafbe1;
+  color: #1a7f37;
+}
+
+.gh-pr-watcher-pill-changes,
+.gh-pr-watcher-pill-fail {
+  background-color: #ffebe9;
+  color: #d1242f;
+}
+
+.gh-pr-watcher-pill-fail .gh-pr-watcher-pill-dot {
+  background-color: #d1242f;
+}
+
+.gh-pr-watcher-state {
+  color: #1a7f37;
+}
+
+.gh-pr-watcher-pr-draft .gh-pr-watcher-state {
+  color: rgba(0, 0, 0, 0.35);
+}
+
+.gh-pr-watcher-pr-draft .gh-pr-watcher-title {
+  color: rgba(0, 0, 0, 0.65);
+}
+
+.gh-pr-watcher-pr-unread .gh-pr-watcher-unread-bar {
+  background-color: -st-accent-color;
+}
+
+.gh-pr-watcher-st-green { color: #1a7f37; border-color: #1a7f37; }
+.gh-pr-watcher-st-red { color: #d1242f; border-color: #d1242f; }
+.gh-pr-watcher-st-yellow { color: #9a6700; border-color: #9a6700; }
+.gh-pr-watcher-st-grey { color: rgba(0, 0, 0, 0.4); border-color: rgba(0, 0, 0, 0.4); }
+.gh-pr-watcher-st-green .gh-pr-watcher-st-dot { background-color: #1a7f37; }
+.gh-pr-watcher-st-red .gh-pr-watcher-st-dot { background-color: #d1242f; }
+.gh-pr-watcher-st-yellow .gh-pr-watcher-st-dot { background-color: #9a6700; }
+.gh-pr-watcher-st-grey .gh-pr-watcher-st-dot { background-color: rgba(0, 0, 0, 0.4); }
+
+.gh-pr-watcher-act-done StIcon {
+  color: #1a7f37;
+}
+
+/* Row actions and sort items sit on a hovered row or the sort list, where the theme's flat buttons
+   (painted in the menu colour) would show as dark discs. Extension styles win over the theme's
+   whatever the selector, so every state is spelled out here, after the theme. */
+.gh-pr-watcher-act,
+.gh-pr-watcher-sort-item,
+.gh-pr-watcher-author,
+.gh-pr-watcher-hid-author {
+  background-color: transparent;
+}
+
+.gh-pr-watcher-act:hover,
+.gh-pr-watcher-sort-item:hover,
+.gh-pr-watcher-author:hover,
+.gh-pr-watcher-hid-author:hover {
+  background-color: rgba(0, 0, 0, 0.07);
+}
+
+.gh-pr-watcher-act:active,
+.gh-pr-watcher-sort-item:active,
+.gh-pr-watcher-author:active {
+  background-color: rgba(0, 0, 0, 0.12);
+}
+
+.gh-pr-watcher-act:focus,
+.gh-pr-watcher-sort-item:focus,
+.gh-pr-watcher-author:focus {
+  background-color: rgba(0, 0, 0, 0.05);
+  box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.2);
+}
+
+/* «На ревью» */
+
+.gh-pr-watcher-rv-wait-warn {
+  color: #9a6700;
+}
+
+.gh-pr-watcher-rv-wait-late {
+  color: #d1242f;
+}
+
+.gh-pr-watcher-rv-new {
+  color: -st-accent-color;
+}
+
+.gh-pr-watcher-author:hover,
+.gh-pr-watcher-author:focus {
+  color: #000000;
+}
+
+.gh-pr-watcher-divider {
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+.gh-pr-watcher-done-icon {
+  color: #1a7f37;
+}
+
+.gh-pr-watcher-text-button {
+  color: -st-accent-color;
+  background-color: transparent;
+}
+
+.gh-pr-watcher-text-button:hover {
+  background-color: st-transparentize(-st-accent-color, 0.85);
+}
+
+.gh-pr-watcher-text-button:active {
+  background-color: st-transparentize(-st-accent-color, 0.75);
+}
+
+.gh-pr-watcher-text-button:focus {
+  background-color: st-transparentize(-st-accent-color, 0.9);
+  box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.2);
+}

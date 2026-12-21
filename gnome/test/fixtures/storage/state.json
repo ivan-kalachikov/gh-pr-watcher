@@ -1,0 +1,217 @@
+{
+  "prs": {
+    "VirtoCommerce/vc-frontend#2481": {
+      "key": "VirtoCommerce/vc-frontend#2481",
+      "repo": "VirtoCommerce/vc-frontend",
+      "number": 2481,
+      "title": "feat: quick order — paste SKUs from the clipboard",
+      "url": "https://github.com/VirtoCommerce/vc-frontend/pull/2481",
+      "isDraft": false,
+      "updatedAt": "2026-12-21T08:30:00.000Z",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "ci": {
+        "sha": "2481a1b2c3d4e5f60718293a4b5c6d7e8f901234",
+        "state": "SUCCESS"
+      },
+      "approvedBy": [
+        "olegoid"
+      ],
+      "changesRequestedBy": [],
+      "seen": [
+        "IC_kwDOA1",
+        "PRRC_kwDOB2",
+        "PRRC_kwDOB3",
+        "PRR_kwDOC1"
+      ],
+      "pending": [
+        {
+          "id": "IC_kwDOA1",
+          "kind": "comment"
+        },
+        {
+          "id": "PRRC_kwDOB2",
+          "kind": "comment"
+        },
+        {
+          "id": "PRRC_kwDOB3",
+          "kind": "comment"
+        },
+        {
+          "id": "PRR_kwDOC1",
+          "kind": "approved"
+        }
+      ],
+      "unread": {
+        "comments": 3,
+        "approvals": 1,
+        "changes": 0,
+        "ci": null
+      }
+    },
+    "VirtoCommerce/vc-frontend#2477": {
+      "key": "VirtoCommerce/vc-frontend#2477",
+      "repo": "VirtoCommerce/vc-frontend",
+      "number": 2477,
+      "title": "fix(cart): keep the selected pickup point after a reload",
+      "url": "https://github.com/VirtoCommerce/vc-frontend/pull/2477",
+      "isDraft": false,
+      "updatedAt": "2026-12-21T06:00:00.000Z",
+      "reviewDecision": "CHANGES_REQUESTED",
+      "ci": {
+        "sha": "2477a1b2c3d4e5f60718293a4b5c6d7e8f901234",
+        "state": "SUCCESS"
+      },
+      "approvedBy": [],
+      "changesRequestedBy": [
+        "basilkot"
+      ],
+      "seen": [
+        "PRR_kwDOC2",
+        "PRRC_kwDOB4"
+      ],
+      "pending": [
+        {
+          "id": "PRR_kwDOC2",
+          "kind": "changes_requested"
+        },
+        {
+          "id": "PRRC_kwDOB4",
+          "kind": "comment"
+        }
+      ],
+      "unread": {
+        "comments": 1,
+        "approvals": 0,
+        "changes": 1,
+        "ci": null
+      }
+    },
+    "VirtoCommerce/vc-frontend#2470": {
+      "key": "VirtoCommerce/vc-frontend#2470",
+      "repo": "VirtoCommerce/vc-frontend",
+      "number": 2470,
+      "title": "chore: bump vue-i18n to 11.4",
+      "url": "https://github.com/VirtoCommerce/vc-frontend/pull/2470",
+      "isDraft": false,
+      "updatedAt": "2026-12-21T03:00:00.000Z",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "ci": {
+        "sha": "77c1d0e5f2a3b4c5d6e7f8091a2b3c4d5e6f7a8b",
+        "state": "FAILURE"
+      },
+      "approvedBy": [],
+      "changesRequestedBy": [],
+      "seen": [],
+      "pending": [],
+      "unread": {
+        "comments": 0,
+        "approvals": 0,
+        "changes": 0,
+        "ci": "failure"
+      }
+    },
+    "VirtoCommerce/vc-module-catalog#812": {
+      "key": "VirtoCommerce/vc-module-catalog#812",
+      "repo": "VirtoCommerce/vc-module-catalog",
+      "number": 812,
+      "title": "feat: index product variations by color and size",
+      "url": "https://github.com/VirtoCommerce/vc-module-catalog/pull/812",
+      "isDraft": false,
+      "updatedAt": "2026-12-21T08:00:00.000Z",
+      "reviewDecision": "APPROVED",
+      "ci": {
+        "sha": "812a1b2c3d4e5f60718293a4b5c6d7e8f9012345",
+        "state": "SUCCESS"
+      },
+      "approvedBy": [
+        "artem-dudarev",
+        "ksavosteev"
+      ],
+      "changesRequestedBy": [],
+      "seen": [
+        "PRR_kwDOC3",
+        "PRR_kwDOC4"
+      ],
+      "pending": [
+        {
+          "id": "PRR_kwDOC3",
+          "kind": "approved"
+        },
+        {
+          "id": "PRR_kwDOC4",
+          "kind": "approved"
+        }
+      ],
+      "unread": {
+        "comments": 0,
+        "approvals": 2,
+        "changes": 0,
+        "ci": null
+      }
+    },
+    "VirtoCommerce/vc-module-catalog#809": {
+      "key": "VirtoCommerce/vc-module-catalog#809",
+      "repo": "VirtoCommerce/vc-module-catalog",
+      "number": 809,
+      "title": "wip: search facets for B2B catalogs",
+      "url": "https://github.com/VirtoCommerce/vc-module-catalog/pull/809",
+      "isDraft": true,
+      "updatedAt": "2026-12-20T03:00:00.000Z",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "ci": {
+        "sha": "0f1e2d3c4b5a69788796a5b4c3d2e1f0a9b8c7d6",
+        "state": "PENDING"
+      },
+      "approvedBy": [],
+      "changesRequestedBy": [],
+      "seen": [],
+      "pending": [],
+      "unread": {
+        "comments": 0,
+        "approvals": 0,
+        "changes": 0,
+        "ci": null
+      }
+    },
+    "ivan-kalachikov/gh-pr-watcher#14": {
+      "key": "ivan-kalachikov/gh-pr-watcher#14",
+      "repo": "ivan-kalachikov/gh-pr-watcher",
+      "number": 14,
+      "title": "feat: GNOME Shell extension",
+      "url": "https://github.com/ivan-kalachikov/gh-pr-watcher/pull/14",
+      "isDraft": false,
+      "updatedAt": "2026-12-21T08:48:00.000Z",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "ci": {
+        "sha": "1234567890abcdef1234567890abcdef12345678",
+        "state": "SUCCESS"
+      },
+      "approvedBy": [],
+      "changesRequestedBy": [],
+      "seen": [
+        "IC_kwDOD1"
+      ],
+      "pending": [
+        {
+          "id": "IC_kwDOD1",
+          "kind": "comment"
+        }
+      ],
+      "unread": {
+        "comments": 1,
+        "approvals": 0,
+        "changes": 0,
+        "ci": null
+      }
+    }
+  },
+  "viewer": "ivan-kalachikov",
+  "lastCheck": "2026-12-21T08:57:00.000Z",
+  "lastError": null,
+  "rateLimit": {
+    "cost": 1,
+    "remaining": 4873,
+    "resetAt": "2026-12-21T09:40:00.000Z"
+  },
+  "warnings": []
+}

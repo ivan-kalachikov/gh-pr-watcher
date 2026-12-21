@@ -131,5 +131,28 @@
     "auto": "システムに合わせる",
     "light": "ライト",
     "dark": "ダーク"
+  },
+  "gnomePrefs": {
+    "tokenRow": "個人用アクセストークン",
+    "tokenStorage": "トークンは GNOME キーリングに保存され、{host} にのみ送信されます。",
+    "languageAuto": "システムに合わせる / System default",
+    "languageHint": "メニュー、通知、この設定の言語です。",
+    "panelTitle": "トップバー",
+    "panelHint": "拡張機能のアイコンの横に表示するカウンターです。0 のカウンターは表示されません。",
+    "panelComments": "未読のコメント",
+    "panelApprovals": "新しい承認",
+    "panelReviews": "レビュー待ちの PR",
+    "setupGeneral": "GitHub トークンを貼り付けると、PR のチェックが始まります。",
+    "setupMine": "自分の PR を監視するリポジトリを選んでください。",
+    "setupReview": "レビュー依頼を探すリポジトリを選んでください。",
+    "keyringRetry": "再試行",
+    "keyringSave": "トークンは保存されませんでした。GNOME キーリングがロックされているか、利用できません。その他の設定は保存されました。",
+    "saveFailed": "設定を保存できませんでした: {error}",
+    "shellOffline": "GitHub PR Watcher が GNOME Shell で動作していません。拡張機能を有効にしてから、もう一度お試しください。",
+    "backupCancel": "キャンセル",
+    "backupImportButton": "インポート",
+    "backupImported": "設定をインポートしました。",
+    "backupReadFailed": "ファイルを読み込めませんでした: {error}",
+    "backupWriteFailed": "ファイルを書き込めませんでした: {error}"
   }
 }

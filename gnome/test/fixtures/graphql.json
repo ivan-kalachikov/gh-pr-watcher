@@ -1,0 +1,180 @@
+{
+  "delayMs": 400,
+  "viewer": "ivan-kalachikov",
+  "mine": {
+    "open": [
+      {
+        "nameWithOwner": "VirtoCommerce/vc-frontend",
+        "isArchived": false,
+        "isPrivate": false,
+        "description": "Virto Commerce frontend: a Vue 3 storefront",
+        "openPullRequests": {
+          "totalCount": 42
+        }
+      },
+      {
+        "nameWithOwner": "VirtoCommerce/vc-frontend",
+        "isArchived": false,
+        "isPrivate": false,
+        "description": "Virto Commerce frontend: a Vue 3 storefront",
+        "openPullRequests": {
+          "totalCount": 42
+        }
+      },
+      {
+        "nameWithOwner": "VirtoCommerce/vc-module-catalog",
+        "isArchived": false,
+        "isPrivate": false,
+        "description": "Catalog module",
+        "openPullRequests": {
+          "totalCount": 12
+        }
+      },
+      {
+        "nameWithOwner": "VirtoCommerce/vc-module-order",
+        "isArchived": false,
+        "isPrivate": false,
+        "description": "Order module",
+        "openPullRequests": {
+          "totalCount": 7
+        }
+      },
+      {
+        "nameWithOwner": "ivan-kalachikov/gh-pr-watcher",
+        "isArchived": false,
+        "isPrivate": true,
+        "description": "Your pull requests and review requests in the browser toolbar",
+        "openPullRequests": {
+          "totalCount": 2
+        }
+      }
+    ],
+    "recent": [
+      {
+        "nameWithOwner": "VirtoCommerce/vc-platform",
+        "isArchived": false,
+        "isPrivate": false,
+        "description": "Virto Commerce platform: .NET modular e-commerce",
+        "openPullRequests": {
+          "totalCount": 18
+        }
+      },
+      {
+        "nameWithOwner": "VirtoCommerce/vc-theme-b2b-vue",
+        "isArchived": true,
+        "isPrivate": false,
+        "description": "The old B2B theme",
+        "openPullRequests": {
+          "totalCount": 0
+        }
+      },
+      {
+        "nameWithOwner": "ivan-kalachikov/dotfiles",
+        "isArchived": false,
+        "isPrivate": true,
+        "description": null,
+        "openPullRequests": {
+          "totalCount": 0
+        }
+      }
+    ]
+  },
+  "review": {
+    "open": [
+      {
+        "nameWithOwner": "VirtoCommerce/vc-frontend",
+        "isArchived": false,
+        "isPrivate": false,
+        "description": "Virto Commerce frontend: a Vue 3 storefront",
+        "openPullRequests": {
+          "totalCount": 42
+        }
+      },
+      {
+        "nameWithOwner": "VirtoCommerce/vc-frontend",
+        "isArchived": false,
+        "isPrivate": false,
+        "description": null,
+        "openPullRequests": {
+          "totalCount": 42
+        }
+      },
+      {
+        "nameWithOwner": "VirtoCommerce/vc-frontend",
+        "isArchived": false,
+        "isPrivate": false,
+        "description": null,
+        "openPullRequests": {
+          "totalCount": 42
+        }
+      },
+      {
+        "nameWithOwner": "VirtoCommerce/vc-platform",
+        "isArchived": false,
+        "isPrivate": false,
+        "description": "Virto Commerce platform: .NET modular e-commerce",
+        "openPullRequests": {
+          "totalCount": 18
+        }
+      },
+      {
+        "nameWithOwner": "VirtoCommerce/vc-module-x-api",
+        "isArchived": false,
+        "isPrivate": false,
+        "description": "xAPI module",
+        "openPullRequests": {
+          "totalCount": 9
+        }
+      }
+    ],
+    "recent": [
+      {
+        "nameWithOwner": "VirtoCommerce/vc-module-customer",
+        "isArchived": false,
+        "isPrivate": false,
+        "description": "Customer module",
+        "openPullRequests": {
+          "totalCount": 4
+        }
+      },
+      {
+        "nameWithOwner": "VirtoCommerce/vc-deploy-dev",
+        "isArchived": false,
+        "isPrivate": true,
+        "description": "Environments",
+        "openPullRequests": {
+          "totalCount": 1
+        }
+      }
+    ]
+  },
+  "search": [
+    {
+      "nameWithOwner": "VirtoCommerce/vc-frontend-next",
+      "isArchived": false,
+      "isPrivate": false,
+      "description": "Next storefront theme",
+      "openPullRequests": {
+        "totalCount": 6
+      }
+    },
+    {
+      "nameWithOwner": "VirtoCommerce/vc-frontend-docs",
+      "isArchived": false,
+      "isPrivate": false,
+      "description": "Storefront docs",
+      "openPullRequests": {
+        "totalCount": 0
+      }
+    },
+    {
+      "nameWithOwner": "acme/frontend-kit",
+      "isArchived": true,
+      "isPrivate": false,
+      "description": "A frontend toolkit",
+      "openPullRequests": {
+        "totalCount": 0
+      }
+    }
+  ]
+}

@@ -131,5 +131,28 @@
     "auto": "Comme le système",
     "light": "Clair",
     "dark": "Sombre"
+  },
+  "gnomePrefs": {
+    "tokenRow": "Token d’accès personnel",
+    "tokenStorage": "Le token est conservé dans le trousseau GNOME et n’est envoyé qu’à {host}.",
+    "languageAuto": "Comme le système / System default",
+    "languageHint": "La langue du menu, des notifications et de ces paramètres.",
+    "panelTitle": "Barre supérieure",
+    "panelHint": "Compteurs à côté de l’icône de l’extension. Un compteur à zéro est masqué.",
+    "panelComments": "Commentaires non lus",
+    "panelApprovals": "Nouvelles approbations",
+    "panelReviews": "PR à relire",
+    "setupGeneral": "Collez un token GitHub pour commencer à vérifier vos PR.",
+    "setupMine": "Choisissez les dépôts où suivre vos PR.",
+    "setupReview": "Choisissez les dépôts où chercher les demandes de revue.",
+    "keyringRetry": "Réessayer",
+    "keyringSave": "Le token n’a pas été enregistré : le trousseau GNOME est verrouillé ou indisponible. Les autres paramètres sont enregistrés.",
+    "saveFailed": "Impossible d’enregistrer les paramètres : {error}",
+    "shellOffline": "GitHub PR Watcher ne tourne pas dans GNOME Shell. Activez l’extension et réessayez.",
+    "backupCancel": "Annuler",
+    "backupImportButton": "Importer",
+    "backupImported": "Réglages importés.",
+    "backupReadFailed": "Impossible de lire le fichier : {error}",
+    "backupWriteFailed": "Impossible d’écrire le fichier : {error}"
   }
 }

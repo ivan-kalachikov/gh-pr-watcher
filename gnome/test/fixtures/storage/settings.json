@@ -1,0 +1,49 @@
+{
+  "token": "",
+  "language": "auto",
+  "theme": "auto",
+  "repos": [
+    "VirtoCommerce/vc-frontend",
+    "VirtoCommerce/vc-module-catalog",
+    "ivan-kalachikov/*"
+  ],
+  "intervalMin": 2,
+  "ignoreBots": true,
+  "notify": {
+    "comments": true,
+    "approvals": true,
+    "changesRequested": true,
+    "ciFailure": true,
+    "ciSuccess": false
+  },
+  "review": {
+    "repos": [
+      "VirtoCommerce/vc-frontend",
+      "VirtoCommerce/vc-platform"
+    ],
+    "includeTeams": false,
+    "showApproved": true,
+    "approvals": {
+      "VirtoCommerce/vc-platform": 2
+    },
+    "notify": {
+      "requested": true,
+      "rerequested": true
+    }
+  },
+  "claude": {
+    "reviewPrompt": "Сделай ревью pull request {url}",
+    "rereviewPrompt": "Сделай повторное ревью pull request {url}: проверь, как учтены мои прошлые замечания, и посмотри изменения после моего последнего ревью",
+    "ownPrompt": "Разбери комментарии ревьюеров в моём pull request {url} и предложи, что исправить",
+    "folders": {
+      "VirtoCommerce/vc-frontend": "~/projects/vc-frontend"
+    }
+  },
+  "gnome": {
+    "panel": {
+      "comments": true,
+      "approvals": true,
+      "reviews": true
+    }
+  }
+}

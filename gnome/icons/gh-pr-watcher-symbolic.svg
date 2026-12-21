@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- The "pr" icon of lib/icons.js as filled shapes: GNOME recolours only fills of symbolic icons. -->
+  <path fill="#2e3436" fill-rule="evenodd" d="M4 1a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zm0 1.5a1 1 0 1 1 0 2a1 1 0 1 1 0-2z"/>
+  <path fill="#2e3436" fill-rule="evenodd" d="M4 10a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zm0 1.5a1 1 0 1 1 0 2a1 1 0 1 1 0-2z"/>
+  <path fill="#2e3436" fill-rule="evenodd" d="M12 10a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zm0 1.5a1 1 0 1 1 0 2a1 1 0 1 1 0-2z"/>
+  <rect fill="#2e3436" x="3.25" y="6" width="1.5" height="4"/>
+  <path fill="#2e3436" d="M11.25 10V6.5A1.25 1.25 0 0 0 10 5.25H9V3.75H10A2.75 2.75 0 0 1 12.75 6.5V10z"/>
+  <polygon fill="#2e3436" points="6.25,4.5 9.5,1.5 9.5,7.5"/>
+</svg>

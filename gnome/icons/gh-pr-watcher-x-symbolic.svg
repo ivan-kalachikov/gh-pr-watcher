@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- The "x" icon of lib/icons.js as filled bars. -->
+  <rect fill="#2e3436" x="3.125" y="3.125" width="13.064" height="1.75" rx="0.875" transform="rotate(45.00 4 4)"/>
+  <rect fill="#2e3436" x="11.125" y="3.125" width="13.064" height="1.75" rx="0.875" transform="rotate(135.00 12 4)"/>
+</svg>

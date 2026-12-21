@@ -131,5 +131,28 @@
     "auto": "Como no sistema",
     "light": "Claro",
     "dark": "Escuro"
+  },
+  "gnomePrefs": {
+    "tokenRow": "Token de acesso pessoal",
+    "tokenStorage": "O token fica guardado no porta-chaves do GNOME e só é enviado para {host}.",
+    "languageAuto": "Como no sistema / System default",
+    "languageHint": "O idioma do menu, das notificações e destas definições.",
+    "panelTitle": "Barra superior",
+    "panelHint": "Contadores junto ao ícone da extensão. Um contador a zero não é mostrado.",
+    "panelComments": "Comentários por ler",
+    "panelApprovals": "Aprovações novas",
+    "panelReviews": "PR para rever",
+    "setupGeneral": "Cole um token do GitHub para começar a verificar os seus PR.",
+    "setupMine": "Escolha os repositórios onde acompanhar os seus PR.",
+    "setupReview": "Escolha os repositórios onde procurar pedidos de revisão.",
+    "keyringRetry": "Tentar novamente",
+    "keyringSave": "O token não foi guardado: o porta-chaves do GNOME está bloqueado ou indisponível. As restantes definições foram guardadas.",
+    "saveFailed": "Não foi possível guardar as definições: {error}",
+    "shellOffline": "O GitHub PR Watcher não está em execução no GNOME Shell. Ative a extensão e tente novamente.",
+    "backupCancel": "Cancelar",
+    "backupImportButton": "Importar",
+    "backupImported": "Configurações importadas.",
+    "backupReadFailed": "Não foi possível ler o arquivo: {error}",
+    "backupWriteFailed": "Não foi possível gravar o arquivo: {error}"
   }
 }

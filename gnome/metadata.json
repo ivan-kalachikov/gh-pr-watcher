@@ -1,0 +1,9 @@
+{
+  "uuid": "gh-pr-watcher@ivan-kalachikov.github.io",
+  "name": "GitHub PR Watcher",
+  "description": "New comments, approvals and review requests on your GitHub pull requests, in the top panel.",
+  "shell-version": ["50"],
+  "url": "https://github.com/ivan-kalachikov/gh-pr-watcher",
+  "version": 1,
+  "version-name": "0.2.0"
+}

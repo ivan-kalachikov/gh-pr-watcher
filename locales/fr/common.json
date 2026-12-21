@@ -121,6 +121,7 @@
     "allAvailable": "Tout est accessible"
   },
   "errors": {
-    "invalidLink": "Lien non valide"
+    "invalidLink": "Lien non valide",
+    "keyring": "Impossible de lire le token dans le trousseau GNOME. Déverrouillez-le ou enregistrez à nouveau le token dans les paramètres"
   }
 }
