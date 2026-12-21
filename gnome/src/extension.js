@@ -10,6 +10,7 @@ import { resolveLanguage, setLanguage } from "../../lib/i18n.js";
 import { withDefaults } from "../../lib/settings.js";
 import { EMPTY_STATE } from "../../lib/state.js";
 import { panelCounters } from "./counters.js";
+import { panelBadge } from "./panel-badge.js";
 import { exportService } from "./dbus.js";
 import { PrIndicator } from "./indicator.js";
 import { localeTag } from "./language.js";
@@ -147,7 +148,8 @@ class Session {
 
   render() {
     if (this.stopped || !this.indicator || !this.counters) return;
-    this.indicator.update(this.counters, this.settings, this.badge);
+    // Rechecked on every core badge update: each poll reads the token from the keyring first.
+    this.indicator.update(this.counters, this.settings, panelBadge(this.badge, this.parts?.lastSecretError()));
   }
 
   stop() {

@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { withTokenStore } from "../gnome/src/token-settings.js";
+import { tokenChangeResets } from "../lib/backup.js";
 
 function fakeStore(initial = {}) {
   const data = { ...initial };
@@ -175,4 +176,23 @@ test("no events after unsubscribe, order preserved, throwing listener is contain
   store.emit({ settings: { newValue: { token: "" } } });
   await tick();
   expect(order).toEqual(["settings", "x"]);
+});
+
+test("a keyring failing during a settings change reads as an unchanged token, so nothing resets", async () => {
+  const store = fakeStore({ settings: { token: "", repos: ["a/b"], tokenRev: "a" } });
+  const secrets = fakeSecrets("ghp_1");
+  const wrapped = withTokenStore(store, secrets);
+  const seen = [];
+  wrapped.onChanged((c) => seen.push(c));
+  await tick(); // seenToken = "ghp_1"
+  secrets.get = async () => {
+    throw new Error("keyring locked");
+  };
+  store.emit({ settings: { oldValue: { token: "", repos: ["a/b"], tokenRev: "a" }, newValue: { token: "", repos: ["c/d"], tokenRev: "a" } } });
+  await tick();
+  const change = seen[0].settings;
+  expect(change.oldValue.token).toBe("ghp_1");
+  expect(change.newValue.token).toBe("ghp_1");
+  expect(tokenChangeResets(seen[0])).toBe(false);
+  expect(wrapped.lastSecretError()).not.toBeNull();
 });

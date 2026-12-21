@@ -121,6 +121,7 @@
     "allAvailable": "Tudo acessível"
   },
   "errors": {
-    "invalidLink": "Ligação inválida"
+    "invalidLink": "Ligação inválida",
+    "keyring": "Não é possível ler o token do porta-chaves do GNOME. Desbloqueie-o ou guarde novamente o token nas definições"
   }
 }

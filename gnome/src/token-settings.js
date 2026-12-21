@@ -128,8 +128,11 @@ export function withTokenStore(store, secrets) {
           const [, next] = chain(eventQueue, async () => {
             let out = changes;
             if (changes[KEY]) {
-              const { token, ok } = await readToken();
+              const { token: read, ok } = await readToken();
               const oldToken = seenToken ?? "";
+              // An unreadable keyring says nothing about the token: report it unchanged, or the
+              // core would take "" for a new account and wipe the state.
+              const token = ok ? read : oldToken;
               const entry = { ...changes[KEY] };
               if (entry.newValue !== undefined) entry.newValue = isObject(entry.newValue) ? withToken(entry.newValue, token) : entry.newValue;
               if (entry.oldValue !== undefined) entry.oldValue = isObject(entry.oldValue) ? withToken(entry.oldValue, oldToken) : entry.oldValue;

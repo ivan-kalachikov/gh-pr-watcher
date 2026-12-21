@@ -121,6 +121,7 @@
     "allAvailable": "Wszystko dostępne"
   },
   "errors": {
-    "invalidLink": "Nieprawidłowy link"
+    "invalidLink": "Nieprawidłowy link",
+    "keyring": "Nie można odczytać tokena z pęku kluczy GNOME. Odblokuj go lub zapisz token ponownie w ustawieniach"
   }
 }

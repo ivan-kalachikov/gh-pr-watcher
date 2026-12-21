@@ -8,6 +8,7 @@ import { createSecretStore } from "./secret-store.js";
 import { withTokenStore } from "./token-settings.js";
 import { createUiStorage } from "./ui-storage.js";
 import { createNotifications } from "./notifications.js";
+import { keyringMessage } from "./panel-badge.js";
 import { saveOptionsTab } from "../../lib/options-view.js";
 
 Gio._promisify(Gio.AppInfo, "launch_default_for_uri_async", "launch_default_for_uri_finish");
@@ -200,6 +201,8 @@ export async function createGnomePlatform({ extension, storeDir, uiDir }) {
     files,
     /** The last keyring failure, or null (see token-settings.js). */
     lastSecretError: () => local.lastSecretError(),
+    /** The localized keyring error for the menu's status line, or null when the keyring works. */
+    secretError: () => keyringMessage(local.lastSecretError()),
     gicon,
     /** Fires with { text, color, title } whenever the core sets the badge or the title. */
     onBadge: badgeChanged.on,
