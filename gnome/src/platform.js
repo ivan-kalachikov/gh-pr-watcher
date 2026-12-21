@@ -95,9 +95,21 @@ export async function createGnomePlatform({ extension, storeDir, uiDir }) {
     await Gio.AppInfo.launch_default_for_uri_async(uri, context, null);
   };
 
+  // A poll still running when the extension is disabled (a screen lock does that) must not store
+  // what it gets afterwards: once the global fetch is gone that is a "fetch is not defined" error,
+  // which the menu would show after the next enable. Writes after dispose are dropped; the next
+  // enable polls again from the state on disk.
+  /** @param {import("../../platform/index").KeyValueStore} store */
+  const untilDisposed = (store) => ({
+    get: (keys) => store.get(keys),
+    set: (items) => (disposed ? Promise.resolve() : store.set(items)),
+    remove: (keys) => (disposed ? Promise.resolve() : store.remove(keys)),
+    onChanged: (listener) => store.onChanged(listener),
+  });
+
   /** @type {import("../../platform/index").Platform} */
   const platform = {
-    storage: { local, session },
+    storage: { local: untilDisposed(local), session: untilDisposed(session) },
 
     timer: {
       async ensure(name, periodMin) {
