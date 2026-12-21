@@ -2,7 +2,8 @@
 """Drives the preferences window through AT-SPI for devkit screenshots (never on its own: only
 inside devkit.sh's private bus). Widgets are found by role and accessible name.
 
-  prefs-a11y.py wait  <role> <name> [seconds]   wait until it exists (and is showing)
+  prefs-a11y.py wait  <role> <name> [seconds] [selected]   wait until it exists (and is
+                                                showing; with `selected`, also selected)
   prefs-a11y.py where <role> <name>             "x y w h" of it, relative to the window
   prefs-a11y.py checked <role> <name>           prints true or false
   prefs-a11y.py tab <name> <window width>       "x y w h" of a page tab of the view switcher
@@ -35,7 +36,7 @@ def matches(name, pattern):
     return any(name.startswith(one[:-1]) if one.endswith("*") else name == one for one in pattern.split("|"))
 
 
-def find(role, pattern):
+def find(role, pattern, selected=False):
     root = app()
     if root is None:
         return None
@@ -45,7 +46,7 @@ def find(role, pattern):
         try:
             if node.get_role_name() == role and matches(node.get_name() or "", pattern):
                 states = node.get_state_set()
-                if states.contains(Atspi.StateType.SHOWING):
+                if states.contains(Atspi.StateType.SHOWING) and (not selected or states.contains(Atspi.StateType.SELECTED)):
                     return node
             stack.extend(node.get_child_at_index(i) for i in reversed(range(node.get_child_count())))
         except GLib.Error:
@@ -81,7 +82,7 @@ def main(argv):
     if command == "wait":
         deadline = time.monotonic() + float(argv[3] if len(argv) > 3 else 20)
         while time.monotonic() < deadline:
-            if find(role, pattern) is not None:
+            if find(role, pattern, selected=len(argv) > 4 and argv[4] == "selected") is not None:
                 return
             time.sleep(0.2)
         desktop = Atspi.get_desktop(0)

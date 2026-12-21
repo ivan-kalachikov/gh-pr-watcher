@@ -53,7 +53,7 @@ The token is the same kind as for Chrome: see [Token](../README.md#token) in the
 
 It is kept in the GNOME keyring, never in a file: the item "GitHub PR Watcher token" (schema `org.gnome.shell.extensions.gh-pr-watcher`, attribute `account` = `github`). It is sent only to `api.github.com`.
 
-The login keyring is normally unlocked when you log in. When it is locked or missing, the icon turns red with a "!", and the menu says that the token cannot be read. The extension never asks you to unlock the keyring from the background; the preferences do when you open them. Unlock it (for example in Passwords and Keys) and click "Check now" in the menu. The other settings are saved even when the keyring refuses the token.
+The login keyring is normally unlocked when you log in. When it is locked or missing, the icon turns red with a "!", and the menu says that the token cannot be read; the lists below show what was last checked. The extension never asks you to unlock the keyring from the background; the preferences do when you open them. Unlock it (for example in Passwords and Keys) and click "Check now" in the menu. The other settings are saved even when the keyring refuses the token.
 
 ## Moving your settings from Chrome
 
@@ -61,7 +61,11 @@ The login keyring is normally unlocked when you log in. When it is locked or mis
 2. In the GNOME preferences, General page, "Move settings", click "Import…" and pick the file.
 3. Delete the file: it holds your token.
 
-The import brings the token (into the keyring), repositories, notifications, prompts, hidden PRs and the menu state (tab, sorts, open groups). A file without a token keeps the token you already have. The theme setting comes along but is not used: GNOME Shell styles its own menu. Export works the same way in the other direction.
+The import brings the token (into the keyring), repositories, notifications, prompts, hidden PRs, read marks and the menu state (tab, sorts, open groups); the running menu picks them up at once. A file without a token keeps the token you already have. The theme setting comes along but is not used: GNOME Shell styles its own menu. Export works the same way in the other direction.
+
+## Screen lock
+
+GNOME Shell turns extensions off while the screen is locked and back on when you unlock it. The extension's notifications are cleared from the notification list when that happens. The counters, the lists, read marks and hidden PRs are kept, and the next check after unlocking reports anything new.
 
 ## Top bar counters
 
@@ -85,7 +89,7 @@ npm run gnome:devkit -- --fixtures   # nested GNOME Shell window with sample dat
 
 `npm test` and `npm run typecheck` cover the shared code and the pure GNOME modules (`test/gnome-*.test.js`). `gnome:test` needs `gjs`; `fetch.gjs.js` makes a real request to `api.github.com`.
 
-The code: `gnome/src/extension.js` (shell process: platform adapter, panel indicator, menu in `popup/`, notifications, D-Bus), `gnome/src/prefs.js` (preferences process, pages in `prefs/`). Both use the shared background core in `core/` and the logic and texts in `lib/` and `locales/`. `vue-i18n` is replaced by a small shim, and `prelude.js` adds the few web globals GJS lacks.
+The code: `gnome/src/extension.js` (shell process: platform adapter, panel indicator, menu in `popup/`, notifications, D-Bus), `gnome/src/prefs.js` (preferences process, pages in `prefs/`). Both use the shared background core in `core/` and the logic and texts in `lib/` and `locales/`. `vue-i18n` is replaced by a small shim. The few web globals GJS lacks (`fetch`, `URL`, `URLSearchParams`, `structuredClone`) come from `prelude.js` and `fetch.js`: the build injects them as imports wherever the code uses them, so nothing is added to the `globalThis` GNOME Shell shares with other extensions.
 
 ### The nested shell
 
@@ -96,7 +100,7 @@ The code: `gnome/src/extension.js` (shell process: platform adapter, panel indic
 | (none) | A nested shell in a window on your desktop (`gnome-shell --devkit`, needs `mutter-dev-bin` / `mutter-devkit`). A fresh install: the preferences open on enable. |
 | `--fixtures` | Seed the storage from `gnome/test/fixtures/storage/` (PRs, a review queue, hidden PRs). |
 | `--token-from-gh` | Use `gh auth token` as the token, held in an environment variable of the nested session only. Real data from GitHub. |
-| `--check` | Headless: wait for the extension, read the panel indicator, open the menu, call the D-Bus service, open the preferences, toggle disable/enable three times, then check the logs. Exits non-zero on a problem, including any JS error in the shell or the preferences. |
+| `--check` | Headless: wait for the extension, read the panel indicator, open the menu, call the D-Bus service, open the preferences, toggle disable/enable four times (the last one disabled in the moment the menu opens), then check the logs. Exits non-zero on a problem, including any JS error in the shell or the preferences. |
 | `--shots <dir>` | Headless screenshots of the menu and the preferences (dark and light) into `<dir>`, with the checks each scenario makes. Implies `--fixtures`. |
 | `--only "<names>"` | With `--shots`: only these scenarios (`main setup keyring prefs prefs-keyring prefs-token prefs-backup prefs-repos`, see `devkit-shots.sh`). |
 | `--release` | Run the release build instead of the devkit build (not with `--token-from-gh` or `--shots`). |

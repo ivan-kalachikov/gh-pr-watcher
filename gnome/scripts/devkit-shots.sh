@@ -43,13 +43,16 @@
 #                             the reopened window keeps what was saved, a
 #                             refused token fails the suggestions, and Русский relabels the pages
 #
-#   devkit-shots.sh prefs-backup  the backup group on a real (throwaway) keyring: a Chrome-shaped backup
-#                             with a token and popup keys imported (the confirmation, the result,
-#                             a file that is no backup), then exported with and without the token;
-#                             checks that the token reached the keyring and never settings.json,
-#                             that the ui files hold the file's localStorage, that the panel
-#                             followed the imported settings, and what the exported files hold
-#                             (the file chooser is replaced by GH_PR_WATCHER_DEV_BACKUP_FILE)
+#   devkit-shots.sh prefs-backup  the backup group on a real (throwaway) keyring holding another
+#                             token: a Chrome-shaped backup with a token and popup keys imported
+#                             (the confirmation, the result, a file that is no backup), then
+#                             exported with and without the token; checks that the token reached
+#                             the keyring and never settings.json, that the ui files hold the
+#                             file's localStorage and still the install marker, that the shell kept
+#                             the imported state and hidden PRs (no reset for the new token), that
+#                             the panel and the menu's tab followed the import, that «Open
+#                             settings» switches the open window's page, and what the exported
+#                             files hold (the file chooser is replaced by GH_PR_WATCHER_DEV_BACKUP_FILE)
 #
 # No network: in "main" the shell starts without a token (the first check stops at "add a token"),
 # the fixture state is then stored as freshly checked, and only after that a fake token comes in
@@ -95,6 +98,19 @@ fi
 if [ "$SCENARIO" = prefs-token ] || [ "$SCENARIO" = prefs-backup ] || [ "$SCENARIO" = prefs-repos ]; then
   # Creates (or unlocks) the login keyring in $XDG_DATA_HOME/keyrings, all temporary.
   printf devkit | gnome-keyring-daemon --unlock --components=secrets >/dev/null
+fi
+if [ "$SCENARIO" = prefs-backup ]; then
+  # A token already in use, so the imported one is a different account's: the import must still
+  # keep the state, review state and hidden PRs it brings (no reset for a new token).
+  python3 - <<'PY'
+import gi
+gi.require_version("Secret", "1")
+from gi.repository import Secret
+schema = Secret.Schema.new("org.gnome.shell.extensions.gh-pr-watcher", Secret.SchemaFlags.NONE,
+                           {"account": Secret.SchemaAttributeType.STRING})
+Secret.password_store_sync(schema, {"account": "github"}, Secret.COLLECTION_DEFAULT,
+                           "GitHub PR Watcher token", "ghp_devkit_previous_token", None)
+PY
 fi
 
 # A long check interval: no timed check (with the fake token, over the network) during the shots.
@@ -148,7 +164,7 @@ settings["repos"] = settings["repos"] + ["ivan-kalachikov/gh-pr-watcher"]
 settings["gnome"] = {"panel": {"comments": True, "approvals": False, "reviews": True}}
 backup = {"app": "gh-pr-watcher", "version": 1, "exportedAt": "2026-12-20T09:00:00.000Z",
           "storage": {"settings": settings, "state": load("state"), "reviewState": load("reviewState"), "reviewIgnored": load("reviewIgnored")},
-          "localStorage": {"reviewSort": "oldest", "optionsTab": "general", "mineGroups": "{\"closed\":[\"VirtoCommerce/vc-frontend\"]}"}}
+          "localStorage": {"reviewSort": "oldest", "optionsTab": "general", "popupTab": "review", "mineGroups": "{\"closed\":[\"VirtoCommerce/vc-frontend\"]}"}}
 json.dump(backup, open(out, "w"), ensure_ascii=False, indent=2)
 PY
 fi
@@ -551,12 +567,14 @@ elif [ "$SCENARIO" = prefs-backup ]; then
   # settings.json, the keyring and the ui files after an import: where the token and the popup
   # state ended up.
   prove_import() {
-    python3 - "$STORAGE/settings.json" "$DATA/ui" "$TMP/chrome-backup.json" <<'PY'
+    python3 - "$STORAGE" "$DATA/ui" "$TMP/chrome-backup.json" "$XDG_DATA_HOME/gnome-shell/extensions/$UUID/metadata.json" <<'PY'
 import json, os, sys
 import gi
 gi.require_version("Secret", "1")
 from gi.repository import Secret
-settings_path, ui_dir, backup_path = sys.argv[1:]
+storage_dir, ui_dir, backup_path, metadata_path = sys.argv[1:]
+settings_path = f"{storage_dir}/settings.json"
+version = json.load(open(metadata_path))["version-name"]
 backup = json.load(open(backup_path))
 token = backup["storage"]["settings"]["token"]
 schema = Secret.Schema.new("org.gnome.shell.extensions.gh-pr-watcher", Secret.SchemaFlags.NONE,
@@ -571,10 +589,18 @@ print(f"     settings.json: token {settings['token']!r}, repos {len(settings['re
 print(f"     keyring: {keyring!r}")
 print(f"     ui files: {ui}")
 ok = (settings["token"] == "" and token not in text and keyring == token and settings["gnome"]["panel"]["approvals"] is False
-      and all(ui.get(k) == v for k, v in backup["localStorage"].items()) and "gnomeInstalledVersion" not in ui)
+      and all(ui.get(k) == v for k, v in backup["localStorage"].items()) and ui.get("gnomeInstalledVersion") == version)
 if not ok:
     sys.exit("  IMPORT DID NOT LAND WHERE IT BELONGS")
-print("     == token in the keyring only; settings.json token empty; ui files = the file's localStorage")
+print("     == token in the keyring only; settings.json token empty; ui files = the file's localStorage + the install marker kept")
+# The imported token replaced another one: the shell must not have taken it for a new account and
+# reset the data that came with it (the settings and the state reach it as one change).
+load = lambda key: json.load(open(f"{storage_dir}/{key}.json"))
+state, ignored = load("state"), load("reviewIgnored")
+print(f"     state PRs {len(state['prs'])} (file {len(backup['storage']['state']['prs'])}), hidden PRs {len(ignored)} (file {len(backup['storage']['reviewIgnored'])})")
+if sorted(state["prs"]) != sorted(backup["storage"]["state"]["prs"]) or ignored != backup["storage"]["reviewIgnored"]:
+    sys.exit("  THE SHELL RESET THE IMPORTED STATE")
+print("     == imported state and hidden PRs kept after the token change")
 PY
   }
   # What an export wrote: the token (or not), and the keys the file must carry.
@@ -600,10 +626,34 @@ PY
     prefs_shot "prefs-backup-confirm-$variant"
     if [ "$variant" = dark ]; then
       prefs_click button "Import"
-      sleep 1.5
+      sleep 3 # the shell's reaction to the new token: a reset would come within this
       prefs_shot "prefs-backup-imported-$variant"
       echo "  == after the import ($variant):"
       prove_import
+      # The running menu took the imported ui keys (the file's popupTab) without a restart.
+      if [ "$(eval_value "$POPUP._tab")" = review ]; then
+        echo "  == the menu followed the imported tab (review)"
+      else
+        echo "  MENU DID NOT FOLLOW the import: tab $(eval_value "$POPUP._tab")"
+        exit 1
+      fi
+      # «Open settings» for another page while the window is open switches its page.
+      shell_eval "Main.extensionManager.lookup(\"$UUID\").stateObj._session.parts.platform.open.settings(\"review\"), true" >/dev/null
+      if python3 "$A11Y" wait "page tab" "Review" 5 selected; then
+        echo "  == the open window switched to the page the shell asked for (Review)"
+        # The shell brings the open window forward instead of asking for a second one, which
+        # GNOME Shell refuses with an unhandled "Already showing a prefs dialog".
+        if grep -q "Unhandled promise rejection" "$LOG"; then
+          echo "  OPEN SETTINGS ASKED FOR A SECOND WINDOW"
+          grep -n -A4 "Unhandled promise rejection" "$LOG"
+          exit 1
+        fi
+      else
+        echo "  OPEN WINDOW DID NOT SWITCH to Review"
+        python3 "$A11Y" dump >&2
+        exit 1
+      fi
+      prefs_page "General"
       if [ "$(eval_value "$APPROVALS")" = hidden ]; then
         echo "  == the panel indicator followed the imported settings (approvals counter hidden)"
       else

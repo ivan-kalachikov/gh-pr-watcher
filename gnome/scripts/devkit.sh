@@ -31,7 +31,8 @@
 #                    token from it and never from a keyring (there is none in the nested session)
 #   --check          no window: run the shell headless, wait for the extension, read the panel
 #                    indicator through org.gnome.Shell.Eval (the shell runs with --unsafe-mode),
-#                    call the D-Bus service, toggle disable/enable three times, take a screenshot,
+#                    call the D-Bus service, open the preferences, toggle disable/enable four
+#                    times (the fourth disabled in the moment the menu opens), take a screenshot,
 #                    then stop and print the extension's log lines. Exits non-zero on a problem,
 #                    including any JS ERROR in the shell's or the preferences' log (except
 #                    the messages in KNOWN_SHELL_ERRORS below, none so far).
