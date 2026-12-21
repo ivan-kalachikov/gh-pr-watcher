@@ -175,6 +175,12 @@ class Session {
     if (this.indicator?.menu.isOpen) this.indicator.menu.close();
     this.popup?.destroy();
     this.popup = null;
+    // GNOME Shell 50: a menu box pointer destroyed while a relayout of it is still queued (the
+    // menu was opened a moment ago) is allocated anyway by the next forced layout, e.g.
+    // LayoutManager._updateRegions after a window closes, and its vfuncs then throw "this.bin is
+    // undefined" (a stock PanelMenu.Button does the same). Running the layout now, while the box
+    // pointer is alive, leaves nothing queued for it.
+    this.indicator?.menu.actor.get_allocation_box();
     this.indicator?.destroy();
     this.indicator = null;
     this.parts?.dispose();

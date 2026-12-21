@@ -133,6 +133,8 @@ fi
 # Shell JS errors that --check tolerates, one message per line, each matched as a fixed substring
 # of the "JS ERROR: …" log line. Only for errors proven to come from GNOME Shell itself, with a
 # note on the evidence. Empty: every JS ERROR fails the check.
+# (The `this.bin is undefined` errors from GNOME Shell's boxpointer.js seen in earlier runs are not
+# listed: disable() now avoids them, and toggle 4 below checks that.)
 KNOWN_SHELL_ERRORS=""
 
 export UUID CHECK TMP HOST_WAYLAND ROOT KNOWN_SHELL_ERRORS
@@ -228,6 +230,15 @@ for i in 1 2 3; do
   sleep 1
   echo "== after toggle $i"; shell_eval "$INDICATOR"
 done
+# Disabled in the same moment the menu opens, with a forced layout pending (as after a window
+# closes): GNOME Shell then allocates the destroyed box pointer, which logs "this.bin is undefined"
+# unless disable() runs the layout first (extension.js, Session.stop).
+shell_eval "Main.panel.statusArea[\"$UUID\"].menu.open(); Main.layoutManager._queueUpdateRegions(); Main.extensionManager._callExtensionDisable(\"$UUID\"); true" >/dev/null
+wait_for 10 no_name "$BUS_NAME" || fail "toggle 4: $BUS_NAME still owned after disable"
+shell_eval "Main.extensionManager._callExtensionEnable(\"$UUID\"), true" >/dev/null
+wait_for 10 has_name "$BUS_NAME" || fail "toggle 4: $BUS_NAME not back after enable"
+sleep 1
+echo "== after toggle 4 (disabled as the menu opened, layout pending)"; shell_eval "$INDICATOR"
 gnome-extensions info "$UUID" | grep -i "state" || true
 
 gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
