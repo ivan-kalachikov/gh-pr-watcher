@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the built extension in a nested GNOME Shell that never touches your real data or session.
 #
-#   gnome/scripts/devkit.sh [--fixtures] [--token-from-gh] [--check] [--keep]
+#   gnome/scripts/devkit.sh [--fixtures] [--token-from-gh] [--check] [--shots <dir>] [--keep]
 #   (npm run gnome:devkit -- [flags] builds first)
 #
 # How it is isolated: everything runs inside `dbus-run-session`, a private session bus, with
@@ -27,6 +27,9 @@
 #                    indicator through org.gnome.Shell.Eval (the shell runs with --unsafe-mode),
 #                    call the D-Bus service, toggle disable/enable three times, take a screenshot,
 #                    then stop and print the extension's log lines. Exits non-zero on a problem.
+#   --shots <dir>    no window: screenshots of the open menu into <dir> (PNG), in the dark and light
+#                    shell styles, from the fixtures (implies --fixtures); see devkit-shots.sh.
+#                    Uses no network and no token. Exits non-zero on a problem.
 #   --keep           keep the temporary directory (its path is printed)
 set -euo pipefail
 
@@ -34,16 +37,27 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 UUID="gh-pr-watcher@ivan-kalachikov.github.io"
 BUILD="$ROOT/.output/gnome/$UUID"
 
-FIXTURES=0 TOKEN=0 CHECK=0 KEEP=0
-for arg in "$@"; do
-  case "$arg" in
+FIXTURES=0 TOKEN=0 CHECK=0 KEEP=0 SHOTS=""
+while [ $# -gt 0 ]; do
+  case "$1" in
     --fixtures) FIXTURES=1 ;;
     --token-from-gh) TOKEN=1 ;;
     --check) CHECK=1 ;;
+    --shots)
+      [ $# -ge 2 ] || { echo "--shots needs a directory" >&2; exit 2; }
+      SHOTS="$2"
+      shift
+      ;;
     --keep) KEEP=1 ;;
-    *) echo "Unknown flag: $arg" >&2; exit 2 ;;
+    *) echo "Unknown flag: $1" >&2; exit 2 ;;
   esac
+  shift
 done
+if [ -n "$SHOTS" ]; then
+  FIXTURES=1 TOKEN=0
+  mkdir -p "$SHOTS"
+  SHOTS="$(cd "$SHOTS" && pwd)"
+fi
 
 if [ ! -f "$BUILD/metadata.json" ]; then
   echo "No build at $BUILD: run npm run gnome:build first." >&2
@@ -77,12 +91,14 @@ chmod 700 "$XDG_RUNTIME_DIR"
 "$ROOT/gnome/scripts/install.sh" >/dev/null
 
 DATA="$XDG_DATA_HOME/gh-pr-watcher-gnome"
-if [ "$FIXTURES" = 1 ]; then
+seed_fixtures() {
+  rm -rf "$DATA"
   mkdir -p "$DATA/storage" "$DATA/ui"
   cp "$ROOT"/gnome/test/fixtures/storage/*.json "$DATA/storage/"
   VERSION_NAME="$(sed -n 's/^ *"version-name": *"\([^"]*\)".*/\1/p' "$BUILD/metadata.json")"
   printf '"%s"' "$VERSION_NAME" > "$DATA/ui/gnomeInstalledVersion.json"
-fi
+}
+if [ "$FIXTURES" = 1 ]; then seed_fixtures; fi
 
 if [ "$TOKEN" = 1 ]; then
   GH_PR_WATCHER_DEV_TOKEN="$(gh auth token)"
@@ -91,6 +107,18 @@ fi
 
 export UUID CHECK TMP HOST_WAYLAND
 echo "Nested shell data: $XDG_DATA_HOME"
+
+if [ -n "$SHOTS" ]; then
+  export ROOT DATA SHOTS
+  unset GH_PR_WATCHER_DEV_TOKEN
+  echo "== screenshots (session services log to $TMP/session.log)"
+  dbus-run-session -- "$ROOT/gnome/scripts/devkit-shots.sh" main 2>>"$TMP/session.log" || { tail -20 "$TMP/session.log"; exit 1; }
+  for scenario in setup keyring; do
+    seed_fixtures
+    dbus-run-session -- "$ROOT/gnome/scripts/devkit-shots.sh" "$scenario" 2>>"$TMP/session.log" || { tail -20 "$TMP/session.log"; exit 1; }
+  done
+  exit 0
+fi
 
 # shellcheck disable=SC2016 # expanded by the inner shell
 dbus-run-session -- bash -c '
@@ -127,7 +155,9 @@ shell_eval() {
 INDICATOR="(() => { const b = Main.panel.statusArea[\"$UUID\"]; if (!b) return null;
   return { alert: b._box.has_style_class_name(\"gh-pr-watcher-alert\"), mark: b._mark.visible,
     counters: Object.fromEntries(Object.entries(b._counters).map(([k, v]) => [k, v.box.visible ? v.label.text : null])),
-    title: b._title, menu: b.menu._getMenuItems().map((i) => i.label?.text ?? \"—\") }; })()"
+    title: b._title, menu: (() => { const p = Main.extensionManager.lookup(\"$UUID\")?.stateObj?._session?.popup; if (!p) return null;
+      const m = p._model; return { tab: m.tab, loaded: m.loaded, status: m.status?.error?.message ?? m.status?.text ?? null,
+        rows: p._tabs[m.tab].body.items().length }; })() }; })()"
 fail() { echo "CHECK FAILED: $*"; FAILED=1; }
 FAILED=0
 
@@ -136,6 +166,8 @@ wait_for 30 has_name "$BUS_NAME" || fail "the extension did not export $BUS_NAME
 sleep 3 # first poll and refresh
 echo "== extension info"; gnome-extensions info "$UUID" | sed -n "1,8p"
 echo "== indicator"; shell_eval "$INDICATOR"
+echo "== menu opened"; shell_eval "Main.panel.statusArea[\"$UUID\"].menu.open(), true" >/dev/null; sleep 1; shell_eval "$INDICATOR"
+shell_eval "Main.panel.statusArea[\"$UUID\"].menu.close(), true" >/dev/null
 echo "== D-Bus Send refresh"; gdbus call --session --dest $BUS_NAME --object-path $OBJECT_PATH --method $BUS_NAME.Send "{\"type\":\"refresh\"}"
 echo "== D-Bus Send open (refused)"; gdbus call --session --dest $BUS_NAME --object-path $OBJECT_PATH --method $BUS_NAME.Send "{\"type\":\"open\",\"url\":\"https://example.com\"}"
 echo "== D-Bus Send bad json"; gdbus call --session --dest $BUS_NAME --object-path $OBJECT_PATH --method $BUS_NAME.Send "nope"
