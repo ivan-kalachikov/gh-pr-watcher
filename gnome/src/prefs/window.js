@@ -92,7 +92,7 @@ export async function fillPreferences(window, { path }) {
   window.search_enabled = false;
 
   const { storeDir, uiDir } = dataDirs();
-  const { files, local } = openLocalStore(storeDir);
+  const { files, local } = openLocalStore(storeDir, { unlock: true });
   let uiFiles;
   try {
     uiFiles = await openUiStorage(uiDir);

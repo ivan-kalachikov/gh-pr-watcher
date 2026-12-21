@@ -15,12 +15,14 @@ export function dataDirs() {
 
 /**
  * storage.local: `files` is the plain file store (with a file monitor), `local` the same with the
- * token spliced in from the keyring (token-settings.js).
+ * token spliced in from the keyring (token-settings.js). `unlock`: reading the token may prompt to
+ * unlock the keyring (secret-store.js; the preferences only).
  * @param {string} storeDir
+ * @param {{ unlock?: boolean }} [options]
  */
-export function openLocalStore(storeDir) {
+export function openLocalStore(storeDir, { unlock = false } = {}) {
   const files = createStore(createGioBackend(storeDir));
-  return { files, local: withTokenStore(files, createSecretStore()) };
+  return { files, local: withTokenStore(files, createSecretStore({ unlock })) };
 }
 
 /**
