@@ -789,8 +789,9 @@ elif [ "$SCENARIO" = prefs-repos ]; then
   wait_for 30 has_name org.gnome.Shell.Extensions.GhPrWatcher
   sleep 3
   # A review repository added and saved: the shell's next poll asks GitHub about it. The shell's
-  # fetch records the request bodies (and answers 401) from here on.
-  shell_eval "globalThis.ghShotsBodies = []; globalThis.fetch = async (url, init) => { ghShotsBodies.push(String(init?.body ?? \"\"));
+  # fetch (fetch.js, devkit build: GH_PR_WATCHER_DEV_FETCH) records the request bodies (and
+  # answers 401) from here on.
+  shell_eval "globalThis.ghShotsBodies = []; globalThis.GH_PR_WATCHER_DEV_FETCH = async (url, init) => { ghShotsBodies.push(String(init?.body ?? \"\"));
     return { status: 401, ok: false, headers: { get: () => null }, json: async () => ({}), text: async () => \"\" }; }; true" >/dev/null
   prefs_scroll up 20
   prefs_click entry "Repositories to review"

@@ -7,8 +7,11 @@
 let impl = null;
 
 export function fetch(input, init) {
-  if (!impl) return Promise.reject(new TypeError("fetch is not available: the extension is disabled"));
-  return impl(input, init);
+  // Devkit builds only (__GH_PR_WATCHER_DEV__, see gnome/vite.config.ts; release builds drop this):
+  // devkit-shots.sh records the shell's requests through a fetch it puts there over Eval.
+  const current = (__GH_PR_WATCHER_DEV__ ? globalThis.GH_PR_WATCHER_DEV_FETCH : null) ?? impl;
+  if (!current) return Promise.reject(new TypeError("fetch is not available: the extension is disabled"));
+  return current(input, init);
 }
 
 /** Sets the implementation; returns a function that unsets it again if it is still this one. */
