@@ -208,3 +208,85 @@ test("a keyring failing during a settings change reads as an unchanged token, so
   expect(tokenChangeResets(seen[0])).toBe(false);
   expect(wrapped.lastSecretError()).not.toBeNull();
 });
+
+test("seed failed (keyring locked at subscribe), then a settings change after unlock: nothing resets", async () => {
+  const store = fakeStore({ settings: { token: "", repos: ["a/b"], tokenRev: "a" } });
+  const secrets = fakeSecrets("ghp_1");
+  const locked = secrets.get;
+  secrets.get = async () => {
+    throw new Error("keyring locked");
+  };
+  const wrapped = withTokenStore(store, secrets);
+  const seen = [];
+  wrapped.onChanged((c) => seen.push(c));
+  await tick(); // the seed read fails: the previous token is unknown
+  secrets.get = locked; // the preferences unlocked the keyring
+  store.emit({ settings: { oldValue: { token: "", repos: ["a/b"], tokenRev: "a" }, newValue: { token: "", repos: ["c/d"], tokenRev: "a" } } });
+  await tick();
+  const change = seen[0].settings;
+  expect(change.oldValue.token).toBe("ghp_1");
+  expect(change.newValue.token).toBe("ghp_1");
+  expect(tokenChangeResets(seen[0])).toBe(false);
+});
+
+test("seed failed, then a genuine token change (new rev): it resets", async () => {
+  const store = fakeStore({ settings: { token: "", repos: [], tokenRev: "a" } });
+  const secrets = fakeSecrets("ghp_1");
+  const unlocked = secrets.get;
+  secrets.get = async () => {
+    throw new Error("keyring locked");
+  };
+  const wrapped = withTokenStore(store, secrets);
+  const seen = [];
+  wrapped.onChanged((c) => seen.push(c));
+  await tick();
+  secrets.get = unlocked;
+  secrets.token = "ghp_2";
+  store.emit({ settings: { oldValue: { token: "", repos: [], tokenRev: "a" }, newValue: { token: "", repos: [], tokenRev: "b" } } });
+  await tick();
+  expect(seen[0].settings.newValue.token).toBe("ghp_2");
+  expect(tokenChangeResets(seen[0])).toBe(true);
+});
+
+test("a settings change with the same rev reports the token unchanged even if the seen token is stale", async () => {
+  const store = fakeStore({ settings: { token: "", repos: [], tokenRev: "a" } });
+  const secrets = fakeSecrets("ghp_1");
+  const wrapped = withTokenStore(store, secrets);
+  const seen = [];
+  wrapped.onChanged((c) => seen.push(c));
+  await tick(); // seenToken = "ghp_1"
+  secrets.token = "ghp_other"; // e.g. the keyring item was edited behind our back
+  store.emit({ settings: { oldValue: { token: "", repos: [], tokenRev: "a" }, newValue: { token: "", repos: ["x/y"], tokenRev: "a" } } });
+  await tick();
+  expect(seen[0].settings.oldValue.token).toBe("ghp_other");
+  expect(seen[0].settings.newValue.token).toBe("ghp_other");
+  expect(tokenChangeResets(seen[0])).toBe(false);
+});
+
+test("a genuine token change with a known previous token still resets", async () => {
+  const store = fakeStore({ settings: { token: "", repos: [], tokenRev: "a" } });
+  const secrets = fakeSecrets("ghp_1");
+  const wrapped = withTokenStore(store, secrets);
+  const seen = [];
+  wrapped.onChanged((c) => seen.push(c));
+  await tick();
+  const old = structuredClone(store.data.settings);
+  await wrapped.set({ settings: { token: "ghp_2", repos: [] } });
+  store.emit({ settings: { oldValue: old, newValue: structuredClone(store.data.settings) } });
+  await tick();
+  expect(tokenChangeResets(seen[0])).toBe(true);
+});
+
+test("the scrub of a legacy file token that moved to the keyring is not a token change", async () => {
+  const store = fakeStore({ settings: { token: "ghp_old", repos: [] } });
+  const secrets = fakeSecrets("");
+  const wrapped = withTokenStore(store, secrets);
+  const seen = [];
+  wrapped.onChanged((c) => seen.push(c));
+  await tick(); // seenToken = "" (the keyring is empty until the migration)
+  await wrapped.get("settings"); // migrates and scrubs
+  store.emit({ settings: { oldValue: { token: "ghp_old", repos: [] }, newValue: structuredClone(store.data.settings) } });
+  await tick();
+  expect(seen[0].settings.newValue.token).toBe("ghp_old");
+  expect(tokenChangeResets(seen[0])).toBe(false);
+});

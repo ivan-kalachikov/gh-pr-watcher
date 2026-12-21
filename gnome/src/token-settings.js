@@ -141,11 +141,22 @@ export function withTokenStore(store, secrets) {
             let out = changes;
             if (changes[KEY]) {
               const { token: read, ok } = await readToken();
-              const oldToken = seenToken ?? "";
-              // An unreadable keyring says nothing about the token: report it unchanged, or the
-              // core would take "" for a new account and wipe the state.
-              const token = ok ? read : oldToken;
               const entry = { ...changes[KEY] };
+              // tokenRev says whether the token changed: every token change rewrites it. Same rev
+              // (and the same legacy file token, or the scrub of one that moved to the keyring) =
+              // same token, whatever was seen before: seenToken is null when the keyring was locked
+              // at subscribe, and "" would read as a new account to the core, which then wipes the state.
+              const fileToken = (value) => (typeof value.token === "string" ? value.token : "");
+              const unchanged =
+                isObject(entry.oldValue) &&
+                isObject(entry.newValue) &&
+                entry.oldValue.tokenRev === entry.newValue.tokenRev &&
+                (fileToken(entry.oldValue) === fileToken(entry.newValue) ||
+                  (ok && fileToken(entry.newValue) === "" && fileToken(entry.oldValue) === read));
+              // A new rev: the previous token is the last one delivered ("" when never known).
+              // An unreadable keyring says nothing about the token: report it unchanged.
+              const oldToken = unchanged && ok ? read : (seenToken ?? "");
+              const token = ok ? read : oldToken;
               if (entry.newValue !== undefined) entry.newValue = isObject(entry.newValue) ? withToken(entry.newValue, token) : entry.newValue;
               if (entry.oldValue !== undefined) entry.oldValue = isObject(entry.oldValue) ? withToken(entry.oldValue, oldToken) : entry.oldValue;
               out = { ...changes, [KEY]: entry };
