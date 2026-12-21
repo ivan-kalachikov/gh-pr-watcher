@@ -3,7 +3,8 @@
 //   header   tabs with counters · mark all read · check now · settings
 //   search   one query for both tabs
 //   status   checked … · login · every N min (or the error) · sort picker
-//   list     the open tab's body in its own St.ScrollView (each tab keeps its scroll position)
+//   list     the open tab's body in its own St.ScrollView (each tab keeps its scroll position),
+//            with the sort list and the undo toast floating over it
 //
 // Tab bodies are `MenuTab`s: «Мои PR» is mine-tab.js, «На ревью» is review-tab.js.
 import Clutter from "gi://Clutter";
@@ -15,12 +16,13 @@ import { t } from "../../../lib/i18n.js";
 import { autoRefreshDue, readMineSort, readTab, saveMineSort, saveTab, TABS } from "../../../lib/popup-ui.js";
 import { readReviewUi, saveReviewUi } from "../../../lib/review-view.js";
 import { Header } from "./header.js";
-import { escapeAction, listMove, searchKey, tabKey } from "./keys.js";
+import { escapeAction, listMove, searchKey, tabKey, undoShortcut } from "./keys.js";
 import { createMineTab } from "./mine-tab.js";
 import { menuModel, popupData } from "./model.js";
 import { createReviewTab } from "./review-tab.js";
 import { StatusLine } from "./status.js";
-import { IconSet, NaturalBox, SortPicker, Tooltips, hasModifiers } from "./widgets.js";
+import { UndoToast } from "./undo-toast.js";
+import { IconSet, NaturalBox, SortPicker, Tooltips, hasModifiers, isCtrl } from "./widgets.js";
 
 /**
  * What a tab body gets from the menu.
@@ -29,6 +31,7 @@ import { IconSet, NaturalBox, SortPicker, Tooltips, hasModifiers } from "./widge
  *   tooltips: Tooltips,
  *   ui: Storage,
  *   reviewUi: { sort: string, openSections: Set<string>, overrides: Map<string, boolean>, authorOverrides: Map<string, any> },
+ *   toast: import("./review-actions.js").UndoToastState,
  *   send: (message: Record<string, unknown>) => Promise<any>,
  *   reload: () => Promise<void>,
  *   rerender: () => void,
@@ -50,6 +53,7 @@ import { IconSet, NaturalBox, SortPicker, Tooltips, hasModifiers } from "./widge
  *   items: () => Clutter.Actor[],
  *   arrow?: (key: "Left" | "Right", focus: Clutter.Actor) => boolean,
  *   rowOf?: (actor: Clutter.Actor) => any,
+ *   row?: (key: string) => any,
  *   destroy: () => void,
  * }} MenuTab
  */
@@ -140,7 +144,15 @@ class PrMenu {
     this._sort = new SortPicker(this._icons, { onPick: (id) => this._setSort(id), title: () => t("sortPicker.label") });
     this._status = new StatusLine(this._icons, this._tooltips, this._sort, { onSettings: (section) => this._openSettings(section) });
     this.actor.add_child(this._status.actor);
-    this.actor.add_child(this._sort.list);
+
+    // The lists, with the sort list (a popover under the sort button) and the undo toast (at the
+    // bottom edge) floating over them, so neither moves the list nor grows the menu.
+    this._stack = new St.Widget({ layout_manager: new Clutter.BinLayout(), x_expand: true });
+    // BinLayout honours a child's alignment only when the child expands.
+    Object.assign(this._sort.list, { x_expand: true, y_expand: true, y_align: Clutter.ActorAlign.START });
+    this._toast = new UndoToast(this._icons, this._tooltips, {
+      onFocusLost: () => (this._tabs[this._tab].body.items()[0] ?? this._aboveList())?.grab_key_focus(),
+    });
 
     /** @type {TabContext} */
     const tabContext = {
@@ -148,6 +160,7 @@ class PrMenu {
       tooltips: this._tooltips,
       ui: ctx.ui,
       reviewUi: this._reviewUi,
+      toast: this._toast.state,
       send: (message) => this._send(message),
       reload: () => this.reload(),
       rerender: () => this._render(),
@@ -188,9 +201,12 @@ class PrMenu {
       });
       // St.ScrollView scrolls on arrow keys itself; ours come first (handlers run before its own).
       scroll.connect("key-press-event", (_actor, event) => this._onKeyPress(event));
-      this.actor.add_child(scroll);
+      this._stack.add_child(scroll);
       this._tabs[tab] = { body, scroll };
     }
+    this._stack.add_child(this._sort.list);
+    this._stack.add_child(this._toast.actor);
+    this.actor.add_child(this._stack);
 
     this.actor.connect("key-press-event", (_actor, event) => this._onKeyPress(event));
     this._menu.box.add_child(this.actor);
@@ -413,6 +429,8 @@ class PrMenu {
   _onOpenState(open) {
     if (!open) {
       this._sort.close(false);
+      // Like the Chrome popup closing: the hide stays, the chance to undo it goes.
+      this._toast.state.dismiss();
       this._tooltips.hide();
       this._stopFocusTracking();
       return;
@@ -469,9 +487,25 @@ class PrMenu {
 
   // ---- keyboard ----
 
-  /** Esc: the sort list, then the search, then (let through) the menu. A click outside folds the sort list. */
+  /**
+   * Esc: the sort list, then the search, then (let through) the menu. Ctrl+Z while the undo toast
+   * shows undoes the last hide, wherever the focus is in the menu. A click outside folds the sort list.
+   */
   _onCaptured(event) {
     const type = event.type();
+    if (
+      type === Clutter.EventType.KEY_PRESS &&
+      undoShortcut({
+        char: String.fromCodePoint(Clutter.keysym_to_unicode(event.get_key_symbol()) || 32),
+        keycode: event.get_key_code(),
+        ctrl: isCtrl(event),
+        shift: Boolean(event.get_state() & Clutter.ModifierType.SHIFT_MASK),
+        visible: this._toast.state.visible,
+      })
+    ) {
+      this._toast.state.undo();
+      return Clutter.EVENT_STOP;
+    }
     if (type === Clutter.EventType.KEY_PRESS && event.get_key_symbol() === Clutter.KEY_Escape) {
       switch (escapeAction({ sortOpen: this._sort.isOpen, query: this._query })) {
         case "close-sort":
@@ -486,7 +520,8 @@ class PrMenu {
     }
     if (type === Clutter.EventType.BUTTON_PRESS && this._sort.isOpen) {
       const target = global.stage.get_event_actor(event);
-      if (!(target && (this._sort.list.contains(target) || this._sort.button.contains(target)))) this._sort.close(false);
+      // The focus goes back to the sort button rather than nowhere (a click does not move it).
+      if (!(target && (this._sort.list.contains(target) || this._sort.button.contains(target)))) this._sort.close(true);
     }
     return Clutter.EVENT_PROPAGATE;
   }

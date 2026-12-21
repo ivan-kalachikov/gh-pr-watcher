@@ -7,7 +7,10 @@ import GObject from "gi://GObject";
 import Pango from "gi://Pango";
 import St from "gi://St";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
+import { t } from "../../../lib/i18n.js";
 import { sortLabel } from "./model.js";
+
+const COPY_NOTE_MS = 1500;
 
 /** Icons shipped with the extension (filled shapes: St recolours only fills of symbolic icons). */
 const BUNDLED = {
@@ -32,6 +35,8 @@ const THEMED = {
   up: "pan-up-symbolic",
   end: "pan-end-symbolic",
   selected: "object-select-symbolic",
+  eyeOff: "view-conceal-symbolic",
+  undo: "edit-undo-symbolic",
 };
 
 /** Resolves the icon names above to Gio icons; one instance per menu. */
@@ -207,6 +212,51 @@ export function iconButton(icons, name, { styleClass = "", tooltips = null, labe
   });
   tooltips?.attach(button, label, { focus: true });
   return button;
+}
+
+/**
+ * The "copy link" row action (CopyLinkButton.vue): the icon turns into a check and a tooltip says
+ * "Link copied" (or "Could not copy") for a moment.
+ */
+export class CopyLinkButton {
+  /**
+   * @param {IconSet} icons
+   * @param {Tooltips} tooltips
+   * @param {() => Promise<boolean>} copy
+   */
+  constructor(icons, tooltips, copy) {
+    this._icons = icons;
+    this._tooltips = tooltips;
+    this._copy = copy;
+    this._note = "";
+    this._timer = 0;
+    this._destroyed = false;
+    this.button = iconButton(icons, "link", { styleClass: "gh-pr-watcher-act", tooltips, label: () => this._note || t("links.copyLink") });
+    this.button.connect("clicked", () => void this._onClicked());
+    this.button.connect("destroy", () => {
+      this._destroyed = true;
+      if (this._timer) GLib.source_remove(this._timer);
+      this._timer = 0;
+    });
+  }
+
+  async _onClicked() {
+    const ok = await this._copy();
+    if (this._destroyed) return;
+    this._note = ok ? t("links.linkCopied") : t("links.copyFailed");
+    this.button.child.gicon = this._icons.gicon(ok ? "check" : "link");
+    if (ok) this.button.add_style_class_name("gh-pr-watcher-act-done");
+    this._tooltips.flash(this.button, this._note);
+    if (this._timer) GLib.source_remove(this._timer);
+    this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, COPY_NOTE_MS, () => {
+      this._timer = 0;
+      this._note = "";
+      this.button.child.gicon = this._icons.gicon("link");
+      this.button.remove_style_class_name("gh-pr-watcher-act-done");
+      this._tooltips.hide();
+      return GLib.SOURCE_REMOVE;
+    });
+  }
 }
 
 /** Unread pills (UnreadPills.vue) in `box`, rebuilt only when they change. */

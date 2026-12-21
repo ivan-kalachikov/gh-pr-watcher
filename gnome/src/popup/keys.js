@@ -97,3 +97,16 @@ export function groupArrow(key, open) {
   if (key === "Left") return open ? "close" : null;
   return null;
 }
+
+/** XKB keycode of the Z key (evdev KEY_Z + 8): Ctrl+Z by position works in any layout, like `e.code`. */
+export const Z_KEYCODE = 52;
+
+/**
+ * Ctrl+Z (or Super+Z) while the undo toast shows (UndoToast.vue): the key is "z" in the current
+ * layout or sits where Z is. Shift+Ctrl+Z (redo) is left alone.
+ * @param {{ char: string, keycode: number, ctrl: boolean, shift: boolean, visible: boolean }} key
+ */
+export function undoShortcut({ char, keycode, ctrl, shift, visible }) {
+  if (!visible || !ctrl || shift) return false;
+  return String(char).toLowerCase() === "z" || keycode === Z_KEYCODE;
+}

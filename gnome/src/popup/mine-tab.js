@@ -9,10 +9,9 @@ import { t } from "../../../lib/i18n.js";
 import { readCollapsed, saveCollapsed } from "../../../lib/popup-ui.js";
 import { ownClaudeLink } from "../../../lib/review-view.js";
 import { groupArrow } from "./keys.js";
-import { focusAfterUpdate, mineRows } from "./rows.js";
-import { ClampedLabel, StatusIcon, iconButton, isCtrl, pillWidget, setPills } from "./widgets.js";
-
-const COPY_NOTE_MS = 1500;
+import { EmptyRow, KeyedList } from "./keyed-list.js";
+import { mineRows } from "./rows.js";
+import { ClampedLabel, CopyLinkButton, StatusIcon, iconButton, isCtrl, pillWidget, setPills } from "./widgets.js";
 
 /**
  * What the rows ask the menu to do.
@@ -108,12 +107,8 @@ class PrRow {
 
     this._read = iconButton(icons, "check", { styleClass: "gh-pr-watcher-act", tooltips, label: () => t("links.markRead") });
     this._read.connect("clicked", () => actions.markRead(this._model.pr));
-    this._copy = iconButton(icons, "link", {
-      styleClass: "gh-pr-watcher-act",
-      tooltips,
-      label: () => this._copyNote || t("links.copyLink"),
-    });
-    this._copy.connect("clicked", () => this._copyLink());
+    this._copyLink = new CopyLinkButton(icons, tooltips, () => actions.copy(this._model.pr));
+    this._copy = this._copyLink.button;
     this._claude = iconButton(icons, "claude", { styleClass: "gh-pr-watcher-act", tooltips, label: () => t("links.openInClaude") });
     this._claude.connect("clicked", () => actions.claude(this._model.pr));
     this._actions = new St.BoxLayout({ style_class: "gh-pr-watcher-row-actions", y_align: Clutter.ActorAlign.CENTER, opacity: 0 });
@@ -151,14 +146,8 @@ class PrRow {
     this.actor.connect("clicked", (_button, mouseButton) => this._onClicked(mouseButton));
     this.actor.connect("notify::hover", () => this._syncActions());
     this._focusWithin = false;
-    this._copyNote = "";
-    this._copyTimer = 0;
     this._destroyed = false;
-    this.actor.connect("destroy", () => {
-      this._destroyed = true;
-      if (this._copyTimer) GLib.source_remove(this._copyTimer);
-      this._copyTimer = 0;
-    });
+    this.actor.connect("destroy", () => (this._destroyed = true));
     this._model = null;
   }
 
@@ -220,61 +209,6 @@ class PrRow {
     const background = mouseButton === 2 || isCtrl(event);
     this._ctx.actions.open(this._model.pr, !background);
   }
-
-  async _copyLink() {
-    const ok = await this._ctx.actions.copy(this._model.pr);
-    if (this._destroyed) return;
-    this._copyNote = ok ? t("links.linkCopied") : t("links.copyFailed");
-    this._copy.child.gicon = this._ctx.icons.gicon(ok ? "check" : "link");
-    if (ok) this._copy.add_style_class_name("gh-pr-watcher-act-done");
-    this._ctx.tooltips.flash(this._copy, this._copyNote);
-    if (this._copyTimer) GLib.source_remove(this._copyTimer);
-    this._copyTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, COPY_NOTE_MS, () => {
-      this._copyTimer = 0;
-      this._copyNote = "";
-      this._copy.child.gicon = this._ctx.icons.gicon("link");
-      this._copy.remove_style_class_name("gh-pr-watcher-act-done");
-      this._ctx.tooltips.hide();
-      return GLib.SOURCE_REMOVE;
-    });
-  }
-}
-
-/** A centred note with an optional button (EmptyState.vue). */
-class EmptyRow {
-  constructor(ctx) {
-    this._ctx = ctx;
-    this._label = new St.Label({ style_class: "gh-pr-watcher-empty-text", x_align: Clutter.ActorAlign.CENTER });
-    this._label.clutter_text.line_wrap = true;
-    this._label.clutter_text.line_alignment = Pango.Alignment.CENTER;
-    this._button = new St.Button({ style_class: "button gh-pr-watcher-empty-button", can_focus: true, x_align: Clutter.ActorAlign.CENTER });
-    this._button.connect("clicked", () => {
-      const button = this._model?.button;
-      if (button?.action === "settings") ctx.actions.settings(button.section ?? null);
-      else if (button?.action === "clear-search") ctx.actions.clearSearch();
-    });
-    this.actor = new St.BoxLayout({ style_class: "gh-pr-watcher-empty", orientation: Clutter.Orientation.VERTICAL, x_expand: true });
-    this.actor.add_child(this._label);
-    this.actor.add_child(this._button);
-    this.actor._ghRow = this;
-    this._model = null;
-  }
-
-  get focusTarget() {
-    return this._button.visible ? this._button : null;
-  }
-
-  /** @param {import("./rows.js").EmptyRow} model */
-  update(model) {
-    this._model = model;
-    this._label.text = model.text;
-    this._button.visible = Boolean(model.button);
-    if (model.button) {
-      this._button.label = model.button.label;
-      if (model.button.action === "settings") this._button.add_style_class_name("default");
-      else this._button.remove_style_class_name("default");
-    }
-  }
 }
 
 /** "No open PRs: owner/a, owner/b" under the groups. */
@@ -297,88 +231,6 @@ class QuietRow {
 }
 
 const ROWS = { group: GroupRow, pr: PrRow, empty: EmptyRow, quiet: QuietRow };
-
-/** The rows of one list, updated by key. */
-export class MineList {
-  /**
-   * @param {{ icons: import("./widgets.js").IconSet, tooltips: import("./widgets.js").Tooltips, actions: MineActions }} ctx
-   */
-  constructor(ctx) {
-    this._ctx = ctx;
-    this.actor = new St.BoxLayout({ style_class: "gh-pr-watcher-rows", orientation: Clutter.Orientation.VERTICAL, x_expand: true });
-    /** @type {Map<string, { kind: string, row: any }>} */
-    this._rows = new Map();
-    this._order = [];
-  }
-
-  /** @param {import("./rows.js").MineRow[]} rows */
-  update(rows) {
-    const before = this._order;
-    const focused = this._focusedKey();
-    const next = new Map();
-    rows.forEach((model, index) => {
-      let entry = this._rows.get(model.key);
-      if (entry && entry.kind !== model.kind) {
-        entry.row.actor.destroy();
-        entry = undefined;
-      }
-      if (!entry) entry = { kind: model.kind, row: new ROWS[model.kind](this._ctx) };
-      entry.row.update(model);
-      next.set(model.key, entry);
-      const actor = entry.row.actor;
-      if (actor.get_parent() !== this.actor) this.actor.insert_child_at_index(actor, index);
-      else if (this.actor.get_child_at_index(index) !== actor) this.actor.set_child_at_index(actor, index);
-    });
-    for (const [key, entry] of this._rows) if (!next.has(key)) entry.row.actor.destroy();
-    this._rows = next;
-    this._order = rows.map((r) => r.key);
-
-    if (focused !== null && !next.has(focused)) {
-      const key = focusAfterUpdate(before, this._order, focused);
-      const target = key === null ? null : next.get(key)?.row.focusTarget;
-      return target ?? null; // the menu focuses it (or something above the list)
-    }
-    return undefined;
-  }
-
-  /** Focus targets of the rows, top to bottom: headers, PR rows and empty-state buttons. */
-  items() {
-    return this._order.map((key) => this._rows.get(key)?.row.focusTarget).filter((actor) => actor && actor.visible);
-  }
-
-  /** The row object owning `actor` (a row or something inside it), or null. */
-  rowOf(actor) {
-    for (let a = actor; a && a !== this.actor; a = a.get_parent()) if (a._ghRow) return a._ghRow;
-    return null;
-  }
-
-  /** The group header row of `row` (a PrRow), or null. */
-  groupOf(row) {
-    const key = row?.group;
-    return key ? (this._rows.get(key)?.row ?? null) : null;
-  }
-
-  /** The key of the row that holds the keyboard focus, or null. */
-  _focusedKey() {
-    const focus = global.stage.get_key_focus();
-    const row = focus && this.actor.contains(focus) ? this.rowOf(focus) : null;
-    if (!row) return null;
-    for (const [key, entry] of this._rows) if (entry.row === row) return key;
-    return null;
-  }
-
-  /** The first PR row after the group header `group`, or null. */
-  firstChild(group) {
-    const at = this._order.findIndex((key) => this._rows.get(key)?.row === group);
-    const next = at > -1 ? this._rows.get(this._order[at + 1]) : null;
-    return next?.kind === "pr" ? next.row : null;
-  }
-
-  destroy() {
-    this.actor.destroy();
-    this._rows.clear();
-  }
-}
 
 /**
  * The «Мои PR» tab body for menu.js: the rows of the filtered view, collapsed repositories kept in
@@ -413,7 +265,7 @@ export function createMineTab(ctx) {
     settings: (section) => ctx.openSettings(section),
     clearSearch: () => ctx.clearSearch(),
   };
-  const list = new MineList({ icons: ctx.icons, tooltips: ctx.tooltips, actions });
+  const list = new KeyedList({ icons: ctx.icons, tooltips: ctx.tooltips, actions }, ROWS);
 
   return {
     actor: list.actor,
@@ -438,7 +290,10 @@ export function createMineTab(ctx) {
       if (row instanceof GroupRow) {
         const action = groupArrow(key, row.open);
         if (action === "open" || action === "close") actions.toggleGroup(row.repo, action === "open");
-        else if (action === "first-child") list.firstChild(row)?.focusTarget.grab_key_focus();
+        else if (action === "first-child") {
+          const first = list.after(row);
+          if (first instanceof PrRow) first.focusTarget.grab_key_focus();
+        }
         return true;
       }
       if (row instanceof PrRow) {
@@ -447,7 +302,7 @@ export function createMineTab(ctx) {
         const at = stops.indexOf(focus);
         const next = key === "Right" ? stops[at + 1] : stops[at - 1];
         if (next) next.grab_key_focus();
-        else if (key === "Left") list.groupOf(row)?.focusTarget.grab_key_focus();
+        else if (key === "Left" && row.group) list.row(row.group)?.focusTarget.grab_key_focus();
         return true;
       }
       return false;

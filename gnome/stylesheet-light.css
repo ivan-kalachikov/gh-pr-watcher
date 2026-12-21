@@ -25,7 +25,13 @@
 .gh-pr-watcher-meta,
 .gh-pr-watcher-quiet,
 .gh-pr-watcher-empty-text,
-.gh-pr-watcher-sort {
+.gh-pr-watcher-sort,
+.gh-pr-watcher-rv-meta,
+.gh-pr-watcher-rv-side,
+.gh-pr-watcher-author,
+.gh-pr-watcher-divider,
+.gh-pr-watcher-hint-text,
+.gh-pr-watcher-hid-ref {
   color: rgba(0, 0, 0, 0.6);
 }
 
@@ -45,8 +51,9 @@
 }
 
 .gh-pr-watcher-sort-list {
-  background-color: rgba(0, 0, 0, 0.04);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
 }
 
 .gh-pr-watcher-pill-comment {
@@ -102,22 +109,73 @@
    (painted in the menu colour) would show as dark discs. Extension styles win over the theme's
    whatever the selector, so every state is spelled out here, after the theme. */
 .gh-pr-watcher-act,
-.gh-pr-watcher-sort-item {
+.gh-pr-watcher-sort-item,
+.gh-pr-watcher-author,
+.gh-pr-watcher-hid-author {
   background-color: transparent;
 }
 
 .gh-pr-watcher-act:hover,
-.gh-pr-watcher-sort-item:hover {
+.gh-pr-watcher-sort-item:hover,
+.gh-pr-watcher-author:hover,
+.gh-pr-watcher-hid-author:hover {
   background-color: rgba(0, 0, 0, 0.07);
 }
 
 .gh-pr-watcher-act:active,
-.gh-pr-watcher-sort-item:active {
+.gh-pr-watcher-sort-item:active,
+.gh-pr-watcher-author:active {
   background-color: rgba(0, 0, 0, 0.12);
 }
 
 .gh-pr-watcher-act:focus,
-.gh-pr-watcher-sort-item:focus {
+.gh-pr-watcher-sort-item:focus,
+.gh-pr-watcher-author:focus {
   background-color: rgba(0, 0, 0, 0.05);
+  box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.2);
+}
+
+/* «На ревью» */
+
+.gh-pr-watcher-rv-wait-warn {
+  color: #9a6700;
+}
+
+.gh-pr-watcher-rv-wait-late {
+  color: #d1242f;
+}
+
+.gh-pr-watcher-rv-new {
+  color: -st-accent-color;
+}
+
+.gh-pr-watcher-author:hover,
+.gh-pr-watcher-author:focus {
+  color: #000000;
+}
+
+.gh-pr-watcher-divider {
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+.gh-pr-watcher-done-icon {
+  color: #1a7f37;
+}
+
+.gh-pr-watcher-text-button {
+  color: -st-accent-color;
+  background-color: transparent;
+}
+
+.gh-pr-watcher-text-button:hover {
+  background-color: st-transparentize(-st-accent-color, 0.85);
+}
+
+.gh-pr-watcher-text-button:active {
+  background-color: st-transparentize(-st-accent-color, 0.75);
+}
+
+.gh-pr-watcher-text-button:focus {
+  background-color: st-transparentize(-st-accent-color, 0.9);
   box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.2);
 }
