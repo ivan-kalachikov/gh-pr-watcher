@@ -148,6 +148,11 @@
     "keyringRetry": "Spróbuj ponownie",
     "keyringSave": "Token nie został zapisany: pęk kluczy GNOME jest zablokowany lub niedostępny. Pozostałe ustawienia zapisano.",
     "saveFailed": "Nie udało się zapisać ustawień: {error}",
-    "shellOffline": "GitHub PR Watcher nie działa w GNOME Shell. Włącz rozszerzenie i spróbuj ponownie."
+    "shellOffline": "GitHub PR Watcher nie działa w GNOME Shell. Włącz rozszerzenie i spróbuj ponownie.",
+    "backupCancel": "Anuluj",
+    "backupImportButton": "Importuj",
+    "backupImported": "Ustawienia zaimportowane.",
+    "backupReadFailed": "Nie można odczytać pliku: {error}",
+    "backupWriteFailed": "Nie można zapisać pliku: {error}"
   }
 }

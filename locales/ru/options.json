@@ -148,6 +148,11 @@
     "keyringRetry": "Повторить",
     "keyringSave": "Токен не сохранён: связка ключей GNOME заблокирована или недоступна. Остальные настройки сохранены.",
     "saveFailed": "Не удалось сохранить настройки: {error}",
-    "shellOffline": "GitHub PR Watcher не запущен в GNOME Shell. Включите расширение и попробуйте снова."
+    "shellOffline": "GitHub PR Watcher не запущен в GNOME Shell. Включите расширение и попробуйте снова.",
+    "backupCancel": "Отмена",
+    "backupImportButton": "Импортировать",
+    "backupImported": "Настройки импортированы.",
+    "backupReadFailed": "Не удалось прочитать файл: {error}",
+    "backupWriteFailed": "Не удалось записать файл: {error}"
   }
 }

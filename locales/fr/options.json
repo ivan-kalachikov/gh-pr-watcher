@@ -148,6 +148,11 @@
     "keyringRetry": "Réessayer",
     "keyringSave": "Le token n’a pas été enregistré : le trousseau GNOME est verrouillé ou indisponible. Les autres paramètres sont enregistrés.",
     "saveFailed": "Impossible d’enregistrer les paramètres : {error}",
-    "shellOffline": "GitHub PR Watcher ne tourne pas dans GNOME Shell. Activez l’extension et réessayez."
+    "shellOffline": "GitHub PR Watcher ne tourne pas dans GNOME Shell. Activez l’extension et réessayez.",
+    "backupCancel": "Annuler",
+    "backupImportButton": "Importer",
+    "backupImported": "Réglages importés.",
+    "backupReadFailed": "Impossible de lire le fichier : {error}",
+    "backupWriteFailed": "Impossible d’écrire le fichier : {error}"
   }
 }

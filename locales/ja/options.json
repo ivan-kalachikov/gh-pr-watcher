@@ -148,6 +148,11 @@
     "keyringRetry": "再試行",
     "keyringSave": "トークンは保存されませんでした。GNOME キーリングがロックされているか、利用できません。その他の設定は保存されました。",
     "saveFailed": "設定を保存できませんでした: {error}",
-    "shellOffline": "GitHub PR Watcher が GNOME Shell で動作していません。拡張機能を有効にしてから、もう一度お試しください。"
+    "shellOffline": "GitHub PR Watcher が GNOME Shell で動作していません。拡張機能を有効にしてから、もう一度お試しください。",
+    "backupCancel": "キャンセル",
+    "backupImportButton": "インポート",
+    "backupImported": "設定をインポートしました。",
+    "backupReadFailed": "ファイルを読み込めませんでした: {error}",
+    "backupWriteFailed": "ファイルを書き込めませんでした: {error}"
   }
 }

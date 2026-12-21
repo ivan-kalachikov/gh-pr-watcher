@@ -61,8 +61,11 @@ export function attachSaveBar({ window, pages, texts, dirty, save }) {
   return { update, saving: () => saving };
 }
 
+/** The toast each window shows now: a new one replaces it instead of stacking up. */
+const current = new WeakMap();
+
 /**
- * Shows a toast over the window.
+ * Shows a toast over the window (the one before it, if still there, goes first).
  * @param {Adw.PreferencesWindow} window
  * @param {string} title
  * @param {number} [timeout] seconds
@@ -70,5 +73,11 @@ export function attachSaveBar({ window, pages, texts, dirty, save }) {
 export function toast(window, title, timeout = 5) {
   // A plain toast title is one ellipsized line; Chrome's notes are sentences, so they wrap.
   const label = new Gtk.Label({ label: title, wrap: true, max_width_chars: 64, justify: Gtk.Justification.CENTER });
-  window.add_toast(new Adw.Toast({ custom_title: label, timeout }));
+  current.get(window)?.dismiss();
+  const next = new Adw.Toast({ custom_title: label, timeout });
+  next.connect("dismissed", () => {
+    if (current.get(window) === next) current.delete(window);
+  });
+  current.set(window, next);
+  window.add_toast(next);
 }

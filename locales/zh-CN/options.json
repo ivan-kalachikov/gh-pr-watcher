@@ -148,6 +148,11 @@
     "keyringRetry": "重试",
     "keyringSave": "令牌未保存：GNOME 密钥环已锁定或不可用。其他设置已保存。",
     "saveFailed": "无法保存设置：{error}",
-    "shellOffline": "GitHub PR Watcher 未在 GNOME Shell 中运行。请启用扩展后重试。"
+    "shellOffline": "GitHub PR Watcher 未在 GNOME Shell 中运行。请启用扩展后重试。",
+    "backupCancel": "取消",
+    "backupImportButton": "导入",
+    "backupImported": "设置已导入。",
+    "backupReadFailed": "无法读取文件：{error}",
+    "backupWriteFailed": "无法写入文件：{error}"
   }
 }

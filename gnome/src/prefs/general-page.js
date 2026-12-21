@@ -1,6 +1,6 @@
 // The General page (Chrome's General tab): the token with «Check access» and how to create one,
 // language, check interval, and the GNOME-only top bar counters. The backup group (Task 10) is
-// added after these by window.js.
+// added after these by window.js (backup.js).
 import Adw from "gi://Adw";
 import GLib from "gi://GLib";
 import Gtk from "gi://Gtk?version=4.0";

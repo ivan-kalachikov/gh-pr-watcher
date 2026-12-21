@@ -32,7 +32,7 @@
 #                    --fixtures); see devkit-shots.sh. Uses no token; only the preferences'
 #                    «Check access» tries the network (and fails). Exits non-zero on a problem.
 #   --only <names>   with --shots: only these scenarios of devkit-shots.sh (space-separated: main,
-#                    setup, keyring, prefs, prefs-keyring, prefs-token)
+#                    setup, keyring, prefs, prefs-keyring, prefs-token, prefs-backup)
 #   --keep           keep the temporary directory (its path is printed)
 set -euo pipefail
 
@@ -121,7 +121,7 @@ if [ -n "$SHOTS" ]; then
   unset GH_PR_WATCHER_DEV_TOKEN
   echo "== screenshots (session services log to $TMP/session.log)"
   FIRST=1
-  for scenario in ${ONLY:-main setup keyring prefs prefs-keyring prefs-token}; do
+  for scenario in ${ONLY:-main setup keyring prefs prefs-keyring prefs-token prefs-backup}; do
     [ "$FIRST" = 1 ] || seed_fixtures
     FIRST=0
     dbus-run-session -- "$ROOT/gnome/scripts/devkit-shots.sh" "$scenario" 2>>"$TMP/session.log" || { tail -20 "$TMP/session.log"; exit 1; }

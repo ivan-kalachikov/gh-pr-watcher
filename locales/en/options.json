@@ -148,6 +148,11 @@
     "keyringRetry": "Try again",
     "keyringSave": "The token was not saved: the GNOME keyring is locked or unavailable. The other settings are saved.",
     "saveFailed": "Could not save the settings: {error}",
-    "shellOffline": "GitHub PR Watcher is not running in GNOME Shell. Turn the extension on and try again."
+    "shellOffline": "GitHub PR Watcher is not running in GNOME Shell. Turn the extension on and try again.",
+    "backupCancel": "Cancel",
+    "backupImportButton": "Import",
+    "backupImported": "Settings imported.",
+    "backupReadFailed": "Could not read the file: {error}",
+    "backupWriteFailed": "Could not write the file: {error}"
   }
 }

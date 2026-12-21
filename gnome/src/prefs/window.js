@@ -16,6 +16,7 @@ import { createSoupFetch } from "../soup-fetch.js";
 import { dataDirs, openLocalStore, openUiStorage } from "../stores.js";
 import { sendToShell } from "./dbus-client.js";
 import { createSettingsForm, isKeyringError } from "./form.js";
+import { buildBackupGroup } from "./backup.js";
 import { buildGeneralPage } from "./general-page.js";
 import { saveFailure, setupNotes } from "./messages.js";
 import { attachSaveBar, toast } from "./save-bar.js";
@@ -156,8 +157,7 @@ export async function fillPreferences(window, { path }) {
     handles[tab] = PAGE_BUILDERS[tab](page, ctx) ?? {};
     window.add(page);
   }
-  // Task 10: the backup group goes at the end of General here, e.g.
-  //   pages.general.add(buildBackupGroup(ctx));   (after an import: await ctx.reload())
+  pages.general.add(buildBackupGroup(ctx));
 
   // Setup marks (Chrome's «!» on a tab): the page's description says what is missing, and the
   // view switcher shows its needs-attention dot.

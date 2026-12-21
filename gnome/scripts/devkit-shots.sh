@@ -27,6 +27,14 @@
 #                             saved lands in it under its label and never in settings.json; the
 #                             reopened window reads it back
 #
+#   devkit-shots.sh prefs-backup  the backup group on a real (throwaway) keyring: a Chrome-shaped backup
+#                             with a token and popup keys imported (the confirmation, the result,
+#                             a file that is no backup), then exported with and without the token;
+#                             checks that the token reached the keyring and never settings.json,
+#                             that the ui files hold the file's localStorage, that the panel
+#                             followed the imported settings, and what the exported files hold
+#                             (the file chooser is replaced by GH_PR_WATCHER_DEV_BACKUP_FILE)
+#
 # No network: in "main" the shell starts without a token (the first check stops at "add a token"),
 # the fixture state is then stored as freshly checked, and only after that a fake token comes in
 # through GH_PR_WATCHER_DEV_TOKEN, so the menu shows the lists and does not check again. Nothing
@@ -68,7 +76,7 @@ PY
   sleep 1
 fi
 
-if [ "$SCENARIO" = prefs-token ]; then
+if [ "$SCENARIO" = prefs-token ] || [ "$SCENARIO" = prefs-backup ]; then
   # Creates (or unlocks) the login keyring in $XDG_DATA_HOME/keyrings, all temporary.
   printf devkit | gnome-keyring-daemon --unlock --components=secrets >/dev/null
 fi
@@ -99,6 +107,27 @@ if [ "$SCENARIO" = setup ]; then
   # as a token change on this settings write and reset the state.
   store settings '{**v, "repos": [], "review": {**v["review"], "repos": []}}'
   export GH_PR_WATCHER_DEV_TOKEN=devkit-shots-not-a-token
+fi
+
+if [ "$SCENARIO" = prefs-backup ]; then
+  # What the file chooser would give the preferences (GH_PR_WATCHER_DEV_BACKUP_FILE), and a
+  # backup as the Chrome extension writes it: the fixtures' settings (with a token, the top bar's
+  # approvals switched off, another repository), its state, and the popup's localStorage.
+  export GH_PR_WATCHER_DEV_BACKUP_FILE="$TMP/backup-dev.json"
+  # The preferences process is started by D-Bus activation: it takes the bus's environment.
+  dbus-update-activation-environment GH_PR_WATCHER_DEV_BACKUP_FILE
+  python3 - "$STORAGE" "$TMP/chrome-backup.json" <<'PY'
+import json, sys
+storage, out = sys.argv[1:]
+load = lambda key: json.load(open(f"{storage}/{key}.json"))
+settings = {**load("settings"), "token": "ghp_devkit_chrome_backup_token", "intervalMin": 30}
+settings["repos"] = settings["repos"] + ["ivan-kalachikov/gh-pr-watcher"]
+settings["gnome"] = {"panel": {"comments": True, "approvals": False, "reviews": True}}
+backup = {"app": "gh-pr-watcher", "version": 1, "exportedAt": "2026-12-20T09:00:00.000Z",
+          "storage": {"settings": settings, "state": load("state"), "reviewState": load("reviewState"), "reviewIgnored": load("reviewIgnored")},
+          "localStorage": {"reviewSort": "oldest", "optionsTab": "general", "mineGroups": "{\"closed\":[\"VirtoCommerce/vc-frontend\"]}"}}
+json.dump(backup, open(out, "w"), ensure_ascii=False, indent=2)
+PY
 fi
 
 # The preferences need a tall screen for the whole General page.
@@ -464,6 +493,97 @@ PY
   prefs_open
   prefs_shot "prefs-token-reopened-light"
   prefs_close
+elif [ "$SCENARIO" = prefs-backup ]; then
+  BACKUP_FILE="$GH_PR_WATCHER_DEV_BACKUP_FILE"
+  # settings.json, the keyring and the ui files after an import: where the token and the popup
+  # state ended up.
+  prove_import() {
+    python3 - "$STORAGE/settings.json" "$DATA/ui" "$TMP/chrome-backup.json" <<'PY'
+import json, os, sys
+import gi
+gi.require_version("Secret", "1")
+from gi.repository import Secret
+settings_path, ui_dir, backup_path = sys.argv[1:]
+backup = json.load(open(backup_path))
+token = backup["storage"]["settings"]["token"]
+schema = Secret.Schema.new("org.gnome.shell.extensions.gh-pr-watcher", Secret.SchemaFlags.NONE,
+                           {"account": Secret.SchemaAttributeType.STRING})
+service = Secret.Service.get_sync(Secret.ServiceFlags.LOAD_COLLECTIONS, None)
+items = service.search_sync(schema, {"account": "github"}, Secret.SearchFlags.ALL | Secret.SearchFlags.LOAD_SECRETS, None)
+keyring = items[0].get_secret().get_text() if items else None
+text = open(settings_path).read()
+settings = json.loads(text)
+ui = {name[:-5]: json.load(open(f"{ui_dir}/{name}")) for name in sorted(os.listdir(ui_dir)) if name.endswith(".json")}
+print(f"     settings.json: token {settings['token']!r}, repos {len(settings['repos'])}, approvals switch {settings['gnome']['panel']['approvals']}, token text in the file: {token in text}")
+print(f"     keyring: {keyring!r}")
+print(f"     ui files: {ui}")
+ok = (settings["token"] == "" and token not in text and keyring == token and settings["gnome"]["panel"]["approvals"] is False
+      and all(ui.get(k) == v for k, v in backup["localStorage"].items()) and "gnomeInstalledVersion" not in ui)
+if not ok:
+    sys.exit("  IMPORT DID NOT LAND WHERE IT BELONGS")
+print("     == token in the keyring only; settings.json token empty; ui files = the file's localStorage")
+PY
+  }
+  # What an export wrote: the token (or not), and the keys the file must carry.
+  prove_export() { # prove_export <token expected: yes|no>
+    python3 - "$BACKUP_FILE" "$1" <<'PY'
+import json, os, stat, sys
+path, expected = sys.argv[1:]
+backup = json.load(open(path))
+token = backup["storage"]["settings"]["token"]
+print(f"     {os.path.basename(path)}: app {backup['app']!r} v{backup['version']}, token {token!r}, storage keys {sorted(backup['storage'])}, "
+      f"localStorage {backup['localStorage']}, mode {oct(stat.S_IMODE(os.stat(path).st_mode))}")
+if (expected == "yes") != bool(token) or "tokenRev" in backup["storage"]["settings"]:
+    sys.exit("  EXPORT HOLDS THE WRONG TOKEN")
+PY
+  }
+  for variant in dark light; do
+    style "$variant"
+    cp "$TMP/chrome-backup.json" "$BACKUP_FILE"
+    prefs_open
+    prefs_shot "prefs-backup-$variant"
+    prefs_click button "Import…"
+    sleep 0.6
+    prefs_shot "prefs-backup-confirm-$variant"
+    if [ "$variant" = dark ]; then
+      prefs_click button "Import"
+      sleep 1.5
+      prefs_shot "prefs-backup-imported-$variant"
+      echo "  == after the import ($variant):"
+      prove_import
+      if [ "$(eval_value "$APPROVALS")" = hidden ]; then
+        echo "  == the panel indicator followed the imported settings (approvals counter hidden)"
+      else
+        echo "  PANEL DID NOT FOLLOW the import: approvals $(eval_value "$APPROVALS")"
+        exit 1
+      fi
+      prefs_click switch "Include the token"
+      prefs_click button "Export…"
+      sleep 1
+      echo "  == export with the token:"
+      prove_export yes
+      prefs_shot "prefs-backup-exported-token-$variant"
+      prefs_click switch "Include the token"
+      prefs_click button "Export…"
+      sleep 1
+      echo "  == export without the token:"
+      prove_export no
+    else
+      # Cancelling leaves everything as it is; then a file that is not a backup.
+      prefs_click button "Cancel"
+      sleep 0.5
+      prefs_shot "prefs-backup-cancelled-$variant"
+      echo '{"hello": "world"}' > "$BACKUP_FILE"
+      prefs_click button "Import…"
+      sleep 0.8
+      prefs_shot "prefs-backup-error-$variant"
+      printf 'not json at all' > "$BACKUP_FILE"
+      prefs_click button "Import…"
+      sleep 0.8
+      prefs_shot "prefs-backup-error-json-$variant"
+    fi
+    prefs_close
+  done
 else # prefs-keyring
   for variant in dark light; do
     style "$variant"

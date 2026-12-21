@@ -148,6 +148,11 @@
     "keyringRetry": "Tentar novamente",
     "keyringSave": "O token não foi guardado: o porta-chaves do GNOME está bloqueado ou indisponível. As restantes definições foram guardadas.",
     "saveFailed": "Não foi possível guardar as definições: {error}",
-    "shellOffline": "O GitHub PR Watcher não está em execução no GNOME Shell. Ative a extensão e tente novamente."
+    "shellOffline": "O GitHub PR Watcher não está em execução no GNOME Shell. Ative a extensão e tente novamente.",
+    "backupCancel": "Cancelar",
+    "backupImportButton": "Importar",
+    "backupImported": "Configurações importadas.",
+    "backupReadFailed": "Não foi possível ler o arquivo: {error}",
+    "backupWriteFailed": "Não foi possível gravar o arquivo: {error}"
   }
 }

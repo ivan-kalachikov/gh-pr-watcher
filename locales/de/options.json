@@ -148,6 +148,11 @@
     "keyringRetry": "Erneut versuchen",
     "keyringSave": "Das Token wurde nicht gespeichert: Der GNOME-Schlüsselbund ist gesperrt oder nicht verfügbar. Die übrigen Einstellungen sind gespeichert.",
     "saveFailed": "Die Einstellungen konnten nicht gespeichert werden: {error}",
-    "shellOffline": "GitHub PR Watcher läuft nicht in der GNOME Shell. Erweiterung einschalten und erneut versuchen."
+    "shellOffline": "GitHub PR Watcher läuft nicht in der GNOME Shell. Erweiterung einschalten und erneut versuchen.",
+    "backupCancel": "Abbrechen",
+    "backupImportButton": "Importieren",
+    "backupImported": "Einstellungen importiert.",
+    "backupReadFailed": "Die Datei konnte nicht gelesen werden: {error}",
+    "backupWriteFailed": "Die Datei konnte nicht geschrieben werden: {error}"
   }
 }

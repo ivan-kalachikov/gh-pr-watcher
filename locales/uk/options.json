@@ -148,6 +148,11 @@
     "keyringRetry": "Повторити",
     "keyringSave": "Токен не збережено: зв’язка ключів GNOME заблокована або недоступна. Інші налаштування збережено.",
     "saveFailed": "Не вдалося зберегти налаштування: {error}",
-    "shellOffline": "GitHub PR Watcher не запущено в GNOME Shell. Увімкніть розширення й спробуйте знову."
+    "shellOffline": "GitHub PR Watcher не запущено в GNOME Shell. Увімкніть розширення й спробуйте знову.",
+    "backupCancel": "Скасувати",
+    "backupImportButton": "Імпортувати",
+    "backupImported": "Налаштування імпортовано.",
+    "backupReadFailed": "Не вдалося прочитати файл: {error}",
+    "backupWriteFailed": "Не вдалося записати файл: {error}"
   }
 }

@@ -148,6 +148,11 @@
     "keyringRetry": "Reintentar",
     "keyringSave": "El token no se ha guardado: el depósito de claves de GNOME está bloqueado o no disponible. El resto de la configuración se ha guardado.",
     "saveFailed": "No se pudo guardar la configuración: {error}",
-    "shellOffline": "GitHub PR Watcher no se está ejecutando en GNOME Shell. Activa la extensión y vuelve a intentarlo."
+    "shellOffline": "GitHub PR Watcher no se está ejecutando en GNOME Shell. Activa la extensión y vuelve a intentarlo.",
+    "backupCancel": "Cancelar",
+    "backupImportButton": "Importar",
+    "backupImported": "Ajustes importados.",
+    "backupReadFailed": "No se pudo leer el archivo: {error}",
+    "backupWriteFailed": "No se pudo escribir el archivo: {error}"
   }
 }
