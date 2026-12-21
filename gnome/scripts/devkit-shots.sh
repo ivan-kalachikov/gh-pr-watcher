@@ -6,8 +6,13 @@
 #                             typed search, nothing found, hovered row, a tooltip, sort list,
 #                             keyboard focus on a row action, a group closed with ←, and the list
 #                             scrolled to its end with End (a few PRs are added for that)
-#   devkit-shots.sh setup     no repositories: the setup hint and the status line (dark and light)
-#   devkit-shots.sh keyring   the status line when the keyring cannot be read (dark and light)
+#                             Then «На ревью»: the queue with its dividers, the sort list over the
+#                             list and folded by a click elsewhere, a hovered row, the
+#                             author button, both sections open, the undo toast after a hide by
+#                             the pointer, Ctrl+Z, a hide from the keyboard (the focus moves on),
+#                             an author hidden (toast hovered, so it waits), a search, the done note
+#   devkit-shots.sh setup     no repositories: the setup hint and the status line on both tabs
+#   devkit-shots.sh keyring   the status line when the keyring cannot be read, on both tabs
 #
 # No network: in "main" the shell starts without a token (the first check stops at "add a token"),
 # the fixture state is then stored as freshly checked, and only after that a fake token comes in
@@ -91,6 +96,8 @@ shell_eval() {
 eval_value() { shell_eval "$1" | sed -E "s/^\(true, '\"?([^\"]*)\"?'\)$/\1/"; }
 
 POPUP="Main.extensionManager.lookup(\"$UUID\").stateObj._session.popup"
+REVIEW="$POPUP._tabs.review.body"
+row() { echo "$REVIEW.row(\"$1\")"; } # row <review-rows.js key>: the row widget
 MENU="Main.panel.statusArea[\"$UUID\"].menu"
 
 # The fixture state as checked a few seconds ago, without errors: no check on opening the menu.
@@ -125,6 +132,29 @@ pointer_to() { # pointer_to <js expression giving an actor>
 pointer_away() {
   shell_eval "ghShots.ptr.notify_absolute_motion(imports.gi.GLib.get_monotonic_time(), 20, 840), true" >/dev/null
   sleep 0.3
+}
+
+click() { # click <js expression giving an actor>
+  pointer_to "$1"
+  shell_eval "(() => { const C = imports.gi.Clutter, t = imports.gi.GLib.get_monotonic_time();
+    ghShots.ptr.notify_button(t, C.BUTTON_PRIMARY, C.ButtonState.PRESSED);
+    ghShots.ptr.notify_button(t + 1, C.BUTTON_PRIMARY, C.ButtonState.RELEASED); return true; })()" >/dev/null
+  sleep 0.6
+}
+ctrl_key() { # ctrl_key <keyval name>
+  shell_eval "(() => { const C = imports.gi.Clutter; let t = imports.gi.GLib.get_monotonic_time();
+    ghShots.kb.notify_keyval(t++, C.KEY_Control_L, C.KeyState.PRESSED); ghShots.kb.notify_keyval(t++, C.KEY_$1, C.KeyState.PRESSED);
+    ghShots.kb.notify_keyval(t++, C.KEY_$1, C.KeyState.RELEASED); ghShots.kb.notify_keyval(t++, C.KEY_Control_L, C.KeyState.RELEASED);
+    return true; })()" >/dev/null
+  sleep 0.6
+}
+focus() { # focus <js expression giving an actor>
+  shell_eval "($1).grab_key_focus(), true" >/dev/null
+  sleep 0.3
+}
+set_tab() { # set_tab mine|review
+  shell_eval "$POPUP.setTab(\"$1\"), true" >/dev/null
+  sleep 0.5
 }
 
 open_menu() {
@@ -193,12 +223,68 @@ if [ "$SCENARIO" = main ]; then
     key End
     shot "scrolled-end-$variant"
     close_menu
+
+    # «На ревью»
+    open_menu
+    set_tab review
+    shot "review-$variant"
+    focus "$POPUP._sort.button"
+    key Return
+    shot "review-sort-open-$variant"
+    click "$POPUP._status._text"
+    shot "review-sort-folded-$variant"
+    pointer_to "$(row rv:VirtoCommerce/vc-frontend#2490).actor"
+    shot "review-hover-$variant"
+    pointer_to "$(row rv:VirtoCommerce/vc-frontend#2490)._author"
+    shot "review-author-$variant"
+    click "$(row section:waiting).actor"
+    pointer_away
+    # The waiting rows push the «Скрытые» header out of view: the keyboard opens it.
+    focus "$(row section:hidden).actor"
+    key Return
+    key End
+    shot "review-sections-$variant"
+    key Home
+    click "$(row rv:VirtoCommerce/vc-platform#2967)._hide"
+    pointer_away
+    shot "review-toast-$variant"
+    ctrl_key z
+    shot "review-undone-$variant"
+    focus "$(row rv:VirtoCommerce/vc-frontend#2493).actor"
+    key Right 4
+    key Return
+    shot "review-keyboard-hide-$variant"
+    ctrl_key z
+    click "$(row rv:VirtoCommerce/vc-frontend#2490)._author"
+    pointer_to "$POPUP._toast.actor"
+    shot "review-author-hidden-$variant"
+    click "$POPUP._toast.button"
+    pointer_away
+    focus "$POPUP._entry"
+    type_text "olegoid"
+    shot "review-search-$variant"
+    key Escape
+    shell_eval "(() => { const p = $POPUP; for (const k of Object.keys(p._data.reviewState.queue)) p._reviewUi.overrides.set(k, true);
+      p._render(); return true; })()" >/dev/null
+    sleep 0.5
+    shot "review-done-$variant"
+    shell_eval "(() => { const p = $POPUP; p._reviewUi.overrides.clear(); p._render(); return true; })()" >/dev/null
+    # Back as it was for the next style: sections closed, «Мои PR» open.
+    focus "$(row section:waiting).actor"
+    key Left
+    focus "$(row section:hidden).actor"
+    key Left
+    set_tab mine
+    close_menu
   done
 elif [ "$SCENARIO" = setup ]; then
   for variant in dark light; do
     style "$variant"
     open_menu
     shot "setup-$variant"
+    set_tab review
+    shot "review-setup-$variant"
+    set_tab mine
     close_menu
   done
 else
@@ -206,6 +292,9 @@ else
     style "$variant"
     open_menu
     shot "keyring-$variant"
+    set_tab review
+    shot "review-keyring-$variant"
+    set_tab mine
     close_menu
   done
 fi
