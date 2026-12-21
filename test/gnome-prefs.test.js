@@ -2,6 +2,8 @@ import { beforeEach, expect, test } from "vitest";
 import { createSettingsForm, isKeyringError } from "../gnome/src/prefs/form.js";
 import { CHECKING, checkAccess, keyringNote, saveFailure, setupNotes, shellFailure } from "../gnome/src/prefs/messages.js";
 import { createTexts } from "../gnome/src/prefs/texts.js";
+import { requestedPage } from "../gnome/src/prefs/page-request.js";
+import { readOptionsTab, saveOptionsTab } from "../lib/options-view.js";
 import { withTokenStore } from "../gnome/src/token-settings.js";
 import { setLanguage } from "../lib/i18n.js";
 import { defaultPrompts, withDefaults } from "../lib/settings.js";
@@ -270,4 +272,16 @@ test("texts run once when bound and again on refresh, until unbound", () => {
   unbind();
   texts.refresh();
   expect(runs).toBe(2);
+});
+
+test("an open preferences window switches to the page the shell asks for", () => {
+  // The shell stores the page through lib/options-view.js; the window gets the changed ui keys.
+  const written = {};
+  saveOptionsTab("review", { setItem: (k, v) => (written[k] = v) });
+  expect(readOptionsTab({ getItem: (k) => written[k] ?? null })).toBe("review");
+  expect(requestedPage(written, "general")).toBe("review");
+  expect(requestedPage(written, "review")).toBeNull(); // already there
+  expect(requestedPage({ optionsTab: "nonsense" }, "general")).toBeNull();
+  expect(requestedPage({ optionsTab: null }, "mine")).toBeNull(); // removed by an import: stay
+  expect(requestedPage({ reviewSort: "oldest" }, "general")).toBeNull();
 });

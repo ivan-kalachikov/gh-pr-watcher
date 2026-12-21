@@ -10,6 +10,7 @@ import GLib from "gi://GLib";
 import Gtk from "gi://Gtk?version=4.0";
 import { getLanguage, resolveLanguage, setLanguage, t } from "../../../lib/i18n.js";
 import { OPTIONS_TABS, openingTab, readOptionsTab, saveOptionsTab } from "../../../lib/options-view.js";
+import { requestedPage } from "./page-request.js";
 import { localeTag } from "../language.js";
 import { createSoupFetch } from "../soup-fetch.js";
 import { hasFetch, setFetch } from "../fetch.js";
@@ -97,7 +98,7 @@ export async function fillPreferences(window, { path }) {
   const { files, local } = openLocalStore(storeDir, { unlock: true });
   let uiFiles;
   try {
-    uiFiles = await openUiStorage(uiDir);
+    uiFiles = await openUiStorage(uiDir, { follow: true }); // the shell asks for pages through it
   } catch (error) {
     files.dispose();
     throw error;
@@ -215,6 +216,15 @@ export async function fillPreferences(window, { path }) {
   showSetup();
 
   window.visible_page_name = openingTab({ hash: "", stored: readOptionsTab(ui), token: model.form.token.trim() });
+  // The stored page is the one shown (General without a token), so a request for another page
+  // from the shell always changes it.
+  saveOptionsTab(window.visible_page_name, ui);
+  // «Open settings» in the menu while this window is open: the shell stores the page and presents
+  // the window, which switches to it here.
+  const unfollow = uiFiles.onExternalChange((changes) => {
+    const tab = requestedPage(changes, window.visible_page_name);
+    if (tab && !closed) window.visible_page_name = tab;
+  });
   window.connect("notify::visible-page-name", () => {
     const tab = OPTIONS_TABS.find((name) => name === window.visible_page_name);
     if (tab) saveOptionsTab(tab, ui);
@@ -243,6 +253,7 @@ export async function fillPreferences(window, { path }) {
     closed = true;
     clearToast(window);
     unsubscribe();
+    unfollow();
     for (const handle of Object.values(handles)) handle.dispose?.();
     texts.clear();
     files.dispose();
