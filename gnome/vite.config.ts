@@ -23,7 +23,13 @@ function extensionFiles(): Plugin {
         fileName: "metadata.json",
         source: `${JSON.stringify({ ...metadata, "version-name": version }, null, 2)}\n`,
       });
-      this.emitFile({ type: "asset", fileName: "stylesheet.css", source: readFileSync(resolve(gnome, "stylesheet.css")) });
+      // GNOME Shell loads stylesheet-<dark|light>.css for its current style, else stylesheet.css:
+      // each is the shared stylesheet plus that style's colours (stylesheet.css gets the dark ones).
+      const shared = readFileSync(resolve(gnome, "stylesheet.css"), "utf8");
+      const variant = (name: string) => `${shared}\n${readFileSync(resolve(gnome, `stylesheet-${name}.css`), "utf8")}`;
+      this.emitFile({ type: "asset", fileName: "stylesheet-dark.css", source: variant("dark") });
+      this.emitFile({ type: "asset", fileName: "stylesheet-light.css", source: variant("light") });
+      this.emitFile({ type: "asset", fileName: "stylesheet.css", source: variant("dark") });
       for (const name of readdirSync(resolve(gnome, "icons"))) {
         this.emitFile({ type: "asset", fileName: `icons/${name}`, source: readFileSync(resolve(gnome, "icons", name)) });
       }

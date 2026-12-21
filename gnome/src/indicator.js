@@ -1,4 +1,5 @@
-// The panel button: the extension icon, a red "!" on errors, and up to three counters.
+// The panel button: the extension icon, a red "!" on errors, and up to three counters. Its menu is
+// filled by popup/menu.js.
 import Clutter from "gi://Clutter";
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
@@ -6,9 +7,7 @@ import GObject from "gi://GObject";
 import St from "gi://St";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import * as PanelMenu from "resource:///org/gnome/shell/ui/panelMenu.js";
-import * as PopupMenu from "resource:///org/gnome/shell/ui/popupMenu.js";
 import { PANEL_KINDS, panelItems } from "./counters.js";
-import { t } from "../../lib/i18n.js";
 
 const ALERT = "gh-pr-watcher-alert";
 const COUNTER_ICONS = {
@@ -23,9 +22,9 @@ export const PrIndicator = GObject.registerClass(
   { GTypeName: "GhPrWatcherIndicator" },
   class PrIndicator extends PanelMenu.Button {
     /**
-     * @param {{ iconsDir: string, gicon: Gio.Icon, onRefresh: () => void, onSettings: () => void }} options
+     * @param {{ iconsDir: string, gicon: Gio.Icon }} options
      */
-    _init({ iconsDir, gicon, onRefresh, onSettings }) {
+    _init({ iconsDir, gicon }) {
       super._init(0.5, "GitHub PR Watcher", false);
 
       this._box = new St.BoxLayout({ style_class: "gh-pr-watcher-box", y_align: Clutter.ActorAlign.CENTER });
@@ -54,15 +53,8 @@ export const PrIndicator = GObject.registerClass(
       this.connect("notify::hover", () => this._syncTooltip());
       this.menu.connect("open-state-changed", () => this._syncTooltip());
 
-      // Placeholder menu until the full popup lands: the status and two actions.
-      this._status = new PopupMenu.PopupMenuItem("", { reactive: false });
-      this.menu.addMenuItem(this._status);
-      this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-      this._refreshItem = this.menu.addAction("", () => onRefresh());
-      this._settingsItem = this.menu.addAction("", () => onSettings());
-
       this._title = "GitHub PR Watcher";
-      this._syncTexts();
+      this._tooltip.text = this._title;
     }
 
     /**
@@ -85,14 +77,7 @@ export const PrIndicator = GObject.registerClass(
 
       this._title = badge.title || "GitHub PR Watcher";
       this.accessible_name = this._title;
-      this._syncTexts();
-    }
-
-    _syncTexts() {
       this._tooltip.text = this._title;
-      this._status.label.text = this._title;
-      this._refreshItem.label.text = t("toolbar.refresh");
-      this._settingsItem.label.text = t("toolbar.settings");
     }
 
     _syncTooltip() {

@@ -13,6 +13,7 @@ import { panelCounters } from "./counters.js";
 import { panelBadge } from "./panel-badge.js";
 import { exportService } from "./dbus.js";
 import { PrIndicator } from "./indicator.js";
+import { buildMenu } from "./popup/menu.js";
 import { localeTag } from "./language.js";
 import { createGnomePlatform } from "./platform.js";
 import { remoteHandler } from "./remote.js";
@@ -32,6 +33,7 @@ class Session {
     this.stopped = false;
     this.cleanups = [];
     this.indicator = null;
+    this.popup = null;
     this.parts = null;
     this.badge = null;
     this.counters = null;
@@ -68,17 +70,24 @@ class Session {
     this.parts = parts;
     const { platform, ui } = parts;
 
-    this.indicator = new PrIndicator({
-      iconsDir: GLib.build_filenamev([this.extension.path, "icons"]),
-      gicon: parts.gicon,
-      onRefresh: () => this.send({ type: "refresh" }),
-      onSettings: () => platform.open.settings().catch((error) => console.error(`${this.extension.uuid}: settings`, error)),
+    const iconsDir = GLib.build_filenamev([this.extension.path, "icons"]);
+    this.indicator = new PrIndicator({ iconsDir, gicon: parts.gicon });
+    const background = startBackground(platform, { browserLanguage });
+    // Before the button joins the panel: the menu has to see Esc before the panel's menu manager.
+    this.popup = buildMenu(this.indicator, {
+      iconsDir,
+      ui,
+      handle: (message) => background.handle(message),
+      copy: (text) => platform.clipboard.writeText(text),
+      load: () => this.readMenuData(),
     });
     Main.panel.addToStatusArea(this.extension.uuid, this.indicator);
 
     this.cleanups.push(
       parts.files.onChanged((changes) => {
-        if (WATCHED.some((key) => key in changes)) this.refresh();
+        if (!WATCHED.some((key) => key in changes)) return;
+        this.refresh();
+        if (this.popup?.isOpen) void this.popup.reload();
       }),
     );
     this.cleanups.push(
@@ -88,11 +97,11 @@ class Session {
       }),
     );
 
-    const background = startBackground(platform, { browserLanguage });
     this.cleanups.push(exportService(remoteHandler(background.handle)));
 
     await this.refresh();
     if (this.stopped) return;
+    void this.popup.reload(); // the first opening then shows the lists at once
 
     const version = String(this.extension.metadata["version-name"] ?? this.extension.metadata.version);
     if (ui.getItem(INSTALLED_KEY) !== version) {
@@ -103,8 +112,12 @@ class Session {
     }
   }
 
-  send(message) {
-    this.parts?.platform.messaging.send(message).catch((error) => console.error(`${this.extension.uuid}: ${message.type}`, error));
+  /** What the menu shows: the stored values with the token (from the keyring) and the keyring error. */
+  async readMenuData() {
+    const parts = this.parts; // a disable during the read clears this.parts; the menu drops the result
+    const data = await parts.platform.storage.local.get(WATCHED);
+    setLanguage(resolveLanguage(withDefaults(data.settings).language, browserLanguage()));
+    return { data, secretError: parts.secretError() };
   }
 
   /** Re-reads the watched keys and redraws; calls during a read coalesce into one more read. */
@@ -162,6 +175,10 @@ class Session {
       }
     }
     this.cleanups = [];
+    // Close first: the menu's grab goes before its contents and its box pointer are destroyed.
+    if (this.indicator?.menu.isOpen) this.indicator.menu.close();
+    this.popup?.destroy();
+    this.popup = null;
     this.indicator?.destroy();
     this.indicator = null;
     this.parts?.dispose();

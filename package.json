@@ -12,7 +12,7 @@
     "postinstall": "wxt prepare",
     "gnome:build": "vite build --config gnome/vite.config.ts",
     "gnome:install": "npm run gnome:build && gnome/scripts/install.sh",
-    "gnome:pack": "npm run gnome:build && gnome-extensions pack .output/gnome/gh-pr-watcher@ivan-kalachikov.github.io --extra-source=lib --extra-source=icons --out-dir=.output --force",
+    "gnome:pack": "npm run gnome:build && gnome-extensions pack .output/gnome/gh-pr-watcher@ivan-kalachikov.github.io --extra-source=lib --extra-source=icons --extra-source=stylesheet-dark.css --extra-source=stylesheet-light.css --out-dir=.output --force",
     "gnome:test": "npm run gnome:build && for f in gnome/test/*.gjs.js; do echo \"$f\"; gjs -m \"$f\" || exit 1; done",
     "gnome:devkit": "npm run gnome:build && gnome/scripts/devkit.sh"
   },
