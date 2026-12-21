@@ -44,6 +44,7 @@ async function run(a, b) {
   b.onChanged((c) => seenB.push(c));
 
   await b.get("settings"); // B knows the key is absent
+  await sleep(100); // the directory is created (asynchronously) and both stores watch it
   await a.set({ settings: { token: "", n: 1 }, "odd key/ü": [1, 2] });
 
   // Both keys arrive in one event, like chrome.storage delivers one set() of several keys.

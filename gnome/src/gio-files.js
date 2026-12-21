@@ -120,8 +120,11 @@ export function createGioBackend(dir) {
     },
 
     watch(onExternal) {
-      // Gio monitors a directory that does not exist yet too (it watches for its creation).
-      const monitor = root.monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null);
+      // The monitor starts once the directory exists: on a directory still missing, Gio's inotify
+      // backend only looks for it every few seconds and misses the changes made meanwhile.
+      let monitor = null;
+      let handlerId = 0;
+      let stopped = false;
       // One timer for the whole directory: keys written together (one set() of several keys, an
       // import) reach onExternal in one call, so store-core reports them as one change event.
       const pending = new Set();
@@ -149,18 +152,28 @@ export function createGioBackend(dir) {
         Event.RENAMED,
       ]);
 
-      const handlerId = monitor.connect("changed", (_monitor, file, other, eventType) => {
+      const onChanged = (_monitor, file, other, eventType) => {
         if (!handled.has(eventType)) return;
         // On RENAMED, `file` is the old name (often Gio's temp file) and `other` the new one.
         for (const f of [file, other]) {
           const key = f ? keyOf(f.get_basename()) : null;
           if (key !== null) schedule(key);
         }
+      };
+
+      void ready.then(() => {
+        if (stopped) return;
+        monitor = root.monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null);
+        handlerId = monitor.connect("changed", onChanged);
       });
 
       return () => {
-        monitor.disconnect(handlerId);
-        monitor.cancel();
+        stopped = true;
+        if (monitor) {
+          monitor.disconnect(handlerId);
+          monitor.cancel();
+          monitor = null;
+        }
         if (timer) GLib.source_remove(timer);
         timer = 0;
         pending.clear();
