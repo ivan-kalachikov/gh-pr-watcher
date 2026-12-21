@@ -20,7 +20,7 @@ export async function exportBackup({ store, ui, withToken, now = Date.now() }) {
 
 /**
  * Replaces storage and ui with the file's data (like Chrome: keys the file lacks are removed, the
- * current token stays when the file has none). A keyring failure is thrown after everything else
+ * current token stays when the file has none, and goes when the file has no settings at all). A keyring failure is thrown after everything else
  * is applied. parseBackup's errors (not JSON, not a backup, unknown version) throw before any change.
  * @param {string} text
  * @param {{ store: { get(keys: null): Promise<Record<string, any>>, set(items: object): Promise<void>, remove(keys: string[]): Promise<void> }, ui: Storage }} io
@@ -29,11 +29,20 @@ export async function exportBackup({ store, ui, withToken, now = Date.now() }) {
 export async function importBackup(text, { store, ui }) {
   const backup = parseBackup(text);
   const { set, remove } = importPlan(await store.get(null), backup);
-  if (remove.length) await store.remove(remove);
   /** @type {unknown} */
   let failure = null;
   try {
-    await store.set(set);
+    // A file without settings takes the token away with them (Chrome keeps it in the settings):
+    // the keyring is cleared through the wrapper before the settings go.
+    if (!set.settings && remove.includes("settings")) await store.set({ settings: { token: "" } });
+  } catch (error) {
+    failure = error;
+  }
+  if (remove.length) await store.remove(remove);
+  try {
+    // A file without a token never touches the keyring (it may be unreadable right now, which
+    // would read as "no token" and delete it): keepToken leaves it and its rev alone.
+    if (Object.keys(set).length) await store.set(set, { keepToken: !backup.hasToken });
   } catch (error) {
     failure = error;
   }

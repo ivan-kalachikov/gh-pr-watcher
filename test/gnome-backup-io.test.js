@@ -82,6 +82,38 @@ test("import without a token keeps the current one", async () => {
   expect(env.raw.data.settings).toMatchObject({ token: "", repos: ["c/d"] });
 });
 
+test("a backup without settings clears the keyring token too", async () => {
+  const env = setup({ files: { settings: { token: "", repos: ["a/b"] } }, token: "ghp_old" });
+  await importBackup(JSON.stringify({ app: "gh-pr-watcher", version: 1, storage: { state: { prs: {} } }, localStorage: {} }), env);
+  expect(env.secrets.token).toBe("");
+  expect(env.raw.data).not.toHaveProperty("settings");
+  expect(env.raw.data.state).toEqual({ prs: {} });
+});
+
+test("a backup without settings reports an unavailable keyring but applies the rest", async () => {
+  const env = setup({ files: { settings: { token: "" } }, token: "ghp_old" });
+  env.secrets.clear = async () => {
+    throw Object.assign(new Error("keyring locked"), { kind: "auth" });
+  };
+  env.secrets.get = async () => "ghp_old";
+  await expect(importBackup(JSON.stringify({ app: "gh-pr-watcher", version: 1, storage: { state: {} }, localStorage: {} }), env)).rejects.toMatchObject({ kind: "auth" });
+  expect(env.raw.data).not.toHaveProperty("settings");
+  expect(env.raw.data.state).toEqual({});
+});
+
+test("a token-less import never touches the keyring, even when it cannot be read", async () => {
+  const env = setup({ files: { settings: { token: "", tokenRev: "r1", repos: [] } }, token: "ghp_keep" });
+  let cleared = 0;
+  env.secrets.get = async () => {
+    throw new Error("keyring locked");
+  };
+  env.secrets.clear = async () => void cleared++;
+  await importBackup(chromeBackup({ token: "", repos: ["c/d"] }), env);
+  expect(cleared).toBe(0);
+  expect(env.secrets.token).toBe("ghp_keep");
+  expect(env.raw.data.settings).toMatchObject({ token: "", tokenRev: "r1", repos: ["c/d"] });
+});
+
 test("a keyring failure still applies the rest of the import, then reports it", async () => {
   const env = setup({ failSet: true });
   await expect(importBackup(chromeBackup({ token: "ghp_x", repos: ["a/b"] }, { k: "v" }), env)).rejects.toMatchObject({ kind: "auth" });
