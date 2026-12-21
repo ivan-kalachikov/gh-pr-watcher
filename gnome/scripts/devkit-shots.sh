@@ -15,6 +15,17 @@
 #                             the toast), the done note (8 queue PRs are added so the list scrolls)
 #   devkit-shots.sh setup     no repositories: the setup hint and the status line on both tabs
 #   devkit-shots.sh keyring   the status line when the keyring cannot be read, on both tabs
+#   devkit-shots.sh prefs     the preferences window (gnome-extensions prefs, driven through
+#                             AT-SPI and a virtual pointer): General without a token, a top bar
+#                             switch changed (unsaved), saved with Ctrl+S (with the time until the
+#                             panel indicator follows), a typed token with a failed «Check access»
+#                             and the how-to open; in light also the language switched to Русский
+#   devkit-shots.sh prefs-keyring  the preferences when the keyring cannot be read, then a Save
+#                             whose token the keyring refuses
+#   devkit-shots.sh prefs-token    a real keyring daemon on the private bus (files in the temporary
+#                             XDG dirs, unlocked with a throwaway password): a token typed and
+#                             saved lands in it under its label and never in settings.json; the
+#                             reopened window reads it back
 #
 # No network: in "main" the shell starts without a token (the first check stops at "add a token"),
 # the fixture state is then stored as freshly checked, and only after that a fake token comes in
@@ -44,7 +55,7 @@ PY
 gsettings set org.gnome.shell enabled-extensions "[\"$UUID\"]"
 gsettings set org.gnome.shell welcome-dialog-last-shown-version "999"
 
-if [ "$SCENARIO" = keyring ]; then
+if [ "$SCENARIO" = keyring ] || [ "$SCENARIO" = prefs-keyring ]; then
   # Someone owns the secret service name but serves nothing: every libsecret call fails.
   python3 - <<'PY' &
 import gi
@@ -55,6 +66,11 @@ GLib.MainLoop().run()
 PY
   FAKE_SECRETS=$!
   sleep 1
+fi
+
+if [ "$SCENARIO" = prefs-token ]; then
+  # Creates (or unlocks) the login keyring in $XDG_DATA_HOME/keyrings, all temporary.
+  printf devkit | gnome-keyring-daemon --unlock --components=secrets >/dev/null
 fi
 
 # A long check interval: no timed check (with the fake token, over the network) during the shots.
@@ -85,7 +101,9 @@ if [ "$SCENARIO" = setup ]; then
   export GH_PR_WATCHER_DEV_TOKEN=devkit-shots-not-a-token
 fi
 
-gnome-shell --headless --wayland --no-x11 --virtual-monitor 1280x860 --unsafe-mode >"$LOG" 2>&1 &
+# The preferences need a tall screen for the whole General page.
+case "$SCENARIO" in prefs*) MONITOR=1280x1260 ;; *) MONITOR=1280x860 ;; esac
+gnome-shell --headless --wayland --no-x11 --virtual-monitor "$MONITOR" --unsafe-mode >"$LOG" 2>&1 &
 SHELL_PID=$!
 trap 'kill $SHELL_PID 2>/dev/null || true; [ -n "${FAKE_SECRETS:-}" ] && kill $FAKE_SECRETS 2>/dev/null || true' EXIT
 
@@ -190,6 +208,67 @@ shot() { # shot <name>
   gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
     --method org.gnome.Shell.Screenshot.ScreenshotArea "$x" "$y" "$w" "$h" false "$SHOTS/$1.png" >/dev/null
   echo "  $SHOTS/$1.png"
+}
+
+# ── The preferences window (a GTK client of the nested shell) ────────────────────────────────
+A11Y="$ROOT/gnome/scripts/prefs-a11y.py"
+PREFS_WINDOW='global.display.list_all_windows().find((w) => w.get_title() === "GitHub PR Watcher")'
+prefs_gone() { [ "$(eval_value "Boolean($PREFS_WINDOW)")" = false ]; }
+prefs_open() {
+  gnome-extensions prefs "$UUID"
+  python3 "$A11Y" wait button "Check access|Проверить доступ" 30 || { python3 "$A11Y" dump >&2; return 1; }
+  shell_eval "($PREFS_WINDOW).move_resize_frame(false, 280, 56, 720, 1180), true" >/dev/null
+  sleep 1.5
+}
+prefs_close() {
+  shell_eval "($PREFS_WINDOW).delete(global.get_current_time()), true" >/dev/null
+  wait_for 10 prefs_gone
+  sleep 0.5
+}
+# Clicks a widget of the window: AT-SPI says where it is in the window (GTK 4 offers no actions
+# or focus over AT-SPI), the shell's virtual pointer clicks there.
+prefs_click() { # prefs_click <role> <name>
+  local where x y w h
+  where=$(python3 "$A11Y" where "$1" "$2")
+  read -r x y w h <<<"$where"
+  shell_eval "(() => { const r = ($PREFS_WINDOW).get_frame_rect(), C = imports.gi.Clutter;
+    let t = imports.gi.GLib.get_monotonic_time();
+    ghShots.ptr.notify_absolute_motion(t++, r.x + $x + $w / 2, r.y + $y + $h / 2);
+    ghShots.ptr.notify_button(t++, C.BUTTON_PRIMARY, C.ButtonState.PRESSED);
+    ghShots.ptr.notify_button(t++, C.BUTTON_PRIMARY, C.ButtonState.RELEASED); return true; })()" >/dev/null
+  sleep 0.6
+}
+# The window with a margin of the desktop around it, as PNG.
+prefs_shot() { # prefs_shot <name>
+  local box x y w h
+  box=$(eval_value "(() => { const r = ($PREFS_WINDOW).get_frame_rect();
+    return [r.x - 16, r.y - 16, r.width + 32, r.height + 32].join(\" \"); })()")
+  read -r x y w h <<<"$box"
+  gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
+    --method org.gnome.Shell.Screenshot.ScreenshotArea "$x" "$y" "$w" "$h" false "$SHOTS/$1.png" >/dev/null
+  echo "  $SHOTS/$1.png"
+}
+# The approvals counter of the panel indicator: its number, or "hidden".
+APPROVALS="(() => { const c = Main.panel.statusArea[\"$UUID\"]._counters.approvals;
+  return c.box.visible ? c.label.text : \"hidden\"; })()"
+# Saves with Ctrl+S and times how long the panel takes to show <expected> approvals.
+save_and_time_panel() { # save_and_time_panel <expected: a number or hidden>
+  local start elapsed
+  shell_eval "(() => { const C = imports.gi.Clutter; let t = imports.gi.GLib.get_monotonic_time();
+    ghShots.kb.notify_keyval(t++, C.KEY_Control_L, C.KeyState.PRESSED); ghShots.kb.notify_keyval(t++, C.KEY_s, C.KeyState.PRESSED);
+    ghShots.kb.notify_keyval(t++, C.KEY_s, C.KeyState.RELEASED); ghShots.kb.notify_keyval(t++, C.KEY_Control_L, C.KeyState.RELEASED);
+    return true; })()" >/dev/null
+  start=$(date +%s%N)
+  for _ in $(seq 250); do
+    [ "$(eval_value "$APPROVALS")" = "$1" ] && break
+    sleep 0.02
+  done
+  elapsed=$((($(date +%s%N) - start) / 1000000))
+  if [ "$(eval_value "$APPROVALS")" != "$1" ]; then
+    echo "  PANEL DID NOT FOLLOW the saved switch: approvals $(eval_value "$APPROVALS"), expected $1"
+    return 1
+  fi
+  echo "  == the panel indicator followed the saved switch in ${elapsed} ms (approvals: $1)"
 }
 
 wait_for 60 has_name org.gnome.Shell || { echo "shell did not start"; cat "$LOG"; exit 1; }
@@ -308,7 +387,7 @@ elif [ "$SCENARIO" = setup ]; then
     set_tab mine
     close_menu
   done
-else
+elif [ "$SCENARIO" = keyring ]; then
   for variant in dark light; do
     style "$variant"
     open_menu
@@ -317,6 +396,85 @@ else
     shot "review-keyring-$variant"
     set_tab mine
     close_menu
+  done
+elif [ "$SCENARIO" = prefs ]; then
+  # No token (the cursor waits in its field), the fixture settings. Only «Check access» goes to
+  # the network, and it fails either way (no network, or GitHub refusing the fake token).
+  for variant in dark light; do
+    style "$variant"
+    prefs_open
+    prefs_shot "prefs-general-$variant"
+    prefs_click switch "New approvals"
+    prefs_shot "prefs-unsaved-$variant"
+    if [ "$variant" = dark ]; then save_and_time_panel hidden; else save_and_time_panel 3; fi
+    sleep 0.3
+    prefs_shot "prefs-saved-$variant"
+    prefs_click "password text" "Personal access token"
+    type_text "github_pat_devkit_not_a_real_token"
+    prefs_click button "Check access"
+    python3 "$A11Y" wait label "GitHub*|Network*|Unavailable*|Everything*" 40 || true
+    prefs_click "list item" "How to create a token"
+    sleep 0.5
+    prefs_shot "prefs-check-$variant"
+    if [ "$variant" = light ]; then
+      # Русский, saved (the typed token cleared first): the window follows at once.
+      prefs_click "password text" "Personal access token"
+      shell_eval "(() => { const C = imports.gi.Clutter; let t = imports.gi.GLib.get_monotonic_time();
+        ghShots.kb.notify_keyval(t++, C.KEY_Control_L, C.KeyState.PRESSED); ghShots.kb.notify_keyval(t++, C.KEY_a, C.KeyState.PRESSED);
+        ghShots.kb.notify_keyval(t++, C.KEY_a, C.KeyState.RELEASED); ghShots.kb.notify_keyval(t++, C.KEY_Control_L, C.KeyState.RELEASED);
+        return true; })()" >/dev/null
+      key BackSpace
+      prefs_click "combo box" "Язык / Language"
+      key Down
+      key Return
+      ctrl_key s
+      sleep 1
+      prefs_shot "prefs-russian-$variant"
+    fi
+    prefs_close
+  done
+elif [ "$SCENARIO" = prefs-token ]; then
+  style light
+  prefs_open
+  prefs_click "password text" "Personal access token"
+  type_text "github_pat_devkit_keyring_check"
+  ctrl_key s
+  sleep 1.5
+  prefs_shot "prefs-token-saved-light"
+  echo "  == keyring and settings.json after saving the token:"
+  python3 - "$STORAGE/settings.json" <<'PY'
+import json, sys
+import gi
+gi.require_version("Secret", "1")
+from gi.repository import Secret
+schema = Secret.Schema.new("org.gnome.shell.extensions.gh-pr-watcher", Secret.SchemaFlags.NONE,
+                           {"account": Secret.SchemaAttributeType.STRING})
+service = Secret.Service.get_sync(Secret.ServiceFlags.LOAD_COLLECTIONS, None)
+items = service.search_sync(schema, {"account": "github"}, Secret.SearchFlags.ALL | Secret.SearchFlags.LOAD_SECRETS, None)
+for item in items:
+    print(f"     keyring item {item.get_label()!r}: {item.get_secret().get_text()!r}")
+settings = json.load(open(sys.argv[1]))
+text = open(sys.argv[1]).read()
+print(f"     settings.json token: {settings['token']!r}, tokenRev: {settings.get('tokenRev')!r}, "
+      f"token text in the file: {'github_pat_devkit_keyring_check' in text}")
+if not items or items[0].get_secret().get_text() != "github_pat_devkit_keyring_check" or "github_pat_" in text:
+    sys.exit("  TOKEN NOT WHERE IT BELONGS")
+PY
+  prefs_close
+  prefs_open
+  prefs_shot "prefs-token-reopened-light"
+  prefs_close
+else # prefs-keyring
+  for variant in dark light; do
+    style "$variant"
+    prefs_open
+    prefs_shot "prefs-keyring-$variant"
+    prefs_click "password text" "Personal access token"
+    type_text "github_pat_devkit_not_a_real_token"
+    ctrl_key s
+    sleep 1
+    prefs_shot "prefs-keyring-save-$variant"
+    prefs_close
   done
 fi
 

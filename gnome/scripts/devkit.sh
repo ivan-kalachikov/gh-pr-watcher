@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the built extension in a nested GNOME Shell that never touches your real data or session.
 #
-#   gnome/scripts/devkit.sh [--fixtures] [--token-from-gh] [--check] [--shots <dir>] [--keep]
+#   gnome/scripts/devkit.sh [--fixtures] [--token-from-gh] [--check] [--shots <dir> [--only <scenario>]] [--keep]
 #   (npm run gnome:devkit -- [flags] builds first)
 #
 # How it is isolated: everything runs inside `dbus-run-session`, a private session bus, with
@@ -27,9 +27,12 @@
 #                    indicator through org.gnome.Shell.Eval (the shell runs with --unsafe-mode),
 #                    call the D-Bus service, toggle disable/enable three times, take a screenshot,
 #                    then stop and print the extension's log lines. Exits non-zero on a problem.
-#   --shots <dir>    no window: screenshots of the open menu into <dir> (PNG), in the dark and light
-#                    shell styles, from the fixtures (implies --fixtures); see devkit-shots.sh.
-#                    Uses no network and no token. Exits non-zero on a problem.
+#   --shots <dir>    no window: screenshots of the open menu and of the preferences window into
+#                    <dir> (PNG), in the dark and light styles, from the fixtures (implies
+#                    --fixtures); see devkit-shots.sh. Uses no token; only the preferences'
+#                    «Check access» tries the network (and fails). Exits non-zero on a problem.
+#   --only <names>   with --shots: only these scenarios of devkit-shots.sh (space-separated: main,
+#                    setup, keyring, prefs, prefs-keyring, prefs-token)
 #   --keep           keep the temporary directory (its path is printed)
 set -euo pipefail
 
@@ -37,7 +40,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 UUID="gh-pr-watcher@ivan-kalachikov.github.io"
 BUILD="$ROOT/.output/gnome/$UUID"
 
-FIXTURES=0 TOKEN=0 CHECK=0 KEEP=0 SHOTS=""
+FIXTURES=0 TOKEN=0 CHECK=0 KEEP=0 SHOTS="" ONLY=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --fixtures) FIXTURES=1 ;;
@@ -46,6 +49,11 @@ while [ $# -gt 0 ]; do
     --shots)
       [ $# -ge 2 ] || { echo "--shots needs a directory" >&2; exit 2; }
       SHOTS="$2"
+      shift
+      ;;
+    --only)
+      [ $# -ge 2 ] || { echo "--only needs a scenario" >&2; exit 2; }
+      ONLY="$2"
       shift
       ;;
     --keep) KEEP=1 ;;
@@ -105,21 +113,25 @@ if [ "$TOKEN" = 1 ]; then
   export GH_PR_WATCHER_DEV_TOKEN
 fi
 
-export UUID CHECK TMP HOST_WAYLAND
+export UUID CHECK TMP HOST_WAYLAND ROOT
 echo "Nested shell data: $XDG_DATA_HOME"
 
 if [ -n "$SHOTS" ]; then
   export ROOT DATA SHOTS
   unset GH_PR_WATCHER_DEV_TOKEN
   echo "== screenshots (session services log to $TMP/session.log)"
-  dbus-run-session -- "$ROOT/gnome/scripts/devkit-shots.sh" main 2>>"$TMP/session.log" || { tail -20 "$TMP/session.log"; exit 1; }
-  for scenario in setup keyring; do
-    seed_fixtures
+  FIRST=1
+  for scenario in ${ONLY:-main setup keyring prefs prefs-keyring prefs-token}; do
+    [ "$FIRST" = 1 ] || seed_fixtures
+    FIRST=0
     dbus-run-session -- "$ROOT/gnome/scripts/devkit-shots.sh" "$scenario" 2>>"$TMP/session.log" || { tail -20 "$TMP/session.log"; exit 1; }
   done
   exit 0
 fi
 
+# In --check, the session's services (the preferences process among them) log here too.
+if [ "$CHECK" = 1 ]; then exec 2> >(tee "$TMP/session.log" >&2); fi
+STATUS=0
 # shellcheck disable=SC2016 # expanded by the inner shell
 dbus-run-session -- bash -c '
 set -euo pipefail
@@ -172,6 +184,17 @@ echo "== D-Bus Send refresh"; gdbus call --session --dest $BUS_NAME --object-pat
 echo "== D-Bus Send open (refused)"; gdbus call --session --dest $BUS_NAME --object-path $OBJECT_PATH --method $BUS_NAME.Send "{\"type\":\"open\",\"url\":\"https://example.com\"}"
 echo "== D-Bus Send bad json"; gdbus call --session --dest $BUS_NAME --object-path $OBJECT_PATH --method $BUS_NAME.Send "nope"
 
+# The preferences (a GTK process of the Extensions app): the window opens with its General page,
+# not the "Extension Error" page. Its JS errors land in the session log, checked at the end.
+WINDOWS="global.display.list_all_windows().map((w) => w.get_title()).join(\" | \")"
+prefs_shown() { shell_eval "$WINDOWS" | grep -q "GitHub PR Watcher"; }
+echo "== preferences"
+gnome-extensions prefs "$UUID"
+wait_for 30 prefs_shown || fail "the preferences window did not open"
+python3 "$ROOT/gnome/scripts/prefs-a11y.py" wait button "Check access|Проверить доступ" 20 || fail "the preferences show no General page"
+echo "windows: $(shell_eval "$WINDOWS")"
+shell_eval "global.display.list_all_windows().find((w) => w.get_title() === \"GitHub PR Watcher\")?.delete(global.get_current_time()), true" >/dev/null
+
 OPEN_MENU="Main.panel.statusArea[\"$UUID\"].menu.open(), true"
 for i in 1 2 3; do
   shell_eval "$OPEN_MENU" >/dev/null # disabling with the menu open must not throw either
@@ -193,4 +216,15 @@ echo "== shell log lines about the extension or JS errors"
 grep -n -i -E "gh-pr-watcher|GhPrWatcher|JS ERROR|JS WARNING|Extension .* had error|Exception" "$LOG" || echo "(none)"
 echo "== full log: $LOG"
 exit $FAILED
-'
+' || STATUS=$?
+
+if [ "$CHECK" = 1 ]; then
+  echo "== preferences process: JS errors and criticals"
+  if grep -n -E "org\.gnome\.Shell\.Extensions.*(JS ERROR|CRITICAL)|JS ERROR" "$TMP/session.log"; then
+    echo "CHECK FAILED: the preferences logged errors"
+    STATUS=1
+  else
+    echo "(none)"
+  fi
+fi
+exit $STATUS
