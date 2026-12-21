@@ -43,7 +43,9 @@ export function buildGeneralPage(page, ctx) {
   // Chrome commits the field on change (Enter or leaving it): the repo suggestions follow then.
   tokenRow.connect("entry-activated", () => model.applyToken());
   const focus = new Gtk.EventControllerFocus();
-  focus.connect("leave", () => model.applyToken());
+  // Disconnected on dispose: GTK emits "leave" again while it finalizes the closed window, and a
+  // JS handler called from that garbage collection is blocked with a Gjs-CRITICAL.
+  const leaveId = focus.connect("leave", () => model.applyToken());
   tokenRow.add_controller(focus);
   tokenGroup.add(tokenRow);
 
@@ -260,7 +262,10 @@ export function buildGeneralPage(page, ctx) {
       if (tokenRow.get_root()?.get_focus()?.is_ancestor?.(tokenRow)) tokenRow.get_root().set_focus(null);
       tokenRow.select_region(0, 0);
     },
-    dispose: unsubscribe,
+    dispose: () => {
+      focus.disconnect(leaveId);
+      unsubscribe();
+    },
   };
 }
 

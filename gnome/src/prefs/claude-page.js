@@ -140,7 +140,7 @@ export function buildClaudePage(page, ctx) {
       };
       row.connect("entry-activated", commit);
       const focus = new Gtk.EventControllerFocus();
-      focus.connect("leave", commit);
+      const leaveId = focus.connect("leave", commit); // disconnected on dispose, as in general-page.js
       row.add_controller(focus);
       const choose = rowButton("folder-open-symbolic", () => void chooseFolder(ctx, row, () => live));
       const unbind = texts.bind(() => {
@@ -157,6 +157,7 @@ export function buildClaudePage(page, ctx) {
         focus: () => row.grab_focus(),
         dispose: () => {
           live = false;
+          focus.disconnect(leaveId);
           unbind();
         },
       };
