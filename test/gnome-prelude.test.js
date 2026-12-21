@@ -8,7 +8,7 @@ import {
 
 const tokenParams = {
   name: "PR Watcher",
-  description: "Read-only token for the GitHub PR Watcher Chrome extension",
+  description: "Read-only token for GitHub PR Watcher",
   expires_in: "366",
   pull_requests: "read",
   statuses: "read",

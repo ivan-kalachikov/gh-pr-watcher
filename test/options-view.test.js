@@ -147,6 +147,8 @@ test("the token link asks GitHub for a read-only token", () => {
   assert.equal(url.searchParams.get("pull_requests"), "read");
   assert.equal(url.searchParams.get("statuses"), "read");
   assert.equal(url.searchParams.get("expires_in"), "366");
+  // Shared by the Chrome and the GNOME extension: the description names neither.
+  assert.equal(url.searchParams.get("description"), "Read-only token for GitHub PR Watcher");
 });
 
 test("default prompts show in the page's language, edited ones as typed, and empty ones save as that language's default", () => {

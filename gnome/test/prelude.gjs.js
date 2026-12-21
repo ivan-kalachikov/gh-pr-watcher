@@ -3,7 +3,7 @@ import "./polyfills.js";
 
 const url = `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({
   name: "PR Watcher",
-  description: "Read-only token for the GitHub PR Watcher Chrome extension",
+  description: "Read-only token for GitHub PR Watcher",
   expires_in: "366",
   pull_requests: "read",
   statuses: "read",
