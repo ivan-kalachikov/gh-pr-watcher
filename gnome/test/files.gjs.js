@@ -45,14 +45,15 @@ async function run(a, b) {
   await b.get("settings"); // B knows the key is absent
   await a.set({ settings: { token: "", n: 1 }, "odd key/ü": [1, 2] });
 
-  for (let i = 0; i < 40 && seenB.length < 2; i++) await sleep(50);
-  if (seenB.length !== 2) throw new Error(`B expected 2 changes (one per key), got ${JSON.stringify(seenB)}`);
-  const settings = seenB.find((c) => c.settings)?.settings;
+  // Both keys arrive in one event, like chrome.storage delivers one set() of several keys.
+  for (let i = 0; i < 40 && seenB.length < 1; i++) await sleep(50);
+  if (seenB.length !== 1 || Object.keys(seenB[0]).length !== 2) throw new Error(`B expected one change with both keys, got ${JSON.stringify(seenB)}`);
+  const settings = seenB[0].settings;
   if (settings?.newValue?.n !== 1 || "oldValue" in settings) throw new Error(`bad change ${JSON.stringify(seenB)}`);
 
   await sleep(400); // let any echo arrive
   if (seenA.length !== 1) throw new Error(`A expected only its own change, got ${seenA.length}`);
-  if (seenB.length !== 2) throw new Error(`B got a duplicate: ${JSON.stringify(seenB)}`);
+  if (seenB.length !== 1) throw new Error(`B got a duplicate: ${JSON.stringify(seenB)}`);
 
   const all = await b.get(null);
   if (all["odd key/ü"]?.[1] !== 2 || Object.keys(all).length !== 2) throw new Error(`get(null): ${JSON.stringify(all)}`);

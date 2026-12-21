@@ -25,6 +25,7 @@ function fakeBackend(initial = {}) {
         watcher = null;
       };
     },
+    watcherFor: (keys) => watcher?.(keys),
     external: (key, text) => {
       if (text === null) files.delete(key);
       else files.set(key, text);
@@ -72,6 +73,21 @@ test("external write fires onChanged once; identical rewrite fires nothing", asy
   await settle();
   expect(listener).toHaveBeenCalledTimes(1);
   expect(await store.get("s")).toEqual({ s: { v: 2 } });
+});
+
+test("external changes to several keys reported together arrive as one event", async () => {
+  const backend = fakeBackend({ a: "1", b: "2" });
+  const store = createStore(backend);
+  await store.get(["a", "b"]);
+  const listener = vi.fn();
+  store.onChanged(listener);
+  backend.files.set("a", "10");
+  backend.files.delete("b");
+  backend.files.set("c", "3"); // never read here before: still news
+  backend.watcherFor(["a", "b", "c", "absent"]);
+  await settle();
+  expect(listener).toHaveBeenCalledTimes(1);
+  expect(listener).toHaveBeenCalledWith({ a: { oldValue: 1, newValue: 10 }, b: { oldValue: 2 }, c: { newValue: 3 } });
 });
 
 test("external delete fires onChanged without newValue", async () => {

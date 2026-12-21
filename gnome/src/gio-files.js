@@ -99,16 +99,21 @@ export function createGioBackend(dir) {
 
     watch(onExternal) {
       const monitor = root.monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null);
-      const timers = new Map(); // key -> GLib source id
+      // One timer for the whole directory: keys written together (one set() of several keys, an
+      // import) reach onExternal in one call, so store-core reports them as one change event.
+      const pending = new Set();
+      let timer = 0;
 
       const schedule = (key) => {
-        if (timers.has(key)) GLib.source_remove(timers.get(key));
-        const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, DEBOUNCE_MS, () => {
-          timers.delete(key);
-          onExternal(key);
+        pending.add(key);
+        if (timer) GLib.source_remove(timer);
+        timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, DEBOUNCE_MS, () => {
+          timer = 0;
+          const keys = [...pending];
+          pending.clear();
+          onExternal(keys);
           return GLib.SOURCE_REMOVE;
         });
-        timers.set(key, id);
       };
 
       const Event = Gio.FileMonitorEvent;
@@ -133,8 +138,9 @@ export function createGioBackend(dir) {
       return () => {
         monitor.disconnect(handlerId);
         monitor.cancel();
-        for (const id of timers.values()) GLib.source_remove(id);
-        timers.clear();
+        if (timer) GLib.source_remove(timer);
+        timer = 0;
+        pending.clear();
       };
     },
   };

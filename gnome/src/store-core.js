@@ -1,7 +1,7 @@
 // Key-value store over a backend of per-key JSON texts, with change events. Pure: no Gio here.
 //
 // backend = { read(key): Promise<string|null>, write(key, text), remove(key), list(): Promise<string[]>,
-//             watch(onExternal(key)): () => void }
+//             watch(onExternal(keys: string | string[])): () => void }
 //
 // The cache holds each loaded key as its JSON text (null = known absent). A watcher event re-reads the
 // key and fires only when the text differs from the cache, which also swallows echoes of our own writes.
@@ -56,17 +56,27 @@ export function createStore(backend) {
     return entry;
   };
 
-  const unwatch = backend.watch((key) => {
+  // The backend reports keys changed together in one call (gio-files batches a directory's events),
+  // and they go out as one change event, like chrome.storage does for one set() of several keys:
+  // lib/backup.js's tokenChangeResets relies on an import's settings and state arriving together.
+  const unwatch = backend.watch((keys) => {
     if (disposed) return;
     enqueue(async () => {
-      if (disposed) return;
-      const known = cache.has(key);
-      const before = cache.get(key) ?? null;
-      const after = (await backend.read(key)) ?? null;
-      if (known && canonical(before) === canonical(after)) return;
-      cache.set(key, after);
-      if (!known && after === null) return;
-      emit({ [key]: change(before, after) });
+      const changes = {};
+      try {
+        for (const key of new Set(toKeys(keys))) {
+          if (disposed) return;
+          const known = cache.has(key);
+          const before = cache.get(key) ?? null;
+          const after = (await backend.read(key)) ?? null;
+          if (known && canonical(before) === canonical(after)) continue;
+          cache.set(key, after);
+          if (!known && after === null) continue;
+          changes[key] = change(before, after);
+        }
+      } finally {
+        emit(changes); // keys already re-read still report, even if a later read throws
+      }
     }).catch((error) => console.error("storage watch failed", error));
   });
 
