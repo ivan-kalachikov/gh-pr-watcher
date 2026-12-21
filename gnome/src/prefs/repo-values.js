@@ -71,3 +71,21 @@ export function folderPath(text, home) {
  * @param {string} text
  */
 export const isFolderPath = (text) => !String(text ?? "").trim() || String(text).trim().startsWith("/");
+
+/**
+ * The folders with every ~ or ~/ path expanded (what Save stores, whatever has the focus); other
+ * values stay as they are. The same object when nothing changes.
+ * @param {Record<string, string>} folders
+ * @param {string} home
+ * @returns {Record<string, string>}
+ */
+export function expandFolders(folders, home) {
+  let out = folders;
+  for (const [repo, value] of Object.entries(folders)) {
+    const { path } = folderPath(value, home);
+    if (path === value || !/^\s*~/.test(value)) continue;
+    if (out === folders) out = { ...folders };
+    out[repo] = path;
+  }
+  return out;
+}

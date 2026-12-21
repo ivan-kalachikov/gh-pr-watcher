@@ -22,6 +22,7 @@ import { buildGeneralPage } from "./general-page.js";
 import { buildMinePage } from "./mine-page.js";
 import { buildReviewPage } from "./review-page.js";
 import { saveFailure, setupNotes } from "./messages.js";
+import { expandFolders } from "./repo-values.js";
 import { attachSaveBar, clearToast, toast } from "./save-bar.js";
 import { installStyle } from "./style.js";
 import { createTexts } from "./texts.js";
@@ -188,6 +189,9 @@ export async function fillPreferences(window, { path }) {
     save: async () => {
       // Saving commits the token field like Enter does (Ctrl+S inside it): suggestions follow.
       model.applyToken();
+      // Folders are stored absolute: ~ expanded here too, wherever the focus is (Ctrl+S in a row).
+      const folders = expandFolders(model.form.claude.folders, GLib.get_home_dir());
+      if (folders !== model.form.claude.folders) model.update((form) => (form.claude.folders = folders));
       try {
         const settings = await model.save();
         if (showLanguage(settings.language)) texts.refresh();

@@ -38,7 +38,8 @@
 #                             Unhide brings the PR back to the menu's review queue, a PR hidden over
 #                             D-Bus shows up live, Unhide with the extension off says so inline, a
 #                             review repository saved is in the shell's next poll (its fetch
-#                             records the requests), the fixture's ~ folder is saved absolute,
+#                             records the requests), ~ folders are saved absolute (also with
+#                             Ctrl+S inside the row),
 #                             the reopened window keeps what was saved, a
 #                             refused token fails the suggestions, and Русский relabels the pages
 #
@@ -750,10 +751,10 @@ elif [ "$SCENARIO" = prefs-repos ]; then
   prefs_click text "Prompt for your own PR"
   ctrl_key a
   type_text "Own PR {url}"
-  # The fixture's folder ~/projects/vc-frontend, committed with Enter: saved as an absolute path.
-  prefs_click text "VirtoCommerce/vc-frontend"
-  key End
-  key Return
+  # ~/x typed and saved with Ctrl+S without leaving the row, and the fixture's untouched
+  # ~/projects/vc-frontend: both are stored as absolute paths.
+  prefs_click text "VirtoCommerce/vc-platform"
+  type_text "~/x"
   ctrl_key s
   sleep 1
   prefs_shot "prefs-saved-claude-dark"
@@ -765,10 +766,11 @@ elif [ "$SCENARIO" = prefs-repos ]; then
 import json, sys
 s = json.load(open(sys.argv[1]))
 import os
-folder = s["claude"]["folders"].get("VirtoCommerce/vc-frontend")
-print(f"  == settings.json: review.repos {s['review']['repos']}, claude.ownPrompt {s['claude']['ownPrompt']!r}, vc-frontend folder {folder!r}")
+folders = s["claude"]["folders"]
+print(f"  == settings.json: review.repos {s['review']['repos']}, claude.ownPrompt {s['claude']['ownPrompt']!r}, folders {folders}")
 if ("VirtoCommerce/vc-module-x-api" not in s["review"]["repos"] or s["claude"]["ownPrompt"] != "Own PR {url}"
-        or folder != os.path.expanduser("~/projects/vc-frontend")):
+        or folders.get("VirtoCommerce/vc-frontend") != os.path.expanduser("~/projects/vc-frontend")
+        or folders.get("VirtoCommerce/vc-platform") != os.path.expanduser("~/x")):
     sys.exit("  THE SAVED SETTINGS ARE NOT IN settings.json")
 PY
   POLLED=$(eval_value "ghShotsBodies.filter((b) => b.includes(\"repo:VirtoCommerce/vc-module-x-api\")).length")

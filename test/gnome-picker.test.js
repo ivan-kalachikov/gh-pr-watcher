@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from "vitest";
 import { SEARCH_DEBOUNCE_MS, createPickerModel } from "../gnome/src/prefs/picker-model.js";
-import { approvalSources, approvalsText, approvalsValue, folderSources, parseApprovals, rowKeys, folderPath, isFolderPath } from "../gnome/src/prefs/repo-values.js";
+import { approvalSources, approvalsText, approvalsValue, folderSources, parseApprovals, rowKeys, folderPath, isFolderPath, expandFolders } from "../gnome/src/prefs/repo-values.js";
 import { setLanguage } from "../lib/i18n.js";
 
 beforeEach(() => setLanguage("en"));
@@ -228,4 +228,12 @@ test("folderPath: ~ and ~/ become the home folder; other relative paths are not 
   expect(isFolderPath("   ")).toBe(true);
   expect(isFolderPath("~/x")).toBe(false);
   expect(isFolderPath("/x")).toBe(true);
+});
+
+test("expandFolders: what Save stores has every ~ path expanded, the rest untouched", () => {
+  const folders = { "a/b": "~/x", "c/d": "/srv/y", "e/f": "rel/z", "g/h": "", "i/j": " ~ " };
+  expect(expandFolders(folders, "/home/me")).toEqual({ "a/b": "/home/me/x", "c/d": "/srv/y", "e/f": "rel/z", "g/h": "", "i/j": "/home/me" });
+  expect(folders["a/b"]).toBe("~/x");
+  const absolute = { "a/b": "/x", "c/d": "~other/y" };
+  expect(expandFolders(absolute, "/home/me")).toBe(absolute);
 });
