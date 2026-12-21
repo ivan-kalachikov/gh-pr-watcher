@@ -1,0 +1,39 @@
+/* Panel indicator of GitHub PR Watcher. Colours follow the panel; only alerts are red. */
+
+.gh-pr-watcher-box {
+  spacing: 6px;
+}
+
+.gh-pr-watcher-main {
+  spacing: 0;
+}
+
+.gh-pr-watcher-main .gh-pr-watcher-icon {
+  margin-right: 0;
+}
+
+.gh-pr-watcher-counter {
+  spacing: 3px;
+}
+
+.gh-pr-watcher-counter-icon {
+  icon-size: 14px;
+}
+
+.gh-pr-watcher-count {
+  font-feature-settings: "tnum";
+}
+
+/* St lengths are unsigned: a negative margin here wraps around and breaks the panel layout. */
+.gh-pr-watcher-mark {
+  font-weight: bold;
+}
+
+.gh-pr-watcher-alert .gh-pr-watcher-icon,
+.gh-pr-watcher-alert .gh-pr-watcher-mark {
+  color: #ff7b63;
+}
+
+.gh-pr-watcher-tooltip {
+  max-width: 480px;
+}
