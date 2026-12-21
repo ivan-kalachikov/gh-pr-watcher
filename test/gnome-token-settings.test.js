@@ -18,7 +18,8 @@ function fakeStore(initial = {}) {
   };
 }
 
-function fakeSecrets(token = "", { fail = false } = {}) {
+function fakeSecrets(token = "", opts = {}) {
+  const fail = opts.fail;
   const s = {
     token,
     clears: 0,
@@ -26,12 +27,15 @@ function fakeSecrets(token = "", { fail = false } = {}) {
       if (fail) throw new Error("keyring locked");
       return s.token;
     },
+    sets: 0,
     set: async (v) => {
-      if (fail) throw new Error("keyring locked");
+      s.sets++;
+      if (fail || opts.failSet) throw new Error("keyring locked");
       s.token = v;
     },
     clear: async () => {
       s.clears++;
+      if (opts.failSet) throw new Error("keyring locked");
       s.token = "";
     },
   };
@@ -43,7 +47,7 @@ test("token is stripped on write and restored on read", async () => {
   const secrets = fakeSecrets();
   const wrapped = withTokenStore(store, secrets);
   await wrapped.set({ settings: { token: "ghp_x", repos: ["a/b"] }, other: 1 });
-  expect(store.data.settings).toEqual({ token: "", repos: ["a/b"] });
+  expect(store.data.settings).toMatchObject({ token: "", repos: ["a/b"] });
   expect(secrets.token).toBe("ghp_x");
   expect(JSON.stringify(store.data)).not.toContain("ghp_x");
   expect((await wrapped.get("settings")).settings.token).toBe("ghp_x");
@@ -73,27 +77,102 @@ test("a failing keyring yields an empty token and records the error, never write
   expect(JSON.stringify(store.data)).not.toContain("ghp_secret");
 });
 
-test("a legacy token in the stored file is moved to the keyring when keyring is empty", async () => {
-  const store = fakeStore({ settings: { token: "ghp_old" } });
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+test("a legacy file token is moved to the keyring and scrubbed from the file", async () => {
+  const store = fakeStore({ settings: { token: "ghp_old", repos: [] } });
   const secrets = fakeSecrets("");
   const wrapped = withTokenStore(store, secrets);
   expect((await wrapped.get("settings")).settings.token).toBe("ghp_old");
+  expect(secrets.token).toBe("ghp_old");
+  expect(store.data.settings.token).toBe("");
 });
 
-test("changes carry the restored token; a token-only change still emits", async () => {
+test("legacy migration failure keeps using the file token, does not scrub, records the error", async () => {
+  const store = fakeStore({ settings: { token: "ghp_old" } });
+  const secrets = fakeSecrets("", { failSet: true });
+  const wrapped = withTokenStore(store, secrets);
+  expect((await wrapped.get("settings")).settings.token).toBe("ghp_old");
+  expect(store.data.settings.token).toBe("ghp_old");
+  expect(wrapped.lastSecretError()).not.toBeNull();
+});
+
+test("token + repos changed in one save: oldValue.token differs from newValue.token", async () => {
   const store = fakeStore({ settings: { token: "", repos: [] } });
   const secrets = fakeSecrets("ghp_1");
   const wrapped = withTokenStore(store, secrets);
   const seen = [];
-  const off = wrapped.onChanged((c) => seen.push(c));
-  store.emit({ settings: { oldValue: { token: "", repos: [] }, newValue: { token: "", repos: ["a/b"] } }, x: { newValue: 1 } });
-  await new Promise((r) => setTimeout(r, 0));
-  expect(seen[0].settings.newValue).toEqual({ token: "ghp_1", repos: ["a/b"] });
-  expect(seen[0].x).toEqual({ newValue: 1 });
+  wrapped.onChanged((c) => seen.push(c));
+  await tick();
+  const old = structuredClone(store.data.settings);
+  await wrapped.set({ settings: { token: "ghp_2", repos: ["a/b"] } });
+  store.emit({ settings: { oldValue: old, newValue: structuredClone(store.data.settings) } });
+  await tick();
+  expect(seen[0].settings.oldValue.token).toBe("ghp_1");
+  expect(seen[0].settings.newValue.token).toBe("ghp_2");
+});
 
+test("token-only save changes the file text (tokenRev) so other processes see it", async () => {
+  const store = fakeStore({ settings: { token: "", repos: [] } });
+  const secrets = fakeSecrets("ghp_1");
+  const wrapped = withTokenStore(store, secrets);
+  const before = JSON.stringify(store.data.settings);
   await wrapped.set({ settings: { token: "ghp_2", repos: [] } });
-  await new Promise((r) => setTimeout(r, 0));
-  expect(seen[1].settings.newValue.token).toBe("ghp_2");
-  expect(seen[1].settings.oldValue.token).toBe("ghp_1");
+  const after = JSON.stringify(store.data.settings);
+  expect(after).not.toBe(before);
+  expect(after).not.toContain("ghp_2");
+  // unchanged token keeps the rev, so no spurious change
+  await wrapped.set({ settings: { token: "ghp_2", repos: [] } });
+  expect(JSON.stringify(store.data.settings)).toBe(after);
+});
+
+test("external write: the keyring changed, file got a new rev -> old/new tokens differ", async () => {
+  const store = fakeStore({ settings: { token: "", repos: [], tokenRev: "a" } });
+  const secrets = fakeSecrets("ghp_1");
+  const wrapped = withTokenStore(store, secrets);
+  const seen = [];
+  wrapped.onChanged((c) => seen.push(c));
+  await tick();
+  secrets.token = "ghp_9";
+  store.emit({ settings: { oldValue: { token: "", tokenRev: "a" }, newValue: { token: "", tokenRev: "b" } } });
+  await tick();
+  expect(seen[0].settings.oldValue.token).toBe("ghp_1");
+  expect(seen[0].settings.newValue.token).toBe("ghp_9");
+});
+
+test("unchanged token does not touch the keyring; a failing keyring does not block other settings", async () => {
+  const store = fakeStore({ settings: { token: "", repos: [] } });
+  const secrets = fakeSecrets("ghp_1");
+  const wrapped = withTokenStore(store, secrets);
+  await wrapped.set({ settings: { token: "ghp_1", repos: ["a/b"] } });
+  expect(secrets.sets).toBe(0);
+  expect(store.data.settings.repos).toEqual(["a/b"]);
+
+  const failing = fakeSecrets("ghp_1", { failSet: true });
+  const w2 = withTokenStore(store, failing);
+  await expect(w2.set({ settings: { token: "ghp_new", repos: ["c/d"] } })).rejects.toThrow("keyring locked");
+  expect(store.data.settings.repos).toEqual(["c/d"]);
+  expect(JSON.stringify(store.data)).not.toContain("ghp_new");
+  expect(w2.lastSecretError()).not.toBeNull();
+});
+
+test("no events after unsubscribe, order preserved, throwing listener is contained", async () => {
+  const store = fakeStore({ settings: { token: "" } });
+  const secrets = fakeSecrets("t");
+  const wrapped = withTokenStore(store, secrets);
+  const order = [];
+  const off = wrapped.onChanged((c) => order.push(Object.keys(c)[0]));
+  const throwing = wrapped.onChanged(() => {
+    throw new Error("boom");
+  });
+  await tick();
+  store.emit({ settings: { newValue: { token: "" } } });
+  store.emit({ x: { newValue: 1 } });
+  await tick();
+  expect(order).toEqual(["settings", "x"]);
   off();
+  throwing();
+  store.emit({ settings: { newValue: { token: "" } } });
+  await tick();
+  expect(order).toEqual(["settings", "x"]);
 });

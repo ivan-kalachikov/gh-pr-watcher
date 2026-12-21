@@ -2,96 +2,159 @@
 // into / out of `settings` on the way through. Pure: no gi:// imports.
 //
 // secrets = { get(): Promise<string>, set(token): Promise<void>, clear(): Promise<void> }
+//
+// The file keeps `token: ""` plus `tokenRev`, a random nonce rewritten on every token change. A token
+// change therefore always changes the file text, so every process's file monitor sees it.
 
 const KEY = "settings";
 
 const wantsSettings = (keys) => keys === null || keys === undefined || [].concat(keys).includes(KEY);
 const isObject = (v) => v !== null && typeof v === "object";
+const nonce = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 export function withTokenStore(store, secrets) {
   let lastError = null;
+  let seenToken = null; // last token delivered to listeners; null = not known yet
   const listeners = new Set();
+  let writeQueue = Promise.resolve();
+  let eventQueue = Promise.resolve();
+  let unsubscribeInner = null;
 
+  const chain = (queue, task) => {
+    const run = queue.then(task);
+    return [run, run.catch(() => {})];
+  };
+  const serialWrite = (task) => {
+    const [run, next] = chain(writeQueue, task);
+    writeQueue = next;
+    return run;
+  };
+
+  /** { token, ok }: a failing keyring reads as an empty token and is recorded. */
   const readToken = async () => {
     try {
       const token = (await secrets.get()) ?? "";
       lastError = null;
-      return token;
+      return { token, ok: true };
     } catch (error) {
       lastError = error;
-      return "";
+      return { token: "", ok: false };
     }
   };
 
-  // Rebuilds a settings value with the keyring's token (falls back to a token still in the file).
-  const restore = (settings, token) => (isObject(settings) ? { ...settings, token: token || settings.token || "" } : settings);
+  const withToken = (settings, token) => ({ ...settings, token });
+
+  // A plaintext token found in the file moves to the keyring and the file is scrubbed.
+  const migrate = (fileToken, keyringToken) =>
+    serialWrite(async () => {
+      if (!keyringToken) {
+        try {
+          await secrets.set(fileToken);
+        } catch (error) {
+          lastError = error;
+          return false; // keep the file as it is; the token is still used for this read
+        }
+      }
+      const current = (await store.get(KEY))[KEY];
+      if (isObject(current) && current.token) await store.set({ [KEY]: { ...current, token: "" } });
+      return true;
+    });
 
   return {
     lastSecretError: () => lastError,
 
     async get(keys) {
       const result = await store.get(keys);
-      if (wantsSettings(keys) && isObject(result[KEY])) {
-        result[KEY] = restore(result[KEY], await readToken());
+      if (!wantsSettings(keys) || !isObject(result[KEY])) return result;
+
+      const stored = result[KEY];
+      const fileToken = typeof stored.token === "string" ? stored.token : "";
+      const { token, ok } = await readToken();
+      let effective = token;
+      if (fileToken) {
+        if (ok) {
+          await migrate(fileToken, token);
+          effective = token || fileToken;
+        } else effective = fileToken;
       }
+      result[KEY] = withToken(stored, effective);
       return result;
     },
 
-    async set(items) {
+    set(items) {
       const settings = items[KEY];
-      if (!isObject(settings)) return store.set(items);
+      if (!isObject(settings)) return serialWrite(() => store.set(items));
 
-      const token = typeof settings.token === "string" ? settings.token : "";
-      const before = (await store.get(KEY))[KEY];
-      const previousToken = await readToken();
+      return serialWrite(async () => {
+        const token = typeof settings.token === "string" ? settings.token : "";
+        const before = (await store.get(KEY))[KEY];
+        const previous = await readToken();
+        const changed = !(previous.ok && previous.token === token);
 
-      // Keyring first: if it refuses, nothing is written and the caller sees the failure.
-      if (token) await secrets.set(token);
-      else await secrets.clear();
+        let failure = null;
+        if (changed) {
+          try {
+            if (token) await secrets.set(token);
+            else await secrets.clear();
+          } catch (error) {
+            failure = error;
+            lastError = error;
+          }
+        }
 
-      await store.set({ ...items, [KEY]: { ...settings, token: "" } });
+        const next = { ...settings, token: "" };
+        const rev = changed && !failure ? nonce() : isObject(before) ? before.tokenRev : undefined;
+        if (rev === undefined) delete next.tokenRev;
+        else next.tokenRev = rev;
+        await store.set({ ...items, [KEY]: next });
 
-      // A token-only edit leaves the file text unchanged, so the store fires nothing; announce it here.
-      const after = (await store.get(KEY))[KEY];
-      if (token !== previousToken && JSON.stringify(before) === JSON.stringify(after)) {
-        emit({
-          [KEY]: {
-            oldValue: restore(before, previousToken),
-            newValue: restore(after, token),
-          },
-        });
-      }
+        if (failure) throw failure; // the other settings are saved; the token was not
+      });
     },
 
-    remove: (keys) => store.remove(keys),
+    remove: (keys) => serialWrite(() => store.remove(keys)),
 
     onChanged(listener) {
-      const wrapped = (changes) => {
-        if (!changes[KEY]) return listener(changes);
-        readToken().then((token) => {
-          const { oldValue, newValue } = changes[KEY];
-          const entry = { ...changes[KEY] };
-          if (newValue !== undefined) entry.newValue = restore(newValue, token);
-          if (oldValue !== undefined) entry.oldValue = restore(oldValue, token);
-          listener({ ...changes, [KEY]: entry });
-        });
-      };
       listeners.add(listener);
-      const off = store.onChanged(wrapped);
+      if (!unsubscribeInner) {
+        // Seed the "previous token" so the first settings event has a correct old value.
+        eventQueue = eventQueue.then(async () => {
+          if (seenToken === null) {
+            const { token, ok } = await readToken();
+            if (ok) seenToken = token;
+          }
+        });
+        unsubscribeInner = store.onChanged((changes) => {
+          const [, next] = chain(eventQueue, async () => {
+            let out = changes;
+            if (changes[KEY]) {
+              const { token, ok } = await readToken();
+              const oldToken = seenToken ?? "";
+              const entry = { ...changes[KEY] };
+              if (entry.newValue !== undefined) entry.newValue = isObject(entry.newValue) ? withToken(entry.newValue, token) : entry.newValue;
+              if (entry.oldValue !== undefined) entry.oldValue = isObject(entry.oldValue) ? withToken(entry.oldValue, oldToken) : entry.oldValue;
+              out = { ...changes, [KEY]: entry };
+              if (ok) seenToken = token;
+            }
+            for (const l of [...listeners]) {
+              try {
+                l(out);
+              } catch (error) {
+                console.error("settings listener failed", error);
+              }
+            }
+          });
+          eventQueue = next;
+        });
+      }
       return () => {
         listeners.delete(listener);
-        off();
+        if (!listeners.size && unsubscribeInner) {
+          unsubscribeInner();
+          unsubscribeInner = null;
+          seenToken = null;
+        }
       };
     },
   };
-
-  function emit(changes) {
-    for (const listener of [...listeners]) {
-      try {
-        listener(changes);
-      } catch (error) {
-        console.error("settings listener failed", error);
-      }
-    }
-  }
 }
