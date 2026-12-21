@@ -2,6 +2,7 @@
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import St from "gi://St";
+import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import { createStore } from "./store-core.js";
 import { openLocalStore, openUiStorage } from "./stores.js";
 import { createNotifications } from "./notifications.js";
@@ -49,11 +50,26 @@ function memoryBackend() {
   };
 }
 
+/** The extension's preferences window (the Extensions service's dialog, titled by the name), or null. */
+function prefsWindow(extension) {
+  const name = extension.metadata?.name;
+  if (!name) return null;
+  return (
+    global.display
+      .list_all_windows()
+      .find(
+        (window) =>
+          window.get_title() === name &&
+          [window.get_gtk_application_id?.(), window.get_wm_class()].includes("org.gnome.Shell.Extensions"),
+      ) ?? null
+  );
+}
+
 const WEB = /^https?:\/\//i;
 const APP_LINK = /^claude:\/\//i;
 
 /**
- * @param {{ extension: { uuid: string, path: string, openPreferences(): void }, storeDir: string, uiDir: string }} options
+ * @param {{ extension: { uuid: string, path: string, metadata?: Record<string, any>, openPreferences(): void }, storeDir: string, uiDir: string }} options
  */
 export async function createGnomePlatform({ extension, storeDir, uiDir }) {
   const { files, local } = openLocalStore(storeDir);
@@ -145,9 +161,14 @@ export async function createGnomePlatform({ extension, storeDir, uiDir }) {
         if (disposed) return;
         if (section) {
           saveOptionsTab(section, ui);
-          await uiFiles.flush(); // the preferences process reads optionsTab when it starts
+          await uiFiles.flush(); // the preferences read optionsTab when they start, or follow it when open
         }
-        extension.openPreferences();
+        if (disposed) return;
+        // GNOME Shell 50 refuses a second prefs window ("Already showing a prefs dialog") and
+        // leaves the open one where it is: bring that one forward instead.
+        const open = prefsWindow(extension);
+        if (open) Main.activateWindow(open);
+        else extension.openPreferences();
       },
     },
 
